@@ -1591,6 +1591,7 @@ button:disabled {
   --series-bodyweight: #e87ba4;
   --series-bodyweightAvg: #008300;
   --series-protein: #4a3aa7;
+  --series-calories: #0e8f8f;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1605,6 +1606,7 @@ button:disabled {
     --series-bodyweight: #d55181;
     --series-bodyweightAvg: #008300;
     --series-protein: #9085e9;
+    --series-calories: #2dd4bf;
   }
 }
 

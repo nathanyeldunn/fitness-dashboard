@@ -6,7 +6,7 @@ import { addDaysISO } from "../lib/dateUtils";
 import type { BodyWeightEntryRecord, FoodLogEntryRecord } from "../lib/db/schema";
 import { LineChart, type ChartPoint, type ChartSeries } from "./LineChart";
 
-type MetricKey = "squat" | "bench" | "deadlift" | "ohp" | "bodyweight" | "bodyweightAvg" | "protein";
+type MetricKey = "squat" | "bench" | "deadlift" | "ohp" | "bodyweight" | "bodyweightAvg" | "protein" | "calories";
 
 interface MetricDef {
   label: string;
@@ -22,6 +22,7 @@ const METRICS: Record<MetricKey, MetricDef> = {
   bodyweight: { label: "Bodyweight", unit: "lbs", colorVar: "var(--series-bodyweight)" },
   bodyweightAvg: { label: "Bodyweight (7-day avg)", unit: "lbs", colorVar: "var(--series-bodyweightAvg)" },
   protein: { label: "Protein (daily)", unit: "g", colorVar: "var(--series-protein)" },
+  calories: { label: "Calories (daily)", unit: "kcal", colorVar: "var(--series-calories)" },
 };
 
 function groupTrainingMaxByDay(rows: { value: number; createdAt: string }[]): ChartPoint[] {
@@ -46,15 +47,25 @@ function computeRollingAverageSeries(entries: BodyWeightEntryRecord[]): ChartPoi
   });
 }
 
-function groupProteinByDay(entries: FoodLogEntryRecord[]): ChartPoint[] {
+function groupFoodEntriesByDay(entries: FoodLogEntryRecord[]): Map<string, FoodLogEntryRecord[]> {
   const byDate = new Map<string, FoodLogEntryRecord[]>();
   for (const e of entries) {
     const list = byDate.get(e.loggedDate) ?? [];
     list.push(e);
     byDate.set(e.loggedDate, list);
   }
-  return Array.from(byDate.entries())
+  return byDate;
+}
+
+function groupProteinByDay(entries: FoodLogEntryRecord[]): ChartPoint[] {
+  return Array.from(groupFoodEntriesByDay(entries).entries())
     .map(([date, list]) => ({ date, value: Math.round(computeDailyTotals(list).protein * 10) / 10 }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function groupCaloriesByDay(entries: FoodLogEntryRecord[]): ChartPoint[] {
+  return Array.from(groupFoodEntriesByDay(entries).entries())
+    .map(([date, list]) => ({ date, value: Math.round(computeDailyTotals(list).calories) }))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
@@ -76,6 +87,7 @@ export function DataDashboard() {
     bodyweight: [],
     bodyweightAvg: [],
     protein: [],
+    calories: [],
   });
   const [loading, setLoading] = useState(true);
 
@@ -97,6 +109,7 @@ export function DataDashboard() {
         bodyweight: weightEntries.map((e) => ({ date: e.loggedDate, value: e.weightLbs })),
         bodyweightAvg: computeRollingAverageSeries(weightEntries),
         protein: groupProteinByDay(foodEntries),
+        calories: groupCaloriesByDay(foodEntries),
       });
       setLoading(false);
     }
