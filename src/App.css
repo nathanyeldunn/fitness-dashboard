@@ -1567,8 +1567,8 @@ button:disabled {
 }
 
 .data-dashboard__picker {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 10px 18px;
   padding: 12px 16px;
   border: 1px solid var(--border);
