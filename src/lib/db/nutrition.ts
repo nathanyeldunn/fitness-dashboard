@@ -1,0 +1,259 @@
+import { db } from "./database";
+import type { FoodLogEntryRecord, RecipeIngredientRecord, RecipeRecord } from "./schema";
+
+function makeId(prefix: string): string {
+  return `${prefix}_${crypto.randomUUID()}`;
+}
+
+function round1(n: number): number {
+  return Math.round(n * 10) / 10;
+}
+
+export interface RecipeFields {
+  name: string;
+  proteinPerServing: number;
+  caloriesPerServing: number;
+  carbsPerServing: number;
+  fatPerServing: number;
+}
+
+export async function getAllRecipes(): Promise<RecipeRecord[]> {
+  return db.recipes.orderBy("name").toArray();
+}
+
+export async function createRecipe(fields: RecipeFields): Promise<string> {
+  const id = makeId("recipe");
+  await db.recipes.add({ id, ...fields, servings: null, createdAt: new Date().toISOString() });
+  return id;
+}
+
+export async function updateRecipe(recipeId: string, fields: RecipeFields): Promise<void> {
+  await db.recipes.update(recipeId, fields);
+}
+
+/** Removes the recipe from future logging only — entries already logged from it keep their own snapshotted macros. */
+export async function deleteRecipe(recipeId: string): Promise<void> {
+  await db.transaction("rw", [db.recipes, db.recipeIngredients], async () => {
+    await db.recipes.delete(recipeId);
+    await db.recipeIngredients.where("recipeId").equals(recipeId).delete();
+  });
+}
+
+export type RecipeIngredientFields =
+  | {
+      source: "usda";
+      description: string;
+      fdcId: string;
+      quantity: number;
+      unitLabel: string;
+      gramsPerUnit: number;
+      proteinPer100g: number;
+      caloriesPer100g: number;
+      carbsPer100g: number;
+      fatPer100g: number;
+    }
+  | {
+      source: "manual";
+      description: string;
+      amountLabel: string;
+      protein: number;
+      calories: number;
+      carbs: number;
+      fat: number;
+    };
+
+export interface IngredientMacros {
+  protein: number;
+  calories: number;
+  carbs: number;
+  fat: number;
+}
+
+/** Computes one ingredient's absolute macros — for a manual ingredient these are already absolute; for a USDA ingredient they're derived from quantity * gramsPerUnit scaled against the per-100g figures. */
+export function computeIngredientMacros(ingredient: RecipeIngredientFields | RecipeIngredientRecord): IngredientMacros {
+  if (ingredient.source === "manual") {
+    return {
+      protein: ingredient.protein,
+      calories: ingredient.calories,
+      carbs: ingredient.carbs,
+      fat: ingredient.fat,
+    };
+  }
+  const grams = ingredient.quantity * ingredient.gramsPerUnit;
+  const factor = grams / 100;
+  return {
+    protein: round1(ingredient.proteinPer100g * factor),
+    calories: round1(ingredient.caloriesPer100g * factor),
+    carbs: round1(ingredient.carbsPer100g * factor),
+    fat: round1(ingredient.fatPer100g * factor),
+  };
+}
+
+export function sumIngredientMacros(ingredients: (RecipeIngredientFields | RecipeIngredientRecord)[]): IngredientMacros {
+  return ingredients.reduce(
+    (totals, ing) => {
+      const m = computeIngredientMacros(ing);
+      return {
+        protein: totals.protein + m.protein,
+        calories: totals.calories + m.calories,
+        carbs: totals.carbs + m.carbs,
+        fat: totals.fat + m.fat,
+      };
+    },
+    { protein: 0, calories: 0, carbs: 0, fat: 0 },
+  );
+}
+
+export async function getIngredientsForRecipe(recipeId: string): Promise<RecipeIngredientRecord[]> {
+  return db.recipeIngredients.where("recipeId").equals(recipeId).sortBy("sortOrder");
+}
+
+/**
+ * Creates or replaces a recipe's full ingredient breakdown, recomputing its
+ * per-serving macros from the summed ingredients divided by servings. Used by
+ * the ingredient-based recipe builder — recipes entered via the flat manual
+ * form never get rows here and keep editing through updateRecipe instead.
+ */
+export async function saveRecipeWithIngredients(
+  recipeId: string | null,
+  name: string,
+  servings: number,
+  ingredients: RecipeIngredientFields[],
+): Promise<string> {
+  const totals = sumIngredientMacros(ingredients);
+  const perServing = {
+    name,
+    servings,
+    proteinPerServing: round1(totals.protein / servings),
+    caloriesPerServing: round1(totals.calories / servings),
+    carbsPerServing: round1(totals.carbs / servings),
+    fatPerServing: round1(totals.fat / servings),
+  };
+
+  const id = recipeId ?? makeId("recipe");
+  await db.transaction("rw", [db.recipes, db.recipeIngredients], async () => {
+    if (recipeId) {
+      await db.recipes.update(recipeId, perServing);
+      await db.recipeIngredients.where("recipeId").equals(recipeId).delete();
+    } else {
+      await db.recipes.add({ id, ...perServing, createdAt: new Date().toISOString() });
+    }
+    for (const [index, ing] of ingredients.entries()) {
+      const base = { id: makeId("ingredient"), recipeId: id, sortOrder: index, description: ing.description };
+      const row: RecipeIngredientRecord =
+        ing.source === "usda"
+          ? {
+              ...base,
+              source: "usda",
+              fdcId: ing.fdcId,
+              quantity: ing.quantity,
+              unitLabel: ing.unitLabel,
+              gramsPerUnit: ing.gramsPerUnit,
+              proteinPer100g: ing.proteinPer100g,
+              caloriesPer100g: ing.caloriesPer100g,
+              carbsPer100g: ing.carbsPer100g,
+              fatPer100g: ing.fatPer100g,
+            }
+          : {
+              ...base,
+              source: "manual",
+              amountLabel: ing.amountLabel,
+              protein: ing.protein,
+              calories: ing.calories,
+              carbs: ing.carbs,
+              fat: ing.fat,
+            };
+      await db.recipeIngredients.add(row);
+    }
+  });
+  return id;
+}
+
+/** Snapshots the recipe's current per-serving macros onto a new log entry — later edits to the recipe won't change this. */
+export async function logFood(recipe: RecipeRecord, loggedDate: string, servings: number): Promise<void> {
+  const entry: FoodLogEntryRecord = {
+    id: makeId("foodlog"),
+    recipeId: recipe.id,
+    recipeName: recipe.name,
+    proteinPerServing: recipe.proteinPerServing,
+    caloriesPerServing: recipe.caloriesPerServing,
+    carbsPerServing: recipe.carbsPerServing,
+    fatPerServing: recipe.fatPerServing,
+    servings,
+    loggedDate,
+    loggedAt: new Date().toISOString(),
+  };
+  await db.foodLogEntries.add(entry);
+}
+
+/** Logs a USDA/Open Food Facts match directly, not tied to any saved recipe. Macros are already scaled to the confirmed gram amount. */
+export async function logQuickFood(
+  description: string,
+  macros: { protein: number; calories: number; carbs: number; fat: number },
+  loggedDate: string,
+): Promise<void> {
+  const entry: FoodLogEntryRecord = {
+    id: makeId("foodlog"),
+    recipeId: null,
+    recipeName: description,
+    proteinPerServing: macros.protein,
+    caloriesPerServing: macros.calories,
+    carbsPerServing: macros.carbs,
+    fatPerServing: macros.fat,
+    servings: 1,
+    loggedDate,
+    loggedAt: new Date().toISOString(),
+  };
+  await db.foodLogEntries.add(entry);
+}
+
+const NUTRITION_SETTINGS_ID = "singleton";
+
+export async function getUsdaApiKey(): Promise<string | null> {
+  const settings = await db.nutritionSettings.get(NUTRITION_SETTINGS_ID);
+  return settings?.usdaApiKey ?? null;
+}
+
+export async function setUsdaApiKey(usdaApiKey: string | null): Promise<void> {
+  await db.nutritionSettings.put({ id: NUTRITION_SETTINGS_ID, usdaApiKey });
+}
+
+export async function updateLogEntryServings(entryId: string, servings: number): Promise<void> {
+  await db.foodLogEntries.update(entryId, { servings });
+}
+
+export async function deleteLogEntry(entryId: string): Promise<void> {
+  await db.foodLogEntries.delete(entryId);
+}
+
+export async function getLogEntriesForDate(loggedDate: string): Promise<FoodLogEntryRecord[]> {
+  return db.foodLogEntries.where("loggedDate").equals(loggedDate).sortBy("loggedAt");
+}
+
+export async function getLogEntriesInRange(startISO: string, endISO: string): Promise<FoodLogEntryRecord[]> {
+  return db.foodLogEntries.where("loggedDate").between(startISO, endISO, true, true).toArray();
+}
+
+/** Full logged history, unsorted — used by the Data Dashboard's daily-protein line, which groups by loggedDate itself. */
+export async function getAllFoodLogEntries(): Promise<FoodLogEntryRecord[]> {
+  return db.foodLogEntries.toArray();
+}
+
+export interface DailyTotals {
+  protein: number;
+  calories: number;
+  carbs: number;
+  fat: number;
+}
+
+export function computeDailyTotals(entries: FoodLogEntryRecord[]): DailyTotals {
+  return entries.reduce(
+    (totals, e) => ({
+      protein: totals.protein + e.proteinPerServing * e.servings,
+      calories: totals.calories + e.caloriesPerServing * e.servings,
+      carbs: totals.carbs + e.carbsPerServing * e.servings,
+      fat: totals.fat + e.fatPerServing * e.servings,
+    }),
+    { protein: 0, calories: 0, carbs: 0, fat: 0 },
+  );
+}

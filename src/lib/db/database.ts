@@ -1,0 +1,194 @@
+import Dexie, { type Table } from "dexie";
+import type {
+  BodyWeightEntryRecord,
+  CalendarDayRecord,
+  CalendarSettingsRecord,
+  DayRecord,
+  ExerciseRecord,
+  FoodLogEntryRecord,
+  GoalSettingsRecord,
+  NutritionSettingsRecord,
+  PerformedSetRecord,
+  PlanRecord,
+  PlanScheduleRecord,
+  PlanStartingMaxRecord,
+  RecipeIngredientRecord,
+  RecipeRecord,
+  SupplementLogRecord,
+  SupplementRecord,
+  TrainingMaxRecord,
+  WaterLogEntryRecord,
+  WeekRecord,
+} from "./schema";
+
+export class FitnessDashboardDB extends Dexie {
+  plans!: Table<PlanRecord, string>;
+  weeks!: Table<WeekRecord, string>;
+  days!: Table<DayRecord, string>;
+  exercises!: Table<ExerciseRecord, string>;
+  performedSets!: Table<PerformedSetRecord, string>;
+  trainingMaxes!: Table<TrainingMaxRecord, string>;
+  planStartingMaxes!: Table<PlanStartingMaxRecord, string>;
+  planSchedules!: Table<PlanScheduleRecord, string>;
+  calendarDays!: Table<CalendarDayRecord, string>;
+  calendarSettings!: Table<CalendarSettingsRecord, string>;
+  recipes!: Table<RecipeRecord, string>;
+  recipeIngredients!: Table<RecipeIngredientRecord, string>;
+  foodLogEntries!: Table<FoodLogEntryRecord, string>;
+  nutritionSettings!: Table<NutritionSettingsRecord, string>;
+  bodyWeightEntries!: Table<BodyWeightEntryRecord, string>;
+  supplements!: Table<SupplementRecord, string>;
+  supplementLogs!: Table<SupplementLogRecord, string>;
+  waterLogEntries!: Table<WaterLogEntryRecord, string>;
+  goalSettings!: Table<GoalSettingsRecord, string>;
+
+  constructor() {
+    super("fitness-dashboard");
+    this.version(1).stores({
+      plans: "id, name, importedAt",
+      weeks: "id, planId, order",
+      days: "id, planId, weekId, order, kind",
+      exercises: "id, dayId, order",
+    });
+    this.version(2).stores({
+      plans: "id, name, importedAt",
+      weeks: "id, planId, order",
+      days: "id, planId, weekId, order, kind",
+      exercises: "id, dayId, order",
+      performedSets: "id, exerciseId, [exerciseId+setNumber]",
+    });
+    this.version(3).stores({
+      plans: "id, name, importedAt",
+      weeks: "id, planId, order",
+      days: "id, planId, weekId, order, kind",
+      exercises: "id, dayId, order",
+      performedSets: "id, exerciseId, [exerciseId+setNumber]",
+      trainingMaxes: "id, lift, createdAt",
+      planStartingMaxes: "id, planId, [planId+lift]",
+    });
+    this.version(4).stores({
+      plans: "id, name, importedAt",
+      weeks: "id, planId, order",
+      days: "id, planId, weekId, order, kind",
+      exercises: "id, dayId, order",
+      performedSets: "id, exerciseId, [exerciseId+setNumber]",
+      trainingMaxes: "id, lift, createdAt",
+      planStartingMaxes: "id, planId, [planId+lift]",
+      planSchedules: "id, planId, order",
+      calendarDays: "id, planScheduleId, dayId, scheduledDate, status",
+      calendarSettings: "id",
+    });
+    // Unique compound indexes on performedSets/planStartingMaxes so a rapid
+    // double-submit (e.g. a double-click before a save's promise resolves)
+    // fails loudly with a constraint error instead of silently writing a
+    // duplicate row for the same [exerciseId+setNumber] or [planId+lift].
+    this.version(5).stores({
+      plans: "id, name, importedAt",
+      weeks: "id, planId, order",
+      days: "id, planId, weekId, order, kind",
+      exercises: "id, dayId, order",
+      performedSets: "id, exerciseId, &[exerciseId+setNumber]",
+      trainingMaxes: "id, lift, createdAt",
+      planStartingMaxes: "id, planId, &[planId+lift]",
+      planSchedules: "id, planId, order",
+      calendarDays: "id, planScheduleId, dayId, scheduledDate, status",
+      calendarSettings: "id",
+    });
+    this.version(6).stores({
+      plans: "id, name, importedAt",
+      weeks: "id, planId, order",
+      days: "id, planId, weekId, order, kind",
+      exercises: "id, dayId, order",
+      performedSets: "id, exerciseId, &[exerciseId+setNumber]",
+      trainingMaxes: "id, lift, createdAt",
+      planStartingMaxes: "id, planId, &[planId+lift]",
+      planSchedules: "id, planId, order",
+      calendarDays: "id, planScheduleId, dayId, scheduledDate, status",
+      calendarSettings: "id",
+      recipes: "id, name, createdAt",
+      foodLogEntries: "id, recipeId, loggedDate, loggedAt",
+    });
+    this.version(7).stores({
+      plans: "id, name, importedAt",
+      weeks: "id, planId, order",
+      days: "id, planId, weekId, order, kind",
+      exercises: "id, dayId, order",
+      performedSets: "id, exerciseId, &[exerciseId+setNumber]",
+      trainingMaxes: "id, lift, createdAt",
+      planStartingMaxes: "id, planId, &[planId+lift]",
+      planSchedules: "id, planId, order",
+      calendarDays: "id, planScheduleId, dayId, scheduledDate, status",
+      calendarSettings: "id",
+      recipes: "id, name, createdAt",
+      foodLogEntries: "id, recipeId, loggedDate, loggedAt",
+      nutritionSettings: "id",
+    });
+    this.version(8).stores({
+      plans: "id, name, importedAt",
+      weeks: "id, planId, order",
+      days: "id, planId, weekId, order, kind",
+      exercises: "id, dayId, order",
+      performedSets: "id, exerciseId, &[exerciseId+setNumber]",
+      trainingMaxes: "id, lift, createdAt",
+      planStartingMaxes: "id, planId, &[planId+lift]",
+      planSchedules: "id, planId, order",
+      calendarDays: "id, planScheduleId, dayId, scheduledDate, status",
+      calendarSettings: "id",
+      recipes: "id, name, createdAt",
+      recipeIngredients: "id, recipeId, sortOrder",
+      foodLogEntries: "id, recipeId, loggedDate, loggedAt",
+      nutritionSettings: "id",
+    });
+    this.version(9).stores({
+      plans: "id, name, importedAt",
+      weeks: "id, planId, order",
+      days: "id, planId, weekId, order, kind",
+      exercises: "id, dayId, order",
+      performedSets: "id, exerciseId, &[exerciseId+setNumber]",
+      trainingMaxes: "id, lift, createdAt",
+      planStartingMaxes: "id, planId, &[planId+lift]",
+      planSchedules: "id, planId, order",
+      calendarDays: "id, planScheduleId, dayId, scheduledDate, status",
+      calendarSettings: "id",
+      recipes: "id, name, createdAt",
+      recipeIngredients: "id, recipeId, sortOrder",
+      foodLogEntries: "id, recipeId, loggedDate, loggedAt",
+      nutritionSettings: "id",
+      bodyWeightEntries: "id",
+      supplements: "id, order",
+      supplementLogs: "id",
+    });
+    this.version(10).stores({
+      plans: "id, name, importedAt",
+      weeks: "id, planId, order",
+      days: "id, planId, weekId, order, kind",
+      exercises: "id, dayId, order",
+      performedSets: "id, exerciseId, &[exerciseId+setNumber]",
+      trainingMaxes: "id, lift, createdAt",
+      planStartingMaxes: "id, planId, &[planId+lift]",
+      planSchedules: "id, planId, order",
+      calendarDays: "id, planScheduleId, dayId, scheduledDate, status",
+      calendarSettings: "id",
+      recipes: "id, name, createdAt",
+      recipeIngredients: "id, recipeId, sortOrder",
+      foodLogEntries: "id, recipeId, loggedDate, loggedAt",
+      nutritionSettings: "id",
+      bodyWeightEntries: "id",
+      supplements: "id, order",
+      supplementLogs: "id",
+      waterLogEntries: "id",
+      goalSettings: "id",
+    });
+  }
+}
+
+export const db = new FitnessDashboardDB();
+
+// Ask the browser to treat this origin's storage as persistent, so IndexedDB
+// isn't subject to the default best-effort eviction policy (which can clear
+// a whole origin's data, e.g. under storage pressure or in some ephemeral
+// browser profiles). Best-effort itself: not every browser implements this
+// API, and granting it is the browser's call, not something a page can force.
+if (typeof navigator !== "undefined" && navigator.storage?.persist) {
+  void navigator.storage.persist();
+}

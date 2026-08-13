@@ -1,0 +1,275 @@
+import { useEffect, useState } from "react";
+import type { RecipeIngredientRecord, RecipeRecord } from "../lib/db/schema";
+import {
+  createRecipe,
+  deleteRecipe,
+  getAllRecipes,
+  getIngredientsForRecipe,
+  type RecipeFields,
+  updateRecipe,
+} from "../lib/db/nutrition";
+import { FoodSearch } from "./FoodSearch";
+import { RecipeBuilder } from "./RecipeBuilder";
+
+const emptyForm = { name: "", proteinPerServing: "", caloriesPerServing: "", carbsPerServing: "", fatPerServing: "" };
+
+type FormState = typeof emptyForm;
+
+function parseFields(form: FormState): RecipeFields | null {
+  const name = form.name.trim();
+  const protein = parseFloat(form.proteinPerServing);
+  const calories = parseFloat(form.caloriesPerServing);
+  const carbs = parseFloat(form.carbsPerServing);
+  const fat = parseFloat(form.fatPerServing);
+  if (!name) return null;
+  if (![protein, calories, carbs, fat].every((n) => Number.isFinite(n) && n >= 0)) return null;
+  return { name, proteinPerServing: protein, caloriesPerServing: calories, carbsPerServing: carbs, fatPerServing: fat };
+}
+
+interface BuilderState {
+  recipeId: string | null;
+  name: string;
+  servings: number;
+  ingredients: RecipeIngredientRecord[];
+}
+
+export function RecipeManager() {
+  const [recipes, setRecipes] = useState<RecipeRecord[]>([]);
+  const [showAdd, setShowAdd] = useState(false);
+  const [showQuickLookup, setShowQuickLookup] = useState(false);
+  const [addForm, setAddForm] = useState<FormState>(emptyForm);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState<FormState>(emptyForm);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [builder, setBuilder] = useState<BuilderState | null>(null);
+
+  async function refresh() {
+    setRecipes(await getAllRecipes());
+  }
+
+  useEffect(() => {
+    void refresh();
+  }, []);
+
+  async function handleAdd() {
+    const fields = parseFields(addForm);
+    if (!fields) return;
+    await createRecipe(fields);
+    setAddForm(emptyForm);
+    setShowAdd(false);
+    await refresh();
+  }
+
+  function handleQuickLookupConfirm(
+    description: string,
+    _grams: number,
+    macros: { protein: number; calories: number; carbs: number; fat: number },
+  ) {
+    setAddForm({
+      name: description,
+      proteinPerServing: String(macros.protein),
+      caloriesPerServing: String(macros.calories),
+      carbsPerServing: String(macros.carbs),
+      fatPerServing: String(macros.fat),
+    });
+    setShowQuickLookup(false);
+    setShowAdd(true);
+  }
+
+  async function startEdit(recipe: RecipeRecord) {
+    const ingredients = await getIngredientsForRecipe(recipe.id);
+    if (ingredients.length > 0) {
+      setBuilder({ recipeId: recipe.id, name: recipe.name, servings: recipe.servings ?? 1, ingredients });
+      return;
+    }
+    setEditingId(recipe.id);
+    setEditForm({
+      name: recipe.name,
+      proteinPerServing: String(recipe.proteinPerServing),
+      caloriesPerServing: String(recipe.caloriesPerServing),
+      carbsPerServing: String(recipe.carbsPerServing),
+      fatPerServing: String(recipe.fatPerServing),
+    });
+  }
+
+  async function handleSaveEdit() {
+    const fields = parseFields(editForm);
+    if (!fields || !editingId) return;
+    await updateRecipe(editingId, fields);
+    setEditingId(null);
+    await refresh();
+  }
+
+  async function handleDelete(recipeId: string) {
+    await deleteRecipe(recipeId);
+    setConfirmDelete(null);
+    await refresh();
+  }
+
+  if (builder) {
+    return (
+      <div className="recipe-manager">
+        <RecipeBuilder
+          recipeId={builder.recipeId}
+          initialName={builder.name}
+          initialServings={builder.servings}
+          initialIngredients={builder.ingredients}
+          onSaved={() => {
+            setBuilder(null);
+            void refresh();
+          }}
+          onCancel={() => setBuilder(null)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="recipe-manager">
+      <div className="calendar-view__toolbar">
+        <button
+          type="button"
+          onClick={() => {
+            setShowQuickLookup(false);
+            setShowAdd((v) => !v);
+          }}
+        >
+          {showAdd ? "Cancel" : "+ Add recipe"}
+        </button>
+        <button
+          type="button"
+          className="link-button"
+          onClick={() => setBuilder({ recipeId: null, name: "", servings: 1, ingredients: [] })}
+        >
+          + Build recipe
+        </button>
+        <button
+          type="button"
+          className="link-button"
+          onClick={() => {
+            setShowAdd(false);
+            setShowQuickLookup((v) => !v);
+          }}
+        >
+          {showQuickLookup ? "Cancel" : "+ Quick lookup"}
+        </button>
+      </div>
+
+      {showQuickLookup && (
+        <div className="calendar-view__panel">
+          <p className="muted">Search and confirm a food, then review and save it as a recipe below.</p>
+          <FoodSearch confirmLabel="Use for new recipe" onConfirm={handleQuickLookupConfirm} />
+        </div>
+      )}
+
+      {showAdd && (
+        <RecipeForm form={addForm} onChange={setAddForm} onSubmit={() => void handleAdd()} submitLabel="Save recipe" />
+      )}
+
+      {recipes.length === 0 && !showAdd && (
+        <p className="muted">No recipes yet — add one with its per-serving macros to start logging food.</p>
+      )}
+
+      <ul className="recipe-manager__list">
+        {recipes.map((recipe) => (
+          <li key={recipe.id} className="recipe-row">
+            {editingId === recipe.id ? (
+              <RecipeForm form={editForm} onChange={setEditForm} onSubmit={() => void handleSaveEdit()} submitLabel="Save changes" />
+            ) : (
+              <>
+                <div className="recipe-row__info">
+                  <strong>{recipe.name}</strong>
+                  <span className="muted">
+                    {recipe.proteinPerServing}g protein · {recipe.caloriesPerServing} cal · {recipe.carbsPerServing}g
+                    carbs · {recipe.fatPerServing}g fat (per serving)
+                  </span>
+                </div>
+                <div className="recipe-row__actions">
+                  <button type="button" className="link-button" onClick={() => void startEdit(recipe)}>
+                    edit
+                  </button>
+                  {confirmDelete === recipe.id ? (
+                    <span className="scheduled-plan-row__confirm">
+                      Delete permanently?
+                      <button type="button" onClick={() => void handleDelete(recipe.id)}>
+                        confirm
+                      </button>
+                      <button type="button" className="link-button" onClick={() => setConfirmDelete(null)}>
+                        cancel
+                      </button>
+                    </span>
+                  ) : (
+                    <button type="button" className="link-button" onClick={() => setConfirmDelete(recipe.id)}>
+                      delete
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+interface RecipeFormProps {
+  form: FormState;
+  onChange: (form: FormState) => void;
+  onSubmit: () => void;
+  submitLabel: string;
+}
+
+function RecipeForm({ form, onChange, onSubmit, submitLabel }: RecipeFormProps) {
+  const valid = parseFields(form) !== null;
+  return (
+    <div className="recipe-form">
+      <label className="calendar-view__field">
+        Title
+        <input value={form.name} onChange={(e) => onChange({ ...form, name: e.target.value })} placeholder="e.g. Chicken Rice Bowl" />
+      </label>
+      <div className="recipe-form__macros">
+        <label className="calendar-view__field">
+          Protein (g)
+          <input
+            type="number"
+            min="0"
+            value={form.proteinPerServing}
+            onChange={(e) => onChange({ ...form, proteinPerServing: e.target.value })}
+          />
+        </label>
+        <label className="calendar-view__field">
+          Calories
+          <input
+            type="number"
+            min="0"
+            value={form.caloriesPerServing}
+            onChange={(e) => onChange({ ...form, caloriesPerServing: e.target.value })}
+          />
+        </label>
+        <label className="calendar-view__field">
+          Carbs (g)
+          <input
+            type="number"
+            min="0"
+            value={form.carbsPerServing}
+            onChange={(e) => onChange({ ...form, carbsPerServing: e.target.value })}
+          />
+        </label>
+        <label className="calendar-view__field">
+          Fat (g)
+          <input
+            type="number"
+            min="0"
+            value={form.fatPerServing}
+            onChange={(e) => onChange({ ...form, fatPerServing: e.target.value })}
+          />
+        </label>
+      </div>
+      <p className="muted">All values are per serving.</p>
+      <button type="button" className="primary" onClick={onSubmit} disabled={!valid}>
+        {submitLabel}
+      </button>
+    </div>
+  );
+}

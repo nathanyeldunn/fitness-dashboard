@@ -1,0 +1,238 @@
+import { useEffect, useState } from "react";
+import type { ExerciseRecord, PerformedSetRecord } from "../lib/db/schema";
+import { deletePerformedSet, upsertPerformedSet } from "../lib/db/performedSets";
+import { setExerciseCanonicalLift, setExerciseOneRepMaxTest } from "../lib/db/exercises";
+import { getPlanStartingMax, logTrainingMax } from "../lib/db/trainingMaxes";
+import {
+  CANONICAL_LIFTS,
+  computeLoadFromPercent,
+  detectCanonicalLift,
+  epley1RM,
+  LIFT_LABELS,
+  roundToPlate,
+  type CanonicalLift,
+} from "../lib/lifts";
+
+interface Props {
+  exercise: ExerciseRecord;
+  performedSets: PerformedSetRecord[];
+  planId: string;
+}
+
+function parseSetCount(value: string | null): number {
+  if (!value) return 1;
+  const match = /\d+/.exec(value);
+  const n = match ? parseInt(match[0], 10) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : 1;
+}
+
+interface SetRow {
+  setNumber: number;
+  weight: string;
+  reps: string;
+}
+
+export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
+  const prescribedSetCount = parseSetCount(exercise.workingSets);
+  const existingBySet = new Map(performedSets.map((p) => [p.setNumber, p]));
+  const initialCount = Math.max(prescribedSetCount, ...performedSets.map((p) => p.setNumber), 0) || 1;
+
+  const [rows, setRows] = useState<SetRow[]>(() =>
+    Array.from({ length: initialCount }, (_, i) => {
+      const setNumber = i + 1;
+      const existing = existingBySet.get(setNumber);
+      return { setNumber, weight: existing?.weight ?? "", reps: existing?.reps ?? "" };
+    }),
+  );
+  const [nextSetNumber, setNextSetNumber] = useState(initialCount + 1);
+  const [isOneRepMaxTest, setIsOneRepMaxTest] = useState(exercise.isOneRepMaxTest);
+
+  const autoDetectedLift = detectCanonicalLift(exercise.name);
+  const [liftOverride, setLiftOverride] = useState(exercise.canonicalLiftOverride);
+  const lift: CanonicalLift | null = liftOverride === "none" ? null : (liftOverride ?? autoDetectedLift);
+  const showLiftPicker = Boolean(exercise.percent1RM) || isOneRepMaxTest;
+
+  const [planMax, setPlanMax] = useState<number | null>(null);
+  const [maxApplied, setMaxApplied] = useState(false);
+
+  useEffect(() => {
+    if (!lift) {
+      setPlanMax(null);
+      return;
+    }
+    let cancelled = false;
+    void getPlanStartingMax(planId, lift).then((rec) => {
+      if (!cancelled) setPlanMax(rec?.value ?? null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [planId, lift]);
+
+  async function toggleOneRepMaxTest(checked: boolean) {
+    setIsOneRepMaxTest(checked);
+    await setExerciseOneRepMaxTest(exercise.id, checked);
+  }
+
+  async function updateLiftOverride(value: string) {
+    const next = value === "auto" ? null : value === "none" ? "none" : (value as CanonicalLift);
+    setLiftOverride(next);
+    await setExerciseCanonicalLift(exercise.id, next);
+  }
+
+  function updateRow(setNumber: number, field: "weight" | "reps", value: string) {
+    setRows((prev) => prev.map((r) => (r.setNumber === setNumber ? { ...r, [field]: value } : r)));
+  }
+
+  async function commitRow(setNumber: number, field: "weight" | "reps", value: string) {
+    await upsertPerformedSet(exercise.id, setNumber, { [field]: value || null });
+  }
+
+  function addRow() {
+    setRows((prev) => [...prev, { setNumber: nextSetNumber, weight: "", reps: "" }]);
+    setNextSetNumber((n) => n + 1);
+  }
+
+  async function removeRow(setNumber: number) {
+    setRows((prev) => prev.filter((r) => r.setNumber !== setNumber));
+    await deletePerformedSet(exercise.id, setNumber);
+  }
+
+  const liveLoad =
+    lift && planMax !== null && exercise.percent1RM ? computeLoadFromPercent(planMax, exercise.percent1RM) : null;
+
+  const calculatedMax = (() => {
+    if (!isOneRepMaxTest) return null;
+    const results = rows
+      .map((r) => {
+        const weight = parseFloat(r.weight);
+        const reps = parseInt(r.reps, 10);
+        if (!Number.isFinite(weight) || !Number.isFinite(reps) || weight <= 0 || reps <= 0) return null;
+        return epley1RM(weight, reps);
+      })
+      .filter((v): v is number => v !== null);
+    return results.length > 0 ? roundToPlate(Math.max(...results)) : null;
+  })();
+
+  async function applyCalculatedMax() {
+    if (!lift || calculatedMax === null) return;
+    await logTrainingMax(lift, calculatedMax, "epley", { planId, dayId: exercise.dayId, exerciseId: exercise.id });
+    setMaxApplied(true);
+  }
+
+  return (
+    <div className="exercise-log-card">
+      <div className="exercise-log-card__header">
+        <h3>{exercise.name}</h3>
+        <label className="exercise-log-card__1rm-toggle">
+          <input
+            type="checkbox"
+            checked={isOneRepMaxTest}
+            onChange={(e) => void toggleOneRepMaxTest(e.target.checked)}
+          />
+          1RM test
+        </label>
+      </div>
+      {exercise.notes && <p className="exercise-log-card__notes">{exercise.notes}</p>}
+      {showLiftPicker && (
+        <label className="exercise-log-card__lift-picker">
+          Training max
+          <select value={liftOverride ?? "auto"} onChange={(e) => void updateLiftOverride(e.target.value)}>
+            <option value="auto">
+              Auto-detected{autoDetectedLift ? ` (${LIFT_LABELS[autoDetectedLift]})` : " (none found)"}
+            </option>
+            {CANONICAL_LIFTS.map((l) => (
+              <option key={l} value={l}>
+                {LIFT_LABELS[l]}
+              </option>
+            ))}
+            <option value="none">None</option>
+          </select>
+        </label>
+      )}
+      {isOneRepMaxTest && (
+        <div className="exercise-log-card__1rm-hint">
+          {!lift && <p>Can't tell which lift this is from its name, so there's no training max to update.</p>}
+          {lift && calculatedMax === null && (
+            <p>Log a performed weight and reps above to calculate a 1RM with the Epley formula.</p>
+          )}
+          {lift && calculatedMax !== null && (
+            <>
+              <p>
+                Calculated 1RM: <strong>{calculatedMax} lbs</strong> ({LIFT_LABELS[lift]})
+                {planMax !== null && ` — this plan's current ${LIFT_LABELS[lift]} max is ${planMax} lbs`}
+              </p>
+              <button type="button" onClick={() => void applyCalculatedMax()} disabled={maxApplied}>
+                {maxApplied
+                  ? "Logged — will suggest this for your next plan's starting max"
+                  : `Update ${LIFT_LABELS[lift]} training max to ${calculatedMax} lbs`}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      <div className="exercise-log-card__columns">
+        <div className="exercise-log-card__prescribed">
+          <h4>Prescribed</h4>
+          <dl>
+            <dt>Warm-up sets</dt>
+            <dd>{exercise.warmupSets ?? "—"}</dd>
+            <dt>Working sets</dt>
+            <dd>{exercise.workingSets ?? "—"}</dd>
+            <dt>Reps</dt>
+            <dd>{exercise.reps ?? "—"}</dd>
+            <dt>Load</dt>
+            <dd>{exercise.load ?? "—"}</dd>
+            <dt>%1RM</dt>
+            <dd>{exercise.percent1RM ?? "—"}</dd>
+            {liveLoad && (
+              <>
+                <dt>Calculated load</dt>
+                <dd>
+                  {liveLoad.low === liveLoad.high ? `${liveLoad.low}` : `${liveLoad.low}–${liveLoad.high}`} lbs
+                  <span className="muted"> (this plan's {planMax} lb {lift && LIFT_LABELS[lift]} max)</span>
+                </dd>
+              </>
+            )}
+            <dt>RPE</dt>
+            <dd>{exercise.rpe ?? "—"}</dd>
+            <dt>Rest</dt>
+            <dd>{exercise.rest ?? "—"}</dd>
+          </dl>
+        </div>
+
+        <div className="exercise-log-card__performed">
+          <h4>Performed</h4>
+          <div className="performed-rows">
+            {rows.map((row) => (
+              <div className="performed-row" key={row.setNumber}>
+                <span className="performed-row__label">Set {row.setNumber}</span>
+                <input
+                  className="performed-row__input"
+                  placeholder="weight"
+                  value={row.weight}
+                  onChange={(e) => updateRow(row.setNumber, "weight", e.target.value)}
+                  onBlur={(e) => void commitRow(row.setNumber, "weight", e.target.value)}
+                />
+                <input
+                  className="performed-row__input"
+                  placeholder="reps"
+                  value={row.reps}
+                  onChange={(e) => updateRow(row.setNumber, "reps", e.target.value)}
+                  onBlur={(e) => void commitRow(row.setNumber, "reps", e.target.value)}
+                />
+                <button type="button" className="link-button" onClick={() => void removeRow(row.setNumber)}>
+                  remove
+                </button>
+              </div>
+            ))}
+          </div>
+          <button type="button" onClick={addRow}>
+            + Add set
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

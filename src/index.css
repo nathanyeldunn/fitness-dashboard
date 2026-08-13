@@ -1,0 +1,85 @@
+:root {
+  /* Surfaces */
+  --bg: #0d0e11;
+  --bg-alt: #17181c;
+  --surface-raised: #1c1d22;
+  --border: #26272c;
+  --border-strong: #33343a;
+
+  /* Text */
+  --text-h: #f2f2f4;
+  --text: #a7a8b0;
+  --text-muted: #7a7b82;
+
+  /* Accent — blue carries all interactive/chrome, never used decoratively */
+  --accent: #3987e5;
+  --accent-hover: #559eea;
+  --accent-bg: rgba(57, 135, 229, 0.14);
+  --accent-border: rgba(57, 135, 229, 0.4);
+
+  /* Hero — reserved exclusively for each screen's single most important number */
+  --hero: #ff8a5c;
+  --hero-bg: rgba(255, 138, 92, 0.14);
+
+  /* Functional-only, used sparingly (errors, form validation) */
+  --warn: #fbbf24;
+  --warn-bg: rgba(251, 191, 36, 0.14);
+  --error: #f87171;
+  --error-bg: rgba(248, 113, 113, 0.14);
+
+  --sans: system-ui, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+
+  /* Type scale */
+  --fs-hero: 36px;
+  --fs-section: 19px;
+  --fs-card-h: 15px;
+  --fs-body: 14px;
+  --fs-secondary: 13px;
+  --fs-eyebrow: 11px;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-sheet: 20px;
+
+  font: 16px/1.5 var(--sans);
+  color-scheme: dark;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--sans);
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
