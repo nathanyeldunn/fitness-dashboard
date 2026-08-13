@@ -573,11 +573,30 @@ button:disabled {
 .exercise-log-card__header {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .exercise-log-card__header h3 {
   margin: 0;
+}
+
+.exercise-log-card__set-type {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text);
+  margin-left: auto;
+}
+
+.exercise-log-card__set-type select {
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-h);
+  font-size: 12px;
 }
 
 .exercise-log-card__1rm-toggle {
@@ -586,7 +605,6 @@ button:disabled {
   gap: 4px;
   font-size: 13px;
   color: var(--text);
-  margin-left: auto;
 }
 
 .exercise-log-card__notes {

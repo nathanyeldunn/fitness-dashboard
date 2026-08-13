@@ -61,6 +61,7 @@ export async function importSheet(workbook: WorkbookProposal, sheet: SheetPropos
           notes: ex.notes,
           isOneRepMaxTest: ex.isOneRepMaxTest,
           canonicalLiftOverride: null,
+          setType: "weightReps",
         });
       });
 

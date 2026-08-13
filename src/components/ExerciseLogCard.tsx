@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import type { ExerciseRecord, PerformedSetRecord } from "../lib/db/schema";
+import type { ExerciseRecord, ExerciseSetType, PerformedSetRecord } from "../lib/db/schema";
 import { deletePerformedSet, upsertPerformedSet } from "../lib/db/performedSets";
-import { setExerciseCanonicalLift, setExerciseOneRepMaxTest } from "../lib/db/exercises";
+import { setExerciseCanonicalLift, setExerciseOneRepMaxTest, setExerciseSetType } from "../lib/db/exercises";
 import { getPlanStartingMax, logTrainingMax } from "../lib/db/trainingMaxes";
 import { getLastPerformanceForExercise, type LastPerformance } from "../lib/db/exerciseHistory";
 import {
@@ -37,8 +37,16 @@ function formatShortDate(dateISO: string): string {
   return new Date(`${dateISO}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
-function formatLastPerformanceSets(last: LastPerformance): string {
-  return last.sets.map((s) => `${s.weight || "—"}${s.reps ? `x${s.reps}` : ""}`).join(", ");
+function formatLastPerformanceSets(last: LastPerformance, setType: ExerciseSetType): string {
+  return last.sets
+    .map((s) => {
+      if (setType === "timed") {
+        const duration = s.reps ? `${s.reps}s` : "—";
+        return s.weight ? `${duration} (+${s.weight})` : duration;
+      }
+      return `${s.weight || "—"}${s.reps ? `x${s.reps}` : ""}`;
+    })
+    .join(", ");
 }
 
 export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
@@ -55,6 +63,7 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
   );
   const [nextSetNumber, setNextSetNumber] = useState(initialCount + 1);
   const [isOneRepMaxTest, setIsOneRepMaxTest] = useState(exercise.isOneRepMaxTest);
+  const [setType, setSetType] = useState<ExerciseSetType>(exercise.setType ?? "weightReps");
 
   const autoDetectedLift = detectCanonicalLift(exercise.name);
   const [liftOverride, setLiftOverride] = useState(exercise.canonicalLiftOverride);
@@ -92,6 +101,11 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
   async function toggleOneRepMaxTest(checked: boolean) {
     setIsOneRepMaxTest(checked);
     await setExerciseOneRepMaxTest(exercise.id, checked);
+  }
+
+  async function updateSetType(value: ExerciseSetType) {
+    setSetType(value);
+    await setExerciseSetType(exercise.id, value);
   }
 
   async function updateLiftOverride(value: string) {
@@ -144,6 +158,13 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
     <div className="exercise-log-card">
       <div className="exercise-log-card__header">
         <h3>{exercise.name}</h3>
+        <label className="exercise-log-card__set-type">
+          Set type
+          <select value={setType} onChange={(e) => void updateSetType(e.target.value as ExerciseSetType)}>
+            <option value="weightReps">Weight × reps</option>
+            <option value="timed">Timed hold</option>
+          </select>
+        </label>
         <label className="exercise-log-card__1rm-toggle">
           <input
             type="checkbox"
@@ -226,7 +247,7 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
           <h4>Performed</h4>
           {lastPerformance && (
             <p className="exercise-log-card__last-performance">
-              Last time ({formatShortDate(lastPerformance.scheduledDate)}): {formatLastPerformanceSets(lastPerformance)}
+              Last time ({formatShortDate(lastPerformance.scheduledDate)}): {formatLastPerformanceSets(lastPerformance, setType)}
             </p>
           )}
           <div className="performed-rows">
@@ -235,14 +256,14 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
                 <span className="performed-row__label">Set {row.setNumber}</span>
                 <input
                   className="performed-row__input"
-                  placeholder="weight"
+                  placeholder={setType === "timed" ? "added weight (optional)" : "weight"}
                   value={row.weight}
                   onChange={(e) => updateRow(row.setNumber, "weight", e.target.value)}
                   onBlur={(e) => void commitRow(row.setNumber, "weight", e.target.value)}
                 />
                 <input
                   className="performed-row__input"
-                  placeholder="reps"
+                  placeholder={setType === "timed" ? "seconds" : "reps"}
                   value={row.reps}
                   onChange={(e) => updateRow(row.setNumber, "reps", e.target.value)}
                   onBlur={(e) => void commitRow(row.setNumber, "reps", e.target.value)}

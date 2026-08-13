@@ -28,6 +28,15 @@ export interface DayRecord {
   displayId: string;
 }
 
+/**
+ * How a set is measured. "weightReps" (the default) covers the vast majority
+ * of exercises; "timed" is for static holds (planks, L-sits) where the
+ * performed value is a duration, not a rep count. Per-exercise and manually
+ * toggled — never auto-detected by name, consistent with never inferring
+ * workout structure.
+ */
+export type ExerciseSetType = "weightReps" | "timed";
+
 export interface ExerciseRecord {
   id: string;
   dayId: string;
@@ -52,6 +61,7 @@ export interface ExerciseRecord {
    * "Block Pull" scaling off the deadlift max despite not matching by name.
    */
   canonicalLiftOverride: CanonicalLift | "none" | null;
+  setType: ExerciseSetType;
 }
 
 export interface PerformedSetRecord {
@@ -59,7 +69,9 @@ export interface PerformedSetRecord {
   exerciseId: string;
   /** 1-indexed working set number. Warm-up sets aren't tracked here. */
   setNumber: number;
+  /** For a "timed" exercise this holds optional added weight (bodyweight holds usually leave it blank), same field either way. */
   weight: string | null;
+  /** For a "timed" exercise this holds the duration in seconds, entered as free text same as reps. */
   reps: string | null;
   updatedAt: string;
 }
