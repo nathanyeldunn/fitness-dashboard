@@ -8,10 +8,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Fitness Dashboard',
-        short_name: 'Fitness',
+        name: 'Locked In Fitness Calendar',
+        short_name: 'Locked In',
         description: 'Personal workout, nutrition, and body-recomposition tracker.',
         start_url: '/',
         scope: '/',
