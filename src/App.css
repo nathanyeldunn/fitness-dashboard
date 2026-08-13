@@ -1,7 +1,8 @@
 .app-shell {
   max-width: 640px;
   margin: 0 auto;
-  padding: var(--space-6) var(--space-5) 96px;
+  padding: calc(var(--space-6) + env(safe-area-inset-top)) calc(var(--space-5) + env(safe-area-inset-right))
+    calc(96px + env(safe-area-inset-bottom)) calc(var(--space-5) + env(safe-area-inset-left));
   min-height: 100svh;
 }
 
