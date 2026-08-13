@@ -1,5 +1,4 @@
 import { db } from "./database";
-import { markDayCompletedByDayId } from "./calendar";
 import type { PerformedSetRecord } from "./schema";
 
 function makeId(prefix: string): string {
@@ -27,9 +26,6 @@ export async function upsertPerformedSet(
     };
     await db.performedSets.add(record);
   }
-
-  const exercise = await db.exercises.get(exerciseId);
-  if (exercise) await markDayCompletedByDayId(exercise.dayId);
 }
 
 export async function deletePerformedSet(exerciseId: string, setNumber: number): Promise<void> {
