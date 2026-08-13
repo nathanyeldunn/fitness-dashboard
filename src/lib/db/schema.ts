@@ -247,4 +247,15 @@ export interface GoalSettingsRecord {
   proteinGoalG: number;
   waterGoalGal: number;
   workoutsPerWeekGoal: number;
+  /**
+   * Static personal inputs for the Mifflin-St Jeor TDEE calculation — null
+   * until the user fills them in via the Calories card's settings button.
+   * Current weight isn't stored here; it's read live from the 7-day rolling
+   * bodyweight average so the maintenance estimate stays current.
+   */
+  /** ISO date (YYYY-MM-DD) — stored instead of a raw age so the calculation stays accurate across birthdays without needing re-entry. */
+  tdeeDateOfBirth: string | null;
+  tdeeSex: "male" | "female" | null;
+  tdeeHeightIn: number | null;
+  tdeeActivityMultiplier: number | null;
 }

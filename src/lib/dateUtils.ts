@@ -16,3 +16,12 @@ export function todayISO(): string {
   const pad2 = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 }
+
+/** Whole years between a birth date and an as-of date — accounts for whether the birthday has occurred yet this year. */
+export function calculateAge(dobISO: string, asOfISO: string): number {
+  const [by, bm, bd] = dobISO.split("-").map(Number);
+  const [ay, am, ad] = asOfISO.split("-").map(Number);
+  let age = ay - by;
+  if (am < bm || (am === bm && ad < bd)) age -= 1;
+  return age;
+}

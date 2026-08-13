@@ -7,13 +7,19 @@ const DEFAULT_GOALS: Omit<GoalSettingsRecord, "id"> = {
   proteinGoalG: 175,
   waterGoalGal: 1,
   workoutsPerWeekGoal: 5,
+  tdeeDateOfBirth: null,
+  tdeeSex: null,
+  tdeeHeightIn: null,
+  tdeeActivityMultiplier: null,
 };
 
+/** Defaults are spread first so a record saved before a given field existed still returns a usable value for it. */
 export async function getGoalSettings(): Promise<GoalSettingsRecord> {
   const existing = await db.goalSettings.get(GOAL_SETTINGS_ID);
-  return existing ?? { id: GOAL_SETTINGS_ID, ...DEFAULT_GOALS };
+  return { id: GOAL_SETTINGS_ID, ...DEFAULT_GOALS, ...existing };
 }
 
-export async function updateGoalSettings(fields: Omit<GoalSettingsRecord, "id">): Promise<void> {
-  await db.goalSettings.put({ id: GOAL_SETTINGS_ID, ...fields });
+export async function updateGoalSettings(patch: Partial<Omit<GoalSettingsRecord, "id">>): Promise<void> {
+  const current = await getGoalSettings();
+  await db.goalSettings.put({ ...current, ...patch, id: GOAL_SETTINGS_ID });
 }
