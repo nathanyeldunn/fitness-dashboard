@@ -3,6 +3,7 @@ import type { ExerciseRecord, PerformedSetRecord } from "../lib/db/schema";
 import { deletePerformedSet, upsertPerformedSet } from "../lib/db/performedSets";
 import { setExerciseCanonicalLift, setExerciseOneRepMaxTest } from "../lib/db/exercises";
 import { getPlanStartingMax, logTrainingMax } from "../lib/db/trainingMaxes";
+import { getLastPerformanceForExercise, type LastPerformance } from "../lib/db/exerciseHistory";
 import {
   CANONICAL_LIFTS,
   computeLoadFromPercent,
@@ -32,6 +33,14 @@ interface SetRow {
   reps: string;
 }
 
+function formatShortDate(dateISO: string): string {
+  return new Date(`${dateISO}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+function formatLastPerformanceSets(last: LastPerformance): string {
+  return last.sets.map((s) => `${s.weight || "—"}${s.reps ? `x${s.reps}` : ""}`).join(", ");
+}
+
 export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
   const prescribedSetCount = parseSetCount(exercise.workingSets);
   const existingBySet = new Map(performedSets.map((p) => [p.setNumber, p]));
@@ -54,6 +63,7 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
 
   const [planMax, setPlanMax] = useState<number | null>(null);
   const [maxApplied, setMaxApplied] = useState(false);
+  const [lastPerformance, setLastPerformance] = useState<LastPerformance | null>(null);
 
   useEffect(() => {
     if (!lift) {
@@ -68,6 +78,16 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
       cancelled = true;
     };
   }, [planId, lift]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getLastPerformanceForExercise(exercise.name, exercise.dayId).then((result) => {
+      if (!cancelled) setLastPerformance(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [exercise.name, exercise.dayId]);
 
   async function toggleOneRepMaxTest(checked: boolean) {
     setIsOneRepMaxTest(checked);
@@ -204,6 +224,11 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
 
         <div className="exercise-log-card__performed">
           <h4>Performed</h4>
+          {lastPerformance && (
+            <p className="exercise-log-card__last-performance">
+              Last time ({formatShortDate(lastPerformance.scheduledDate)}): {formatLastPerformanceSets(lastPerformance)}
+            </p>
+          )}
           <div className="performed-rows">
             {rows.map((row) => (
               <div className="performed-row" key={row.setNumber}>

@@ -21,6 +21,7 @@ function App() {
   const [tab, setTab] = useState<Tab>("calendar");
   const [importScreen, setImportScreen] = useState<ImportScreen>({ name: "upload" });
   const [activeDayId, setActiveDayId] = useState<string | null>(null);
+  const [calendarRefreshSignal, setCalendarRefreshSignal] = useState(0);
 
   return (
     <main className="app-shell">
@@ -61,9 +62,21 @@ function App() {
       {tab === "calendar" && (
         <>
           <div style={{ display: activeDayId ? "none" : "block" }}>
-            <CalendarView onSelectDay={setActiveDayId} onNavigateToImport={() => setTab("import")} />
+            <CalendarView
+              onSelectDay={setActiveDayId}
+              onNavigateToImport={() => setTab("import")}
+              refreshSignal={calendarRefreshSignal}
+            />
           </div>
-          {activeDayId && <WorkoutLogView dayId={activeDayId} onBack={() => setActiveDayId(null)} />}
+          {activeDayId && (
+            <WorkoutLogView
+              dayId={activeDayId}
+              onBack={() => {
+                setActiveDayId(null);
+                setCalendarRefreshSignal((n) => n + 1);
+              }}
+            />
+          )}
         </>
       )}
 

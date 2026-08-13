@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { db } from "../lib/db/database";
-import type { DayRecord, ExerciseRecord, PerformedSetRecord, PlanRecord, WeekRecord } from "../lib/db/schema";
+import { markDayCompletedByDayId } from "../lib/db/calendar";
+import type { CalendarDayRecord, DayRecord, ExerciseRecord, PerformedSetRecord, PlanRecord, WeekRecord } from "../lib/db/schema";
 import { ExerciseLogCard } from "./ExerciseLogCard";
 
 interface Props {
@@ -14,7 +15,13 @@ export function WorkoutLogView({ dayId, onBack }: Props) {
   const [plan, setPlan] = useState<PlanRecord | null>(null);
   const [exercises, setExercises] = useState<ExerciseRecord[]>([]);
   const [performedByExercise, setPerformedByExercise] = useState<Map<string, PerformedSetRecord[]>>(new Map());
+  const [calendarDay, setCalendarDay] = useState<CalendarDayRecord | null>(null);
   const [loading, setLoading] = useState(true);
+
+  async function refreshCalendarDay() {
+    const calDay = await db.calendarDays.where("dayId").equals(dayId).first();
+    setCalendarDay(calDay ?? null);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -25,10 +32,11 @@ export function WorkoutLogView({ dayId, onBack }: Props) {
         setLoading(false);
         return;
       }
-      const [w, p, ex] = await Promise.all([
+      const [w, p, ex, calDay] = await Promise.all([
         db.weeks.get(d.weekId),
         db.plans.get(d.planId),
         db.exercises.where("dayId").equals(dayId).sortBy("order"),
+        db.calendarDays.where("dayId").equals(dayId).first(),
       ]);
       const exerciseIds = ex.map((e) => e.id);
       const performed = exerciseIds.length > 0 ? await db.performedSets.where("exerciseId").anyOf(exerciseIds).toArray() : [];
@@ -45,6 +53,7 @@ export function WorkoutLogView({ dayId, onBack }: Props) {
         setPlan(p ?? null);
         setExercises(ex);
         setPerformedByExercise(grouped);
+        setCalendarDay(calDay ?? null);
         setLoading(false);
       }
     })();
@@ -52,6 +61,12 @@ export function WorkoutLogView({ dayId, onBack }: Props) {
       cancelled = true;
     };
   }, [dayId]);
+
+  async function handleMarkComplete() {
+    await markDayCompletedByDayId(dayId);
+    await refreshCalendarDay();
+    onBack();
+  }
 
   if (loading) return <p className="muted">Loading…</p>;
   if (!day) return <p className="error">Couldn't find that day.</p>;
@@ -78,6 +93,14 @@ export function WorkoutLogView({ dayId, onBack }: Props) {
               planId={day.planId}
             />
           ))}
+        </div>
+      )}
+
+      {day.kind === "training" && (
+        <div className="workout-log__complete">
+          <button type="button" className="primary" onClick={() => void handleMarkComplete()}>
+            {calendarDay?.status === "completed" ? "Workout complete ✓" : "Mark workout complete"}
+          </button>
         </div>
       )}
     </div>

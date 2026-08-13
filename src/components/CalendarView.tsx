@@ -42,6 +42,8 @@ function round1(n: number): number {
 interface Props {
   onSelectDay: (dayId: string) => void;
   onNavigateToImport: () => void;
+  /** Bump this (e.g. on returning from the full-screen WorkoutLogView) to force the grid's cached status badges to refetch. */
+  refreshSignal?: number;
 }
 
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -128,7 +130,7 @@ interface GridEntry {
   plan: PlanRecord | undefined;
 }
 
-export function CalendarView({ onSelectDay, onNavigateToImport }: Props) {
+export function CalendarView({ onSelectDay, onNavigateToImport, refreshSignal }: Props) {
   const now = new Date();
   const [viewYear, setViewYear] = useState(now.getFullYear());
   const [viewMonth, setViewMonth] = useState(now.getMonth());
@@ -312,6 +314,11 @@ export function CalendarView({ onSelectDay, onNavigateToImport }: Props) {
     const { plans: p, schedules: s } = await loadStaticData();
     await loadGrid(p, s);
   }
+
+  useEffect(() => {
+    if (refreshSignal !== undefined) void refreshAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshSignal]);
 
   /** Keeps the grid cells' compact badges (protein/weight/supplements) in sync with edits made inside an open day panel. */
   async function refreshBadges() {
