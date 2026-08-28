@@ -269,13 +269,13 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
                   onBlur={(e) => void commitRow(row.setNumber, "reps", e.target.value)}
                 />
                 <button type="button" className="link-button" onClick={() => void removeRow(row.setNumber)}>
-                  remove
+                  Remove
                 </button>
               </div>
             ))}
           </div>
           <button type="button" onClick={addRow}>
-            + Add set
+            Add set
           </button>
         </div>
       </div>

@@ -94,21 +94,25 @@ export function DailyFoodLog({ date, onChanged }: Props) {
       <div className="calendar-view__toolbar">
         <button
           type="button"
+          className="btn-toggle"
+          aria-pressed={showPicker}
           onClick={() => {
             setShowPicker((v) => !v);
             setShowQuickLookup(false);
           }}
         >
-          {showPicker ? "Cancel" : "+ Recipes"}
+          Log recipe
         </button>
         <button
           type="button"
+          className="btn-toggle"
+          aria-pressed={showQuickLookup}
           onClick={() => {
             setShowQuickLookup((v) => !v);
             setShowPicker(false);
           }}
         >
-          {showQuickLookup ? "Cancel" : "+ Quick lookup"}
+          Quick lookup
         </button>
       </div>
 
@@ -140,9 +144,7 @@ export function DailyFoodLog({ date, onChanged }: Props) {
         </div>
       )}
 
-      {entries.length === 0 ? (
-        <p className="muted">Nothing logged for this day yet.</p>
-      ) : (
+      {entries.length > 0 && (
         <ul className="food-log__entries">
           {entries.map((entry) => (
             <li key={entry.id} className="food-log-row">
@@ -161,7 +163,7 @@ export function DailyFoodLog({ date, onChanged }: Props) {
                 {round1(entry.proteinPerServing * entry.servings)}g protein · {round1(entry.caloriesPerServing * entry.servings)} cal
               </span>
               <button type="button" className="link-button" onClick={() => void handleRemove(entry.id)}>
-                remove
+                Remove
               </button>
             </li>
           ))}

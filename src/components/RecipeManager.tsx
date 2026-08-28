@@ -129,29 +129,32 @@ export function RecipeManager() {
       <div className="calendar-view__toolbar">
         <button
           type="button"
+          className="btn-toggle"
+          aria-pressed={showAdd}
           onClick={() => {
             setShowQuickLookup(false);
             setShowAdd((v) => !v);
           }}
         >
-          {showAdd ? "Cancel" : "+ Add recipe"}
+          Add recipe
         </button>
         <button
           type="button"
-          className="link-button"
+          className="btn-toggle"
           onClick={() => setBuilder({ recipeId: null, name: "", servings: 1, ingredients: [] })}
         >
-          + Build recipe
+          Build recipe
         </button>
         <button
           type="button"
-          className="link-button"
+          className="btn-toggle"
+          aria-pressed={showQuickLookup}
           onClick={() => {
             setShowAdd(false);
             setShowQuickLookup((v) => !v);
           }}
         >
-          {showQuickLookup ? "Cancel" : "+ Quick lookup"}
+          Quick lookup
         </button>
       </div>
 
@@ -186,21 +189,21 @@ export function RecipeManager() {
                 </div>
                 <div className="recipe-row__actions">
                   <button type="button" className="link-button" onClick={() => void startEdit(recipe)}>
-                    edit
+                    Edit
                   </button>
                   {confirmDelete === recipe.id ? (
                     <span className="scheduled-plan-row__confirm">
                       Delete permanently?
                       <button type="button" onClick={() => void handleDelete(recipe.id)}>
-                        confirm
+                        Confirm
                       </button>
                       <button type="button" className="link-button" onClick={() => setConfirmDelete(null)}>
-                        cancel
+                        Cancel
                       </button>
                     </span>
                   ) : (
                     <button type="button" className="link-button" onClick={() => setConfirmDelete(recipe.id)}>
-                      delete
+                      Delete
                     </button>
                   )}
                 </div>

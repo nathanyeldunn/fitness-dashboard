@@ -188,7 +188,7 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
                   {m.protein}g protein · {m.calories} cal · {m.carbs}g carbs · {m.fat}g fat
                 </span>
                 <button type="button" className="link-button" onClick={() => handleRemoveIngredient(ing.localId)}>
-                  remove
+                  Remove
                 </button>
               </li>
             );
@@ -197,11 +197,21 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
       )}
 
       <div className="calendar-view__toolbar">
-        <button type="button" onClick={() => setShowSearch((v) => !v)}>
-          {showSearch ? "Done searching" : "+ Search USDA"}
+        <button
+          type="button"
+          className="btn-toggle"
+          aria-pressed={showSearch}
+          onClick={() => setShowSearch((v) => !v)}
+        >
+          Search USDA
         </button>
-        <button type="button" className="link-button" onClick={() => setShowManualForm((v) => !v)}>
-          {showManualForm ? "Cancel" : "+ Add manually"}
+        <button
+          type="button"
+          className="btn-toggle"
+          aria-pressed={showManualForm}
+          onClick={() => setShowManualForm((v) => !v)}
+        >
+          Add manually
         </button>
       </div>
 
@@ -296,7 +306,7 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
           {saving ? "Saving…" : "Save recipe"}
         </button>
         <button type="button" className="link-button" onClick={onCancel}>
-          cancel
+          Cancel
         </button>
       </div>
     </div>

@@ -193,7 +193,7 @@ export function FoodSearch({ confirmLabel, onConfirm }: Props) {
             {confirming ? "Saving…" : confirmLabel}
           </button>
           <button type="button" className="link-button" onClick={() => setSelected(null)}>
-            back to results
+            Back to results
           </button>
         </div>
       </div>
@@ -217,14 +217,14 @@ export function FoodSearch({ confirmLabel, onConfirm }: Props) {
               Save
             </button>
             <button type="button" className="link-button" onClick={() => setEditingKey(false)}>
-              cancel
+              Cancel
             </button>
           </span>
         ) : (
           <span className="muted">
             Add your free USDA FoodData Central API key to search.{" "}
             <button type="button" className="link-button" onClick={() => setEditingKey(true)}>
-              add USDA key
+              Add USDA key
             </button>
           </span>
         )}

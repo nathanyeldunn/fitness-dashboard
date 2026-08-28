@@ -43,8 +43,8 @@ export function IndependentOneRepMaxTests() {
   }
 
   return (
-    <div className="independent-tests">
-      <h1>1RM Testing</h1>
+    <section className="check-in-section independent-tests">
+      <h3>1RM Test</h3>
       <div className="independent-tests__panel">
         {CANONICAL_LIFTS.map((lift) => {
             const state = byLift[lift];
@@ -80,7 +80,12 @@ export function IndependentOneRepMaxTests() {
                   )}
                 </div>
                 {calculatedMax !== null && (
-                  <button type="button" disabled={state.applied} onClick={() => void apply(lift, calculatedMax)}>
+                  <button
+                    type="button"
+                    className="btn-toggle btn-toggle--sm"
+                    disabled={state.applied}
+                    onClick={() => void apply(lift, calculatedMax)}
+                  >
                     {state.applied
                       ? "Logged — will suggest this for your next plan's starting max"
                       : `Log as new ${LIFT_LABELS[lift]} max`}
@@ -90,6 +95,6 @@ export function IndependentOneRepMaxTests() {
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

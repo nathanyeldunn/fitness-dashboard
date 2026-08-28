@@ -145,31 +145,34 @@ export function DataDashboard() {
     <div className="data-dashboard">
       <h2>Data Dashboard</h2>
 
-      <div className="data-dashboard__picker">
-        {(Object.keys(METRICS) as MetricKey[]).map((key) => (
-          <label key={key} className="data-dashboard__picker-item">
-            <input type="checkbox" checked={selected.has(key)} onChange={() => toggleMetric(key)} />
-            <span className="line-chart__legend-swatch" style={{ backgroundColor: METRICS[key].colorVar }} />
-            {METRICS[key].label}
-          </label>
-        ))}
+      <div className="dashboard-chart">
+        {indexed && (
+          <p className="muted">
+            These metrics use different units, so they're shown indexed to each one's own starting value rather than on a
+            shared raw scale.
+          </p>
+        )}
+        <LineChart
+          series={series}
+          yAxisLabel={yAxisLabel}
+          formatValue={(v) => (indexed ? `${v > 0 ? "+" : ""}${v}%` : String(v))}
+        />
       </div>
 
-      {loading ? (
-        <p className="muted">Loading...</p>
-      ) : selectedKeys.length === 0 ? (
-        <p className="muted">Select one or more metrics above to see the trend.</p>
-      ) : (
-        <div className="dashboard-chart">
-          {indexed && (
-            <p className="muted">
-              These metrics use different units, so they're shown indexed to each one's own starting value rather than on a
-              shared raw scale.
-            </p>
-          )}
-          <LineChart series={series} yAxisLabel={yAxisLabel} formatValue={(v) => (indexed ? `${v > 0 ? "+" : ""}${v}%` : String(v))} />
-        </div>
-      )}
+      <div className="metric-toggle-list">
+        {(Object.keys(METRICS) as MetricKey[]).map((key) => (
+          <button
+            key={key}
+            type="button"
+            className="btn-toggle"
+            aria-pressed={selected.has(key)}
+            disabled={loading}
+            onClick={() => toggleMetric(key)}
+          >
+            {METRICS[key].label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

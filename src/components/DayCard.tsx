@@ -57,36 +57,38 @@ export function DayCard({ day, onChange }: Props) {
       )}
 
       {expanded && day.exercises.length > 0 && (
-        <table className="exercise-table">
-          <thead>
-            <tr>
-              <th>Exercise</th>
-              <th>Warm-up</th>
-              <th>Working</th>
-              <th>Reps</th>
-              <th>Load</th>
-              <th>%1RM</th>
-              <th>RPE</th>
-              <th>Rest</th>
-              <th>Notes</th>
-            </tr>
-          </thead>
-          <tbody>
-            {day.exercises.map((ex) => (
-              <tr key={ex.row}>
-                <td>{ex.exercise}</td>
-                <td>{ex.warmupSets ?? "—"}</td>
-                <td>{ex.workingSets ?? "—"}</td>
-                <td>{ex.reps ?? "—"}</td>
-                <td>{ex.load ?? "—"}</td>
-                <td>{ex.percent1RM ?? "—"}</td>
-                <td>{ex.rpe ?? "—"}</td>
-                <td>{ex.rest ?? "—"}</td>
-                <td className="exercise-table__notes">{ex.notes ?? "—"}</td>
+        <div className="exercise-table-wrap">
+          <table className="exercise-table">
+            <thead>
+              <tr>
+                <th>Exercise</th>
+                <th>Warm-up</th>
+                <th>Working</th>
+                <th>Reps</th>
+                <th>Load</th>
+                <th>%1RM</th>
+                <th>RPE</th>
+                <th>Rest</th>
+                <th>Notes</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {day.exercises.map((ex) => (
+                <tr key={ex.row}>
+                  <td>{ex.exercise}</td>
+                  <td>{ex.warmupSets ?? "—"}</td>
+                  <td>{ex.workingSets ?? "—"}</td>
+                  <td>{ex.reps ?? "—"}</td>
+                  <td>{ex.load ?? "—"}</td>
+                  <td>{ex.percent1RM ?? "—"}</td>
+                  <td>{ex.rpe ?? "—"}</td>
+                  <td>{ex.rest ?? "—"}</td>
+                  <td className="exercise-table__notes">{ex.notes ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

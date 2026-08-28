@@ -20,14 +20,14 @@ export function NutritionView({ date, onChanged }: Props) {
           className={subTab === "log" ? "app-nav__tab app-nav__tab--active" : "app-nav__tab"}
           onClick={() => setSubTab("log")}
         >
-          This Day's Log
+          Log
         </button>
         <button
           type="button"
           className={subTab === "recipes" ? "app-nav__tab app-nav__tab--active" : "app-nav__tab"}
           onClick={() => setSubTab("recipes")}
         >
-          Create a Recipe
+          Recipes
         </button>
       </nav>
 

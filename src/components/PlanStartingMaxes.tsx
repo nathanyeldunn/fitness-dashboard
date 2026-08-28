@@ -57,8 +57,13 @@ export function PlanStartingMaxes({ planId }: Props) {
 
   return (
     <div className="starting-maxes">
-      <button type="button" className="link-button" onClick={() => setExpanded((v) => !v)}>
-        {expanded ? "Hide" : "Show"} training maxes for this plan
+      <button
+        type="button"
+        className="btn-toggle"
+        aria-pressed={expanded}
+        onClick={() => setExpanded((v) => !v)}
+      >
+        Training maxes
         {unsetCount > 0 && <span className="badge badge--warn">{unsetCount} unset</span>}
       </button>
 

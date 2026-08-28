@@ -151,8 +151,13 @@ export function GoalsView() {
     <div className="goals-view">
       <div className="goals-view__header">
         <h2>Goals</h2>
-        <button type="button" className="link-button" onClick={() => setEditing((v) => !v)}>
-          {editing ? "Cancel" : "Edit targets"}
+        <button
+          type="button"
+          className="btn-toggle"
+          aria-pressed={editing}
+          onClick={() => setEditing((v) => !v)}
+        >
+          Edit targets
         </button>
       </div>
 

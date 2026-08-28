@@ -4,10 +4,8 @@ import { addDaysISO, todayISO, weekdayOfISO } from "../lib/dateUtils";
 import type {
   CalendarDayRecord,
   DayRecord,
-  FoodLogEntryRecord,
   PlanRecord,
   PlanScheduleRecord,
-  SupplementLogRecord,
   WeekRecord,
 } from "../lib/db/schema";
 import {
@@ -27,17 +25,10 @@ import {
   updateScheduleRestWeekdays,
   type ScheduleOverlap,
 } from "../lib/db/calendar";
-import { computeDailyTotals, getLogEntriesForDate, getLogEntriesInRange, type DailyTotals } from "../lib/db/nutrition";
-import { getBodyWeightEntriesInRange } from "../lib/db/bodyWeight";
-import { getSupplementLogsInRange } from "../lib/db/supplements";
 import { PlanStartingMaxes } from "./PlanStartingMaxes";
 import { NutritionView } from "./NutritionView";
 import { DailyCheckIn } from "./DailyCheckIn";
 import { IndependentOneRepMaxTests } from "./IndependentOneRepMaxTests";
-
-function round1(n: number): number {
-  return Math.round(n * 10) / 10;
-}
 
 interface Props {
   onSelectDay: (dayId: string) => void;
@@ -139,9 +130,6 @@ export function CalendarView({ onSelectDay, onNavigateToImport, refreshSignal }:
   const [schedules, setSchedules] = useState<PlanScheduleRecord[]>([]);
   const [defaultRestWeekdays, setDefaultRestWeekdaysState] = useState<number[]>([]);
   const [entriesByDate, setEntriesByDate] = useState<Map<string, GridEntry>>(new Map());
-  const [nutritionByDate, setNutritionByDate] = useState<Map<string, DailyTotals>>(new Map());
-  const [weightByDate, setWeightByDate] = useState<Map<string, number>>(new Map());
-  const [supplementsByDate, setSupplementsByDate] = useState<Map<string, SupplementLogRecord>>(new Map());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
   // Swipe-down-to-close on the sheet's drag handle: the sheet follows the
@@ -236,40 +224,6 @@ export function CalendarView({ onSelectDay, onNavigateToImport, refreshSignal }:
     setEntriesByDate(next);
   }
 
-  /** Independent of loadGrid/loadStaticData above — purely additive, never touches workout-schedule state. */
-  async function loadNutrition() {
-    const rangeStart = gridDates[0];
-    const rangeEnd = gridDates[gridDates.length - 1];
-    const entries = await getLogEntriesInRange(rangeStart, rangeEnd);
-    const entriesByLoggedDate = new Map<string, FoodLogEntryRecord[]>();
-    for (const e of entries) {
-      const list = entriesByLoggedDate.get(e.loggedDate) ?? [];
-      list.push(e);
-      entriesByLoggedDate.set(e.loggedDate, list);
-    }
-    const totals = new Map<string, DailyTotals>();
-    for (const [date, dateEntries] of entriesByLoggedDate) {
-      totals.set(date, computeDailyTotals(dateEntries));
-    }
-    setNutritionByDate(totals);
-  }
-
-  /** Independent of loadGrid/loadNutrition above — its own state, its own effect, never touches workout-schedule state. */
-  async function loadBodyWeight() {
-    const rangeStart = gridDates[0];
-    const rangeEnd = gridDates[gridDates.length - 1];
-    const entries = await getBodyWeightEntriesInRange(rangeStart, rangeEnd);
-    setWeightByDate(new Map(entries.map((e) => [e.loggedDate, e.weightLbs])));
-  }
-
-  /** Same independent pattern as loadNutrition/loadBodyWeight. */
-  async function loadSupplements() {
-    const rangeStart = gridDates[0];
-    const rangeEnd = gridDates[gridDates.length - 1];
-    const logs = await getSupplementLogsInRange(rangeStart, rangeEnd);
-    setSupplementsByDate(new Map(logs.map((l) => [l.loggedDate, l])));
-  }
-
   useEffect(() => {
     void loadStaticData().then(({ plans: p, schedules: s }) => loadGrid(p, s));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -277,21 +231,6 @@ export function CalendarView({ onSelectDay, onNavigateToImport, refreshSignal }:
 
   useEffect(() => {
     void loadGrid(plans, schedules);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gridDates]);
-
-  useEffect(() => {
-    void loadNutrition();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gridDates]);
-
-  useEffect(() => {
-    void loadBodyWeight();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gridDates]);
-
-  useEffect(() => {
-    void loadSupplements();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gridDates]);
 
@@ -319,11 +258,6 @@ export function CalendarView({ onSelectDay, onNavigateToImport, refreshSignal }:
     if (refreshSignal !== undefined) void refreshAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshSignal]);
-
-  /** Keeps the grid cells' compact badges (protein/weight/supplements) in sync with edits made inside an open day panel. */
-  async function refreshBadges() {
-    await Promise.all([loadNutrition(), loadBodyWeight(), loadSupplements()]);
-  }
 
   function goToMonth(delta: number) {
     const next = new Date(Date.UTC(viewYear, viewMonth + delta, 1));
@@ -377,14 +311,29 @@ export function CalendarView({ onSelectDay, onNavigateToImport, refreshSignal }:
   return (
     <div className="calendar-view">
       <div className="calendar-view__toolbar">
-        <button type="button" onClick={() => setShowSchedule((v) => !v)}>
-          {showSchedule ? "Cancel" : "+ Schedule a plan"}
+        <button
+          type="button"
+          className="btn-toggle btn-toggle--icon"
+          aria-pressed={showSchedule}
+          onClick={() => setShowSchedule((v) => !v)}
+        >
+          +
         </button>
-        <button type="button" className="link-button" onClick={() => setShowSettings((v) => !v)}>
-          {showSettings ? "Hide" : "Show"} default rest days
+        <button
+          type="button"
+          className="btn-toggle"
+          aria-pressed={showSettings}
+          onClick={() => setShowSettings((v) => !v)}
+        >
+          Rest days
         </button>
-        <button type="button" className="link-button" onClick={() => setShowManage((v) => !v)}>
-          {showManage ? "Hide" : "Manage"} scheduled plans
+        <button
+          type="button"
+          className="btn-toggle"
+          aria-pressed={showManage}
+          onClick={() => setShowManage((v) => !v)}
+        >
+          Edit plans
         </button>
       </div>
 
@@ -408,15 +357,15 @@ export function CalendarView({ onSelectDay, onNavigateToImport, refreshSignal }:
                   <span className="scheduled-plan-row__confirm">
                     Remove from calendar? Logged workouts and training maxes are kept.
                     <button type="button" onClick={() => void handleRemoveSchedule(s.id)}>
-                      confirm
+                      Confirm
                     </button>
                     <button type="button" className="link-button" onClick={() => setConfirmRemove(null)}>
-                      cancel
+                      Cancel
                     </button>
                   </span>
                 ) : (
                   <button type="button" className="link-button" onClick={() => setConfirmRemove(s.id)}>
-                    remove from calendar
+                    Remove from calendar
                   </button>
                 )}
               </div>
@@ -496,13 +445,13 @@ export function CalendarView({ onSelectDay, onNavigateToImport, refreshSignal }:
 
       <div className="month-grid__header">
         <button type="button" className="link-button" onClick={() => goToMonth(-1)}>
-          ← Prev
+          Prev
         </button>
         <h2>
           {MONTH_LABELS[viewMonth]} {viewYear}
         </h2>
         <button type="button" className="link-button" onClick={() => goToMonth(1)}>
-          Next →
+          Next
         </button>
         <button
           type="button"
@@ -527,9 +476,11 @@ export function CalendarView({ onSelectDay, onNavigateToImport, refreshSignal }:
           const inMonth = dateISO.startsWith(currentMonthPrefix);
           const entry = entriesByDate.get(dateISO);
           const isDefaultRest = !entry && defaultRestWeekdays.includes(weekdayOfISO(dateISO));
+          const isRest = inMonth && ((entry && entry.day.kind === "rest") || isDefaultRest);
           const classes = [
             "month-grid__cell",
             inMonth ? "" : "month-grid__cell--outside",
+            isRest ? "month-grid__cell--rest" : "",
             dateISO === today ? "month-grid__cell--today" : "",
             dateISO === selectedDate ? "month-grid__cell--selected" : "",
             entry ? `month-grid__cell--${entry.calendarDay.status}` : "",
@@ -545,25 +496,6 @@ export function CalendarView({ onSelectDay, onNavigateToImport, refreshSignal }:
               onClick={() => setSelectedDate(dateISO === selectedDate ? null : dateISO)}
             >
               <span className="month-grid__daynum">{dayOfMonthOf(dateISO)}</span>
-              {entry && (
-                <span className={entry.day.kind === "rest" ? "month-grid__label month-grid__label--rest" : "month-grid__label"}>
-                  {entry.day.kind === "rest" ? "Rest" : entry.day.label}
-                </span>
-              )}
-              {!entry && isDefaultRest && <span className="month-grid__label month-grid__label--rest">Rest</span>}
-              {nutritionByDate.has(dateISO) && (
-                <span className="month-grid__nutrition">{Math.round(nutritionByDate.get(dateISO)!.protein)}g protein</span>
-              )}
-              {weightByDate.has(dateISO) && (
-                <span className="month-grid__nutrition">{weightByDate.get(dateISO)} lbs</span>
-              )}
-              {supplementsByDate.has(dateISO) && (
-                <span className="month-grid__nutrition">
-                  {supplementsByDate.get(dateISO)!.skippedSupplementNames.length === 0
-                    ? "✓ supplements"
-                    : "supplements (partial)"}
-                </span>
-              )}
             </button>
           );
         })}
@@ -588,7 +520,6 @@ export function CalendarView({ onSelectDay, onNavigateToImport, refreshSignal }:
               onClose={() => setSelectedDate(null)}
               onScheduleHere={handleScheduleHere}
               onNavigateToImport={onNavigateToImport}
-              onBadgesChanged={refreshBadges}
             />
           </div>
         </div>
@@ -606,16 +537,15 @@ interface DayDetailProps {
   onClose: () => void;
   onScheduleHere: (dateISO: string) => void;
   onNavigateToImport: () => void;
-  onBadgesChanged: () => Promise<void>;
 }
 
 /**
  * Shell that always renders regardless of whether this date has a scheduled
- * workout — the header, the compact nutrition/weight/supplements summaries,
- * and the expandable actions (nutrition, daily check-in, independent 1RM
- * test) are all unconditional. All workout-specific behavior (status, mark
- * missed, shift/move/remove, rest-day editing, training maxes) lives in
- * DayWorkoutDetail below, untouched, and only mounts when entry exists.
+ * workout — the header, the always-on Nutrition + daily check-in sections,
+ * and the 1RM test toggle are all unconditional. All workout-specific
+ * behavior (status, mark missed, shift/move/remove, rest-day editing,
+ * training maxes) lives in DayWorkoutDetail below and only mounts when
+ * entry exists.
  */
 function DayDetail({
   dateISO,
@@ -626,71 +556,48 @@ function DayDetail({
   onClose,
   onScheduleHere,
   onNavigateToImport,
-  onBadgesChanged,
 }: DayDetailProps) {
-  const [showNutrition, setShowNutrition] = useState(false);
   const [show1RMTest, setShow1RMTest] = useState(false);
 
-  // Bumped whenever the interactive nutrition/check-in sections below load
-  // or mutate data, so the compact summaries above (which fetch their own
-  // data independently) refetch and stay in sync instead of going stale
-  // while this same panel is open. Also tells the parent grid to refresh its
-  // own badges for the same reason.
-  const [summaryRefreshKey, setSummaryRefreshKey] = useState(0);
-  const bumpSummaryRefresh = () => {
-    setSummaryRefreshKey((k) => k + 1);
-    void onBadgesChanged();
-  };
-
-  // Collapse every expandable section back to the compact view whenever a
-  // different day is selected, so the panel always opens compact-by-default.
+  // Collapse the 1RM test panel whenever a different day is selected.
   useEffect(() => {
-    setShowNutrition(false);
     setShow1RMTest(false);
   }, [dateISO]);
 
   return (
     <div className="day-detail">
       <div className="day-detail__header">
-        <div>
+        <div className="day-detail__title">
           <strong>{formatDateLong(dateISO)}</strong>
           {entry && (
             <p className="muted">
-              {entry.plan?.name} · {entry.week?.label} · {entry.day.label}
+              {[entry.week?.label, entry.day.label].filter(Boolean).join(" ")}
             </p>
           )}
+          <button
+            type="button"
+            className="btn-toggle btn-toggle--sm"
+            aria-pressed={show1RMTest}
+            onClick={() => setShow1RMTest((v) => !v)}
+          >
+            1RM test
+          </button>
         </div>
         <button type="button" className="link-button" onClick={onClose}>
-          close
+          Close
         </button>
       </div>
-
-      <DayNutrition dateISO={dateISO} refreshKey={summaryRefreshKey} />
-
-      <div className="day-detail__quick-actions">
-        <button type="button" className="link-button" onClick={() => setShowNutrition((v) => !v)}>
-          {showNutrition ? "Hide nutrition" : "+ Add / view nutrition"}
-        </button>
-        <button type="button" className="link-button" onClick={() => setShow1RMTest((v) => !v)}>
-          {show1RMTest ? "Hide 1RM test" : "+ Log independent 1RM test"}
-        </button>
-      </div>
-
-      {showNutrition && (
-        <div className="calendar-view__panel">
-          <NutritionView date={dateISO} onChanged={bumpSummaryRefresh} />
-        </div>
-      )}
 
       <div className="calendar-view__panel">
-        <DailyCheckIn date={dateISO} onChanged={bumpSummaryRefresh} />
-      </div>
-
-      {show1RMTest && (
-        <div className="calendar-view__panel">
-          <IndependentOneRepMaxTests />
+        <div className="daily-check-in">
+          {show1RMTest && <IndependentOneRepMaxTests />}
+          <section className="check-in-section">
+            <h3>Nutrition</h3>
+            <NutritionView date={dateISO} />
+          </section>
+          <DailyCheckIn date={dateISO} />
         </div>
-      )}
+      </div>
 
       {entry && (
         <DayWorkoutDetail dateISO={dateISO} entry={entry} onSelectDay={onSelectDay} onChanged={onChanged} onClose={onClose} />
@@ -814,7 +721,7 @@ function DayWorkoutDetail({ dateISO, entry, onSelectDay, onChanged, onClose }: D
 
       {calendarDay.status !== "completed" && (
         <div className="day-detail__actions">
-          <button type="button" onClick={() => void handleMarkMissed()}>
+          <button type="button" className="btn-toggle" onClick={() => void handleMarkMissed()}>
             Mark missed
           </button>
           {shifting ? (
@@ -829,14 +736,19 @@ function DayWorkoutDetail({ dateISO, entry, onSelectDay, onChanged, onClose }: D
               />
               days
               <button type="button" className="link-button" onClick={() => void handleConfirmShift()}>
-                confirm
+                Confirm
               </button>
               <button type="button" className="link-button" onClick={() => setShifting(false)}>
-                cancel
+                Cancel
               </button>
             </span>
           ) : (
-            <button type="button" className="link-button" onClick={() => setShifting(true)}>
+            <button
+              type="button"
+              className="btn-toggle"
+              aria-pressed={shifting}
+              onClick={() => setShifting(true)}
+            >
               Shift from here
             </button>
           )}
@@ -845,14 +757,19 @@ function DayWorkoutDetail({ dateISO, entry, onSelectDay, onChanged, onClose }: D
               move this day to
               <input type="date" value={moveDate} onChange={(e) => setMoveDate(e.target.value)} />
               <button type="button" className="link-button" onClick={() => void handleConfirmMove()}>
-                confirm
+                Confirm
               </button>
               <button type="button" className="link-button" onClick={() => setMoving(false)}>
-                cancel
+                Cancel
               </button>
             </span>
           ) : (
-            <button type="button" className="link-button" onClick={() => setMoving(true)}>
+            <button
+              type="button"
+              className="btn-toggle"
+              aria-pressed={moving}
+              onClick={() => setMoving(true)}
+            >
               Move this day
             </button>
           )}
@@ -860,14 +777,19 @@ function DayWorkoutDetail({ dateISO, entry, onSelectDay, onChanged, onClose }: D
             <span className="schedule-day__shift">
               Remove from the calendar? Only this day — nothing else shifts.
               <button type="button" onClick={() => void handleRemoveDay()}>
-                confirm
+                Confirm
               </button>
               <button type="button" className="link-button" onClick={() => setConfirmRemoveDay(false)}>
-                cancel
+                Cancel
               </button>
             </span>
           ) : (
-            <button type="button" className="link-button" onClick={() => setConfirmRemoveDay(true)}>
+            <button
+              type="button"
+              className="btn-toggle"
+              aria-pressed={confirmRemoveDay}
+              onClick={() => setConfirmRemoveDay(true)}
+            >
               Remove this day
             </button>
           )}
@@ -902,7 +824,7 @@ function DayWorkoutDetail({ dateISO, entry, onSelectDay, onChanged, onClose }: D
                   : "as written in the plan"}
               </span>
               <button type="button" className="link-button" onClick={() => setEditingRestDays(true)}>
-                edit
+                Edit
               </button>
             </>
           )}
@@ -914,38 +836,4 @@ function DayWorkoutDetail({ dateISO, entry, onSelectDay, onChanged, onClose }: D
   );
 }
 
-/**
- * Self-contained: fetches and renders its own data, touches none of DayDetail's
- * state or handlers. Renders regardless of whether the date has a scheduled
- * workout. refreshKey is bumped by DayDetail whenever the interactive
- * nutrition section below logs or edits something, so this compact summary
- * refetches instead of going stale while the panel stays open.
- */
-function DayNutrition({ dateISO, refreshKey }: { dateISO: string; refreshKey: number }) {
-  const [entries, setEntries] = useState<FoodLogEntryRecord[] | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    setEntries(null);
-    void getLogEntriesForDate(dateISO).then((e) => {
-      if (!cancelled) setEntries(e);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [dateISO, refreshKey]);
-
-  if (entries === null) return null;
-  if (entries.length === 0) {
-    return <p className="muted day-detail__nutrition">No food logged this day.</p>;
-  }
-
-  const totals = computeDailyTotals(entries);
-  return (
-    <div className="day-detail__nutrition">
-      <strong>Nutrition:</strong> {round1(totals.protein)}g protein · {round1(totals.calories)} cal ·{" "}
-      {round1(totals.carbs)}g carbs · {round1(totals.fat)}g fat
-    </div>
-  );
-}
 

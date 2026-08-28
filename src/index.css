@@ -1,44 +1,64 @@
 :root {
+  /* ---------------------------------------------------------------------------
+   * Apple design language (see DESIGN-apple.md)
+   * Light-dominant, photography-first restraint: one accent (Action Blue),
+   * near-black ink, white / parchment canvases, hairline separation, and a
+   * single soft shadow reserved for raised surfaces. No decorative gradients.
+   * ------------------------------------------------------------------------- */
+
   /* Surfaces */
-  --bg: #0d0e11;
-  --bg-alt: #17181c;
-  --surface-raised: #1c1d22;
-  --border: #26272c;
-  --border-strong: #33343a;
+  --bg: #ffffff;
+  --bg-alt: #f5f5f7; /* Apple "parchment" — alternating panels, subtle fills */
+  --surface-raised: #ffffff;
+  --surface-dark: #1d1d1f; /* near-black feature tile / inverted surface */
+  --border: #e2e2e5; /* hairline */
+  --border-strong: #d0d0d4;
 
-  /* Text */
-  --text-h: #f2f2f4;
-  --text: #a7a8b0;
-  --text-muted: #7a7b82;
+  /* Text — ink for headings/values, softer gray for body, muted for captions */
+  --text-h: #1d1d1f;
+  --text: #424245;
+  --text-muted: #6e6e73;
+  --on-dark: #ffffff;
+  --on-dark-muted: #a1a1a6;
 
-  /* Accent — blue carries all interactive/chrome, never used decoratively */
-  --accent: #3987e5;
-  --accent-hover: #559eea;
-  --accent-bg: rgba(57, 135, 229, 0.14);
-  --accent-border: rgba(57, 135, 229, 0.4);
+  /* Accent — Action Blue carries every interactive element, nothing else */
+  --accent: #0066cc;
+  --accent-hover: #0071e3;
+  --accent-focus: #0071e3;
+  --accent-on-dark: #2997ff; /* in-copy links on dark surfaces only */
+  --accent-bg: rgba(0, 102, 204, 0.1);
+  --accent-border: rgba(0, 102, 204, 0.35);
 
-  /* Hero — reserved exclusively for each screen's single most important number */
-  --hero: #ff8a5c;
-  --hero-bg: rgba(255, 138, 92, 0.14);
+  /* Hero — the single most important number on a screen. Apple sets big
+   * numbers in bold ink; blue is reserved for things you tap. */
+  --hero: #1d1d1f;
+  --hero-bg: rgba(0, 0, 0, 0.04);
 
-  /* Functional-only, used sparingly (errors, form validation) */
-  --warn: #fbbf24;
-  --warn-bg: rgba(251, 191, 36, 0.14);
-  --error: #f87171;
-  --error-bg: rgba(248, 113, 113, 0.14);
+  /* Functional-only, used sparingly (caution, errors, form validation) */
+  --warn: #9a6700;
+  --warn-bg: rgba(154, 103, 0, 0.1);
+  --error: #d70015;
+  --error-bg: rgba(215, 0, 21, 0.1);
 
-  --sans: system-ui, "Segoe UI", Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  /* SF Pro on Apple devices via the system stack; Inter-class fallback elsewhere */
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI",
+    Roboto, sans-serif;
+  --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui,
+    "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  /* Type scale */
-  --fs-hero: 36px;
-  --fs-section: 19px;
-  --fs-card-h: 15px;
-  --fs-body: 14px;
-  --fs-secondary: 13px;
-  --fs-eyebrow: 11px;
+  /* Type scale — body at 17px (Apple's reading pace, not 16), negative
+   * tracking at display sizes for the signature "Apple tight" headline. */
+  --fs-hero: 32px;
+  --fs-section: 21px;
+  --fs-card-h: 17px;
+  --fs-body: 17px;
+  --fs-secondary: 14px;
+  --fs-eyebrow: 12px;
+  --tracking-tight: -0.02em;
+  --tracking-caption: -0.01em;
 
-  /* Spacing scale */
+  /* Spacing scale (8px base) */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -46,19 +66,28 @@
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
+  --space-12: 48px;
+  --space-20: 80px;
 
-  /* Radius */
+  /* Radius — sm for compact utility, lg for cards, pill for actions */
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-lg: 18px;
   --radius-sheet: 20px;
+  --radius-pill: 980px;
 
-  font: 16px/1.5 var(--sans);
-  color-scheme: dark;
+  /* The one soft shadow — for raised surfaces (sheets, popovers) only.
+   * Never on cards, buttons, or text. */
+  --shadow-raised: 0 5px 30px rgba(0, 0, 0, 0.12);
+
+  font: var(--fs-body) / 1.47 var(--sans);
+  color-scheme: light;
   color: var(--text);
   background: var(--bg);
+  letter-spacing: var(--tracking-caption);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 * {
@@ -73,13 +102,43 @@ h1,
 h2,
 h3,
 h4 {
-  font-family: var(--sans);
+  font-family: var(--display);
   font-weight: 600;
   color: var(--text-h);
+  letter-spacing: var(--tracking-tight);
+}
+
+h1 {
+  font-size: var(--fs-hero);
+  line-height: 1.1;
+  margin: 0 0 var(--space-3);
+}
+
+h2 {
+  font-size: var(--fs-section);
+  line-height: 1.19;
+}
+
+h3 {
+  font-size: var(--fs-card-h);
+  line-height: 1.24;
+}
+
+h4 {
+  font-size: var(--fs-secondary);
+  line-height: 1.29;
 }
 
 button,
 input,
 select {
   font: inherit;
+  letter-spacing: inherit;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
 }

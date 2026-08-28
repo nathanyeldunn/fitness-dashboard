@@ -165,7 +165,7 @@ export function DailyCheckIn({ date, onChanged }: Props) {
   return (
     <div className="daily-check-in">
       <section className="check-in-section">
-        <h3>Body weight</h3>
+        <h3>Bodyweight</h3>
         <div className="check-in-weight-row">
           <input
             type="number"
@@ -180,15 +180,16 @@ export function DailyCheckIn({ date, onChanged }: Props) {
           </button>
           {weightEntry && (
             <button type="button" className="link-button" onClick={() => void handleClearWeight()}>
-              clear
+              Clear
             </button>
           )}
         </div>
-        <p className="muted">
-          {rollingAverage
-            ? `7-day average: ${rollingAverage.averageLbs} lbs (${rollingAverage.daysCounted} day${rollingAverage.daysCounted === 1 ? "" : "s"} logged)`
-            : "Not enough recent data for a 7-day average yet."}
-        </p>
+        {rollingAverage && (
+          <p className="muted">
+            7-day average: {rollingAverage.averageLbs} lbs ({rollingAverage.daysCounted} day
+            {rollingAverage.daysCounted === 1 ? "" : "s"} logged)
+          </p>
+        )}
       </section>
 
       <section className="check-in-section">
@@ -207,7 +208,7 @@ export function DailyCheckIn({ date, onChanged }: Props) {
           </button>
           {waterEntry && (
             <button type="button" className="link-button" onClick={() => void handleClearWater()}>
-              clear
+              Clear
             </button>
           )}
         </div>
@@ -225,12 +226,12 @@ export function DailyCheckIn({ date, onChanged }: Props) {
                   ? "✓ Took everything today."
                   : `Logged — skipped: ${supplementLog.skippedSupplementNames.join(", ")}`}{" "}
                 <button type="button" className="link-button" onClick={() => void handleClearSupplementLog()}>
-                  clear
+                  Clear
                 </button>
               </p>
             ) : (
               <button type="button" className="primary" onClick={() => void handleTookAll()}>
-                ✓ Took my supplements
+                Took my supplements
               </button>
             )}
             <div>
@@ -273,7 +274,7 @@ export function DailyCheckIn({ date, onChanged }: Props) {
             <div className="check-in-manage__add">
               <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="e.g. Creatine" />
               <button type="button" onClick={() => void handleAddSupplement()} disabled={!newName.trim()}>
-                + Add
+                Add
               </button>
             </div>
             <ul className="check-in-manage__list">
@@ -286,7 +287,7 @@ export function DailyCheckIn({ date, onChanged }: Props) {
                         Save
                       </button>
                       <button type="button" className="link-button" onClick={() => setEditingId(null)}>
-                        cancel
+                        Cancel
                       </button>
                     </>
                   ) : (
@@ -294,21 +295,21 @@ export function DailyCheckIn({ date, onChanged }: Props) {
                       <span>{s.name}</span>
                       <div className="recipe-row__actions">
                         <button type="button" className="link-button" onClick={() => startEditSupplement(s)}>
-                          edit
+                          Edit
                         </button>
                         {confirmDeleteId === s.id ? (
                           <span className="scheduled-plan-row__confirm">
                             Delete?
                             <button type="button" onClick={() => void handleDeleteSupplement(s.id)}>
-                              confirm
+                              Confirm
                             </button>
                             <button type="button" className="link-button" onClick={() => setConfirmDeleteId(null)}>
-                              cancel
+                              Cancel
                             </button>
                           </span>
                         ) : (
                           <button type="button" className="link-button" onClick={() => setConfirmDeleteId(s.id)}>
-                            delete
+                            Delete
                           </button>
                         )}
                       </div>

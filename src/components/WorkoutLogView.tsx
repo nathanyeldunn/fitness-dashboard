@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { db } from "../lib/db/database";
 import { markDayCompletedByDayId } from "../lib/db/calendar";
-import type { CalendarDayRecord, DayRecord, ExerciseRecord, PerformedSetRecord, PlanRecord, WeekRecord } from "../lib/db/schema";
+import type { CalendarDayRecord, DayRecord, ExerciseRecord, PerformedSetRecord, WeekRecord } from "../lib/db/schema";
 import { ExerciseLogCard } from "./ExerciseLogCard";
 
 interface Props {
@@ -12,7 +12,6 @@ interface Props {
 export function WorkoutLogView({ dayId, onBack }: Props) {
   const [day, setDay] = useState<DayRecord | null>(null);
   const [week, setWeek] = useState<WeekRecord | null>(null);
-  const [plan, setPlan] = useState<PlanRecord | null>(null);
   const [exercises, setExercises] = useState<ExerciseRecord[]>([]);
   const [performedByExercise, setPerformedByExercise] = useState<Map<string, PerformedSetRecord[]>>(new Map());
   const [calendarDay, setCalendarDay] = useState<CalendarDayRecord | null>(null);
@@ -32,9 +31,8 @@ export function WorkoutLogView({ dayId, onBack }: Props) {
         setLoading(false);
         return;
       }
-      const [w, p, ex, calDay] = await Promise.all([
+      const [w, ex, calDay] = await Promise.all([
         db.weeks.get(d.weekId),
-        db.plans.get(d.planId),
         db.exercises.where("dayId").equals(dayId).sortBy("order"),
         db.calendarDays.where("dayId").equals(dayId).first(),
       ]);
@@ -50,7 +48,6 @@ export function WorkoutLogView({ dayId, onBack }: Props) {
       if (!cancelled) {
         setDay(d);
         setWeek(w ?? null);
-        setPlan(p ?? null);
         setExercises(ex);
         setPerformedByExercise(grouped);
         setCalendarDay(calDay ?? null);
@@ -74,12 +71,9 @@ export function WorkoutLogView({ dayId, onBack }: Props) {
   return (
     <div className="workout-log">
       <button type="button" className="link-button" onClick={onBack}>
-        ← Back
+        Back
       </button>
-      <h1>{day.label}</h1>
-      <p className="muted">
-        {plan?.name} / {week?.label}
-      </p>
+      <h1>{[week?.label, day.label].filter(Boolean).join(" ")}</h1>
 
       {day.kind === "rest" ? (
         <p className="muted">Rest day — nothing to log.</p>
@@ -99,7 +93,7 @@ export function WorkoutLogView({ dayId, onBack }: Props) {
       {day.kind === "training" && (
         <div className="workout-log__complete">
           <button type="button" className="primary" onClick={() => void handleMarkComplete()}>
-            {calendarDay?.status === "completed" ? "Workout complete ✓" : "Mark workout complete"}
+            {calendarDay?.status === "completed" ? "Workout complete" : "Mark workout complete"}
           </button>
         </div>
       )}
