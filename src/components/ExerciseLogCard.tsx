@@ -13,6 +13,7 @@ import {
   roundToPlate,
   type CanonicalLift,
 } from "../lib/lifts";
+import { setTypePlaceholders, SET_TYPE_OPTIONS } from "../lib/setTypes";
 
 interface Props {
   exercise: ExerciseRecord;
@@ -43,6 +44,10 @@ function formatLastPerformanceSets(last: LastPerformance, setType: ExerciseSetTy
       if (setType === "timed") {
         const duration = s.reps ? `${s.reps}s` : "—";
         return s.weight ? `${duration} (+${s.weight})` : duration;
+      }
+      if (setType === "assisted") {
+        const reps = s.reps ? `${s.reps} reps` : "—";
+        return s.weight ? `${reps} (−${s.weight} assist)` : reps;
       }
       return `${s.weight || "—"}${s.reps ? `x${s.reps}` : ""}`;
     })
@@ -161,8 +166,11 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
         <label className="exercise-log-card__set-type">
           Set type
           <select value={setType} onChange={(e) => void updateSetType(e.target.value as ExerciseSetType)}>
-            <option value="weightReps">Weight × reps</option>
-            <option value="timed">Timed hold</option>
+            {SET_TYPE_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
           </select>
         </label>
         <label className="exercise-log-card__1rm-toggle">
@@ -256,14 +264,14 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
                 <span className="performed-row__label">Set {row.setNumber}</span>
                 <input
                   className="performed-row__input"
-                  placeholder={setType === "timed" ? "added weight (optional)" : "weight"}
+                  placeholder={setTypePlaceholders(setType).weight}
                   value={row.weight}
                   onChange={(e) => updateRow(row.setNumber, "weight", e.target.value)}
                   onBlur={(e) => void commitRow(row.setNumber, "weight", e.target.value)}
                 />
                 <input
                   className="performed-row__input"
-                  placeholder={setType === "timed" ? "seconds" : "reps"}
+                  placeholder={setTypePlaceholders(setType).reps}
                   value={row.reps}
                   onChange={(e) => updateRow(row.setNumber, "reps", e.target.value)}
                   onBlur={(e) => void commitRow(row.setNumber, "reps", e.target.value)}

@@ -1,6 +1,12 @@
 import { db } from "./database";
 import { addDaysISO, weekdayOfISO } from "../dateUtils";
-import type { CalendarDayRecord, CalendarSettingsRecord, PlanScheduleRecord } from "./schema";
+import { getCustomWorkoutsInRange } from "./customWorkouts";
+import type {
+  CalendarDayRecord,
+  CalendarSettingsRecord,
+  ManualRestDayRecord,
+  PlanScheduleRecord,
+} from "./schema";
 
 function makeId(prefix: string): string {
   return `${prefix}_${crypto.randomUUID()}`;
@@ -230,9 +236,50 @@ export async function updateScheduleRestWeekdays(planScheduleId: string, restWee
   });
 }
 
-/** Retargets a single day to a new date, independent of every other day in its schedule. */
+/**
+ * Retargets a single day to a new date, independent of every other day in its
+ * schedule. If a training day is moved onto a date already holding a *rest* day
+ * from the same schedule, that rest placement is dropped — the user is choosing
+ * to train that day. (Opposite-schedule collisions are left alone; the day
+ * panel warns about those separately.)
+ */
 export async function moveCalendarDay(calendarDayId: string, newDate: string): Promise<void> {
-  await db.calendarDays.update(calendarDayId, { scheduledDate: newDate, manuallyMoved: true });
+  const moving = await db.calendarDays.get(calendarDayId);
+  if (!moving) return;
+  const movingDay = await db.days.get(moving.dayId);
+
+  await db.transaction("rw", db.calendarDays, db.days, async () => {
+    await db.calendarDays.update(calendarDayId, { scheduledDate: newDate, manuallyMoved: true });
+
+    if (movingDay?.kind !== "training") return;
+    const sameDate = await db.calendarDays.where("scheduledDate").equals(newDate).toArray();
+    for (const other of sameDate) {
+      if (other.id === calendarDayId || other.planScheduleId !== moving.planScheduleId) continue;
+      const otherDay = await db.days.get(other.dayId);
+      if (otherDay?.kind === "rest") await db.calendarDays.delete(other.id);
+    }
+  });
+}
+
+const MANUAL_REST_PREFIX = "mrest";
+
+export async function getManualRestDays(startISO: string, endISO: string): Promise<ManualRestDayRecord[]> {
+  return db.manualRestDays.where("date").between(startISO, endISO, true, true).toArray();
+}
+
+export async function isManualRestDay(dateISO: string): Promise<boolean> {
+  return (await db.manualRestDays.where("date").equals(dateISO).count()) > 0;
+}
+
+export async function addManualRestDay(dateISO: string): Promise<void> {
+  const existing = await db.manualRestDays.where("date").equals(dateISO).first();
+  if (existing) return;
+  await db.manualRestDays.add({ id: `${MANUAL_REST_PREFIX}_${dateISO}`, date: dateISO, createdAt: new Date().toISOString() });
+}
+
+export async function removeManualRestDay(dateISO: string): Promise<void> {
+  const rows = await db.manualRestDays.where("date").equals(dateISO).toArray();
+  await db.manualRestDays.bulkDelete(rows.map((r) => r.id));
 }
 
 /**
@@ -259,15 +306,32 @@ export async function markDayStatus(calendarDayId: string, status: CalendarDayRe
   await db.calendarDays.update(calendarDayId, { status });
 }
 
-/** Count of completed training days landing within [startISO, endISO] — used by the Goals view's weekly-frequency progress, counted against the calendar's own completed/kind data rather than a separate log. */
+/**
+ * Count of completed training days landing within [startISO, endISO] — used by
+ * the Goals view's weekly-frequency progress. Counts completed plan training
+ * days plus completed hand-built workouts, deduplicated by date so a
+ * from-scratch workout logged on a scheduled training day isn't counted twice.
+ */
 export async function getCompletedTrainingDaysInRange(startISO: string, endISO: string): Promise<number> {
   const calDays = await getCalendarDaysInRange(startISO, endISO);
   const completed = calDays.filter((c) => c.status === "completed");
-  if (completed.length === 0) return 0;
-  const dayIds = [...new Set(completed.map((c) => c.dayId))];
-  const days = await db.days.bulkGet(dayIds);
-  const kindByDayId = new Map(days.filter((d): d is NonNullable<typeof d> => !!d).map((d) => [d.id, d.kind]));
-  return completed.filter((c) => kindByDayId.get(c.dayId) === "training").length;
+
+  const completedDates = new Set<string>();
+  if (completed.length > 0) {
+    const dayIds = [...new Set(completed.map((c) => c.dayId))];
+    const days = await db.days.bulkGet(dayIds);
+    const kindByDayId = new Map(days.filter((d): d is NonNullable<typeof d> => !!d).map((d) => [d.id, d.kind]));
+    for (const c of completed) {
+      if (kindByDayId.get(c.dayId) === "training") completedDates.add(c.scheduledDate);
+    }
+  }
+
+  const customWorkouts = await getCustomWorkoutsInRange(startISO, endISO);
+  for (const w of customWorkouts) {
+    if (w.status === "completed") completedDates.add(w.date);
+  }
+
+  return completedDates.size;
 }
 
 /**

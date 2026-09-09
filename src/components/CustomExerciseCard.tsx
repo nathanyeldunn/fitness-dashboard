@@ -1,0 +1,398 @@
+import { useEffect, useState } from "react";
+import type { CustomExerciseRecord, ExerciseSetType, PerformedSetRecord } from "../lib/db/schema";
+import { deleteCustomExercise, updateCustomExercise } from "../lib/db/customWorkouts";
+import { deletePerformedSet, upsertPerformedSet } from "../lib/db/performedSets";
+import { getLatestTrainingMax, logTrainingMax } from "../lib/db/trainingMaxes";
+import { getLastPerformanceBeforeDate, type LastPerformance } from "../lib/db/exerciseHistory";
+import {
+  CANONICAL_LIFTS,
+  computeLoadFromPercent,
+  epley1RM,
+  LIFT_LABELS,
+  roundToPlate,
+  type CanonicalLift,
+} from "../lib/lifts";
+import { setTypePlaceholders, SET_TYPE_OPTIONS } from "../lib/setTypes";
+
+interface Props {
+  exercise: CustomExerciseRecord;
+  performedSets: PerformedSetRecord[];
+  workoutDate: string;
+  onChanged: () => void;
+}
+
+function parseSetCount(value: string | null): number {
+  if (!value) return 1;
+  const match = /\d+/.exec(value);
+  const n = match ? parseInt(match[0], 10) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : 1;
+}
+
+interface SetRow {
+  setNumber: number;
+  weight: string;
+  reps: string;
+}
+
+function formatShortDate(dateISO: string): string {
+  return new Date(`${dateISO}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+function formatLastSets(last: LastPerformance, setType: ExerciseSetType): string {
+  return last.sets
+    .map((s) => {
+      if (setType === "timed") return s.weight ? `${s.reps || "—"}s (+${s.weight})` : `${s.reps || "—"}s`;
+      if (setType === "assisted") return s.weight ? `${s.reps || "—"} reps (−${s.weight} assist)` : `${s.reps || "—"} reps`;
+      return `${s.weight || "—"}${s.reps ? `x${s.reps}` : ""}`;
+    })
+    .join(", ");
+}
+
+const PRESCRIBED_FIELDS = ["warmupSets", "workingSets", "reps", "load", "percent1RM", "rpe", "rest"] as const;
+type PrescribedField = (typeof PRESCRIBED_FIELDS)[number];
+
+export function CustomExerciseCard({ exercise, performedSets, workoutDate, onChanged }: Props) {
+  const [name, setName] = useState(exercise.name);
+  const [setType, setSetType] = useState<ExerciseSetType>(exercise.setType);
+  const [isOneRepMaxTest, setIsOneRepMaxTest] = useState(exercise.isOneRepMaxTest);
+  const [lift, setLift] = useState<CanonicalLift | null>(exercise.canonicalLift);
+  const [notes, setNotes] = useState(exercise.notes ?? "");
+
+  const [prescribed, setPrescribed] = useState<Record<PrescribedField, string>>(() => ({
+    warmupSets: exercise.warmupSets ?? "",
+    workingSets: exercise.workingSets ?? "",
+    reps: exercise.reps ?? "",
+    load: exercise.load ?? "",
+    percent1RM: exercise.percent1RM ?? "",
+    rpe: exercise.rpe ?? "",
+    rest: exercise.rest ?? "",
+  }));
+  const hasAnyPrescribed = PRESCRIBED_FIELDS.some((f) => prescribed[f].trim() !== "");
+  const [showPrescribed, setShowPrescribed] = useState(hasAnyPrescribed);
+
+  const existingBySet = new Map(performedSets.map((p) => [p.setNumber, p]));
+  const initialCount = Math.max(parseSetCount(exercise.workingSets), ...performedSets.map((p) => p.setNumber), 0) || 1;
+  const [rows, setRows] = useState<SetRow[]>(() =>
+    Array.from({ length: initialCount }, (_, i) => {
+      const setNumber = i + 1;
+      const existing = existingBySet.get(setNumber);
+      return { setNumber, weight: existing?.weight ?? "", reps: existing?.reps ?? "" };
+    }),
+  );
+  const [nextSetNumber, setNextSetNumber] = useState(initialCount + 1);
+
+  const [planMax, setPlanMax] = useState<number | null>(null);
+  const [maxApplied, setMaxApplied] = useState(false);
+  const [lastPerformance, setLastPerformance] = useState<LastPerformance | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  useEffect(() => {
+    if (!lift) {
+      setPlanMax(null);
+      return;
+    }
+    let cancelled = false;
+    void getLatestTrainingMax(lift).then((rec) => {
+      if (!cancelled) setPlanMax(rec?.value ?? null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [lift]);
+
+  useEffect(() => {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      setLastPerformance(null);
+      return;
+    }
+    let cancelled = false;
+    void getLastPerformanceBeforeDate(trimmed, workoutDate, exercise.id).then((result) => {
+      if (!cancelled) setLastPerformance(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [name, workoutDate, exercise.id]);
+
+  function commitPrescribed(field: PrescribedField, value: string) {
+    void updateCustomExercise(exercise.id, { [field]: value.trim() || null });
+  }
+
+  function updateRow(setNumber: number, field: "weight" | "reps", value: string) {
+    setRows((prev) => prev.map((r) => (r.setNumber === setNumber ? { ...r, [field]: value } : r)));
+  }
+
+  function commitRow(setNumber: number, field: "weight" | "reps", value: string) {
+    void upsertPerformedSet(exercise.id, setNumber, { [field]: value || null });
+  }
+
+  function addRow() {
+    setRows((prev) => [...prev, { setNumber: nextSetNumber, weight: "", reps: "" }]);
+    setNextSetNumber((n) => n + 1);
+  }
+
+  function removeRow(setNumber: number) {
+    setRows((prev) => prev.filter((r) => r.setNumber !== setNumber));
+    void deletePerformedSet(exercise.id, setNumber);
+  }
+
+  const liveLoad =
+    lift && planMax !== null && prescribed.percent1RM.trim()
+      ? computeLoadFromPercent(planMax, prescribed.percent1RM)
+      : null;
+
+  const calculatedMax = (() => {
+    if (!isOneRepMaxTest) return null;
+    const results = rows
+      .map((r) => {
+        const weight = parseFloat(r.weight);
+        const reps = parseInt(r.reps, 10);
+        if (!Number.isFinite(weight) || !Number.isFinite(reps) || weight <= 0 || reps <= 0) return null;
+        return epley1RM(weight, reps);
+      })
+      .filter((v): v is number => v !== null);
+    return results.length > 0 ? roundToPlate(Math.max(...results)) : null;
+  })();
+
+  async function applyCalculatedMax() {
+    if (!lift || calculatedMax === null) return;
+    await logTrainingMax(lift, calculatedMax, "epley", { exerciseId: exercise.id });
+    setMaxApplied(true);
+  }
+
+  const placeholders = setTypePlaceholders(setType);
+
+  return (
+    <div className="exercise-log-card">
+      <div className="exercise-log-card__header">
+        <input
+          className="custom-exercise-card__name"
+          placeholder="Exercise name (e.g. Back Squat)"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={(e) => void updateCustomExercise(exercise.id, { name: e.target.value.trim() })}
+        />
+        <label className="exercise-log-card__set-type">
+          Set type
+          <select
+            value={setType}
+            onChange={(e) => {
+              const value = e.target.value as ExerciseSetType;
+              setSetType(value);
+              void updateCustomExercise(exercise.id, { setType: value });
+            }}
+          >
+            {SET_TYPE_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="exercise-log-card__1rm-toggle">
+          <input
+            type="checkbox"
+            checked={isOneRepMaxTest}
+            onChange={(e) => {
+              setIsOneRepMaxTest(e.target.checked);
+              void updateCustomExercise(exercise.id, { isOneRepMaxTest: e.target.checked });
+            }}
+          />
+          1RM test
+        </label>
+      </div>
+
+      <label className="exercise-log-card__lift-picker">
+        Training max
+        <select
+          value={lift ?? "none"}
+          onChange={(e) => {
+            const value = e.target.value === "none" ? null : (e.target.value as CanonicalLift);
+            setLift(value);
+            void updateCustomExercise(exercise.id, { canonicalLift: value });
+          }}
+        >
+          <option value="none">Not tied to a max</option>
+          {CANONICAL_LIFTS.map((l) => (
+            <option key={l} value={l}>
+              {LIFT_LABELS[l]}
+            </option>
+          ))}
+        </select>
+        {lift && (
+          <span className="muted">
+            {planMax !== null ? `current: ${planMax} lbs` : "no max logged yet"}
+          </span>
+        )}
+      </label>
+
+      <textarea
+        className="custom-exercise-card__notes"
+        placeholder="Notes (optional)"
+        rows={2}
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+        onBlur={(e) => void updateCustomExercise(exercise.id, { notes: e.target.value.trim() || null })}
+      />
+
+      {isOneRepMaxTest && (
+        <div className="exercise-log-card__1rm-hint">
+          {!lift && <p>Pick a training max above so the Epley result knows which lift to update.</p>}
+          {lift && calculatedMax === null && <p>Log a performed weight and reps below to calculate a 1RM (Epley).</p>}
+          {lift && calculatedMax !== null && (
+            <>
+              <p>
+                Calculated 1RM: <strong>{calculatedMax} lbs</strong> ({LIFT_LABELS[lift]})
+                {planMax !== null && ` — current ${LIFT_LABELS[lift]} max is ${planMax} lbs`}
+              </p>
+              <button type="button" onClick={() => void applyCalculatedMax()} disabled={maxApplied}>
+                {maxApplied
+                  ? "Logged — will suggest this for your next plan's starting max"
+                  : `Update ${LIFT_LABELS[lift]} training max to ${calculatedMax} lbs`}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      <button
+        type="button"
+        className="link-button custom-exercise-card__prescribed-toggle"
+        onClick={() => setShowPrescribed((v) => !v)}
+      >
+        {showPrescribed ? "Hide prescribed targets" : "Add prescribed targets"}
+      </button>
+
+      <div className="exercise-log-card__columns">
+        {showPrescribed && (
+          <div className="exercise-log-card__prescribed custom-exercise-card__prescribed">
+            <h4>Prescribed</h4>
+            <label>
+              Warm-up sets
+              <input
+                value={prescribed.warmupSets}
+                onChange={(e) => setPrescribed((p) => ({ ...p, warmupSets: e.target.value }))}
+                onBlur={(e) => commitPrescribed("warmupSets", e.target.value)}
+              />
+            </label>
+            <label>
+              Working sets
+              <input
+                value={prescribed.workingSets}
+                onChange={(e) => setPrescribed((p) => ({ ...p, workingSets: e.target.value }))}
+                onBlur={(e) => commitPrescribed("workingSets", e.target.value)}
+              />
+            </label>
+            <label>
+              Reps
+              <input
+                value={prescribed.reps}
+                onChange={(e) => setPrescribed((p) => ({ ...p, reps: e.target.value }))}
+                onBlur={(e) => commitPrescribed("reps", e.target.value)}
+              />
+            </label>
+            <label>
+              Load
+              <input
+                value={prescribed.load}
+                onChange={(e) => setPrescribed((p) => ({ ...p, load: e.target.value }))}
+                onBlur={(e) => commitPrescribed("load", e.target.value)}
+              />
+            </label>
+            <label>
+              %1RM
+              <input
+                value={prescribed.percent1RM}
+                onChange={(e) => setPrescribed((p) => ({ ...p, percent1RM: e.target.value }))}
+                onBlur={(e) => commitPrescribed("percent1RM", e.target.value)}
+              />
+            </label>
+            {liveLoad && (
+              <p className="custom-exercise-card__calc-load">
+                Calculated load:{" "}
+                {liveLoad.low === liveLoad.high ? `${liveLoad.low}` : `${liveLoad.low}–${liveLoad.high}`} lbs
+                <span className="muted"> ({planMax} lb {lift && LIFT_LABELS[lift]} max)</span>
+              </p>
+            )}
+            <label>
+              RPE
+              <input
+                value={prescribed.rpe}
+                onChange={(e) => setPrescribed((p) => ({ ...p, rpe: e.target.value }))}
+                onBlur={(e) => commitPrescribed("rpe", e.target.value)}
+              />
+            </label>
+            <label>
+              Rest
+              <input
+                value={prescribed.rest}
+                onChange={(e) => setPrescribed((p) => ({ ...p, rest: e.target.value }))}
+                onBlur={(e) => commitPrescribed("rest", e.target.value)}
+              />
+            </label>
+          </div>
+        )}
+
+        <div className="exercise-log-card__performed">
+          <h4>Performed</h4>
+          {lastPerformance && (
+            <p className="exercise-log-card__last-performance">
+              Last time ({formatShortDate(lastPerformance.scheduledDate)}): {formatLastSets(lastPerformance, setType)}
+            </p>
+          )}
+          <div className="performed-rows">
+            {rows.map((row) => (
+              <div className="performed-row" key={row.setNumber}>
+                <span className="performed-row__label">Set {row.setNumber}</span>
+                <input
+                  className="performed-row__input"
+                  placeholder={placeholders.weight}
+                  value={row.weight}
+                  onChange={(e) => updateRow(row.setNumber, "weight", e.target.value)}
+                  onBlur={(e) => commitRow(row.setNumber, "weight", e.target.value)}
+                />
+                <input
+                  className="performed-row__input"
+                  placeholder={placeholders.reps}
+                  value={row.reps}
+                  onChange={(e) => updateRow(row.setNumber, "reps", e.target.value)}
+                  onBlur={(e) => commitRow(row.setNumber, "reps", e.target.value)}
+                />
+                <button type="button" className="link-button" onClick={() => removeRow(row.setNumber)}>
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+          <button type="button" onClick={addRow}>
+            Add set
+          </button>
+        </div>
+      </div>
+
+      <div className="custom-exercise-card__footer">
+        {confirmDelete ? (
+          <span className="scheduled-plan-row__confirm">
+            Delete this exercise?
+            <button
+              type="button"
+              onClick={() => {
+                void deleteCustomExercise(exercise.id).then(onChanged);
+              }}
+            >
+              Confirm
+            </button>
+            <button type="button" className="link-button" onClick={() => setConfirmDelete(false)}>
+              Cancel
+            </button>
+          </span>
+        ) : (
+          <button type="button" className="link-button" onClick={() => setConfirmDelete(true)}>
+            Delete exercise
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

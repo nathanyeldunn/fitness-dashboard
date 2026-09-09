@@ -925,6 +925,112 @@ a:focus-visible,
   color: var(--error);
 }
 
+/* Build-a-workout-from-scratch */
+
+.workout-log__from-scratch {
+  margin-top: var(--space-4);
+}
+
+.custom-workout-view__title {
+  font-family: var(--display);
+  font-size: var(--fs-section);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-h);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  padding: 6px 10px;
+  margin: var(--space-2) 0 0 -10px;
+  width: 100%;
+}
+
+.custom-workout-view__title:hover {
+  background: var(--bg-alt);
+}
+
+.custom-workout-view__title:focus {
+  border-color: var(--accent);
+  background: var(--bg);
+}
+
+.custom-workout-view__delete {
+  margin-top: var(--space-6);
+}
+
+.custom-exercise-card__name {
+  flex: 1 1 100%;
+  font-family: var(--display);
+  font-size: var(--fs-section);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-h);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  padding: 8px 12px;
+}
+
+.custom-exercise-card__notes {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text-h);
+  padding: 9px 12px;
+  font: inherit;
+}
+
+.custom-exercise-card__prescribed-toggle {
+  align-self: flex-start;
+}
+
+.custom-exercise-card__prescribed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.custom-exercise-card__prescribed label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-eyebrow);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.custom-exercise-card__prescribed label input {
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text-h);
+  padding: 8px 10px;
+  font-size: var(--fs-secondary);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.custom-exercise-card__calc-load {
+  margin: 0;
+  font-size: var(--fs-secondary);
+  color: var(--accent);
+}
+
+.custom-exercise-card__footer {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+
+.day-detail__manual-rest {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 /* Calendar */
 
 .calendar-view {

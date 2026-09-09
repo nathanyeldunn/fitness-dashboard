@@ -5,6 +5,7 @@ import { ConfirmationScreen } from "./components/ConfirmationScreen";
 import { ImportSummary } from "./components/ImportSummary";
 import { CalendarView } from "./components/CalendarView";
 import { WorkoutLogView } from "./components/WorkoutLogView";
+import { CustomWorkoutView } from "./components/CustomWorkoutView";
 import { ManageImportedPlans } from "./components/ManageImportedPlans";
 import { GoalsView } from "./components/GoalsView";
 import { DataDashboard } from "./components/DataDashboard";
@@ -17,10 +18,12 @@ type ImportScreen =
 
 type Tab = "calendar" | "goals" | "dashboard" | "import";
 
+type ActiveWorkout = { type: "plan"; dayId: string } | { type: "custom"; date: string };
+
 function App() {
   const [tab, setTab] = useState<Tab>("calendar");
   const [importScreen, setImportScreen] = useState<ImportScreen>({ name: "upload" });
-  const [activeDayId, setActiveDayId] = useState<string | null>(null);
+  const [activeWorkout, setActiveWorkout] = useState<ActiveWorkout | null>(null);
   const [calendarRefreshSignal, setCalendarRefreshSignal] = useState(0);
 
   return (
@@ -61,20 +64,32 @@ function App() {
 
       {tab === "calendar" && (
         <>
-          <div style={{ display: activeDayId ? "none" : "block" }}>
+          <div style={{ display: activeWorkout ? "none" : "block" }}>
             <CalendarView
-              onSelectDay={setActiveDayId}
+              onSelectDay={(dayId) => setActiveWorkout({ type: "plan", dayId })}
+              onBuildFromScratch={(date) => setActiveWorkout({ type: "custom", date })}
               onNavigateToImport={() => setTab("import")}
               refreshSignal={calendarRefreshSignal}
             />
           </div>
-          {activeDayId && (
+          {activeWorkout?.type === "plan" && (
             <WorkoutLogView
-              dayId={activeDayId}
+              dayId={activeWorkout.dayId}
               onBack={() => {
-                setActiveDayId(null);
+                setActiveWorkout(null);
                 setCalendarRefreshSignal((n) => n + 1);
               }}
+              onBuildFromScratch={(date) => setActiveWorkout({ type: "custom", date })}
+            />
+          )}
+          {activeWorkout?.type === "custom" && (
+            <CustomWorkoutView
+              date={activeWorkout.date}
+              onBack={() => {
+                setActiveWorkout(null);
+                setCalendarRefreshSignal((n) => n + 1);
+              }}
+              onOpenPlanDay={(dayId) => setActiveWorkout({ type: "plan", dayId })}
             />
           )}
         </>

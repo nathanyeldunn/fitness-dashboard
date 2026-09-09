@@ -3,21 +3,25 @@ import { db } from "../lib/db/database";
 import { addDaysISO, todayISO, weekdayOfISO } from "../lib/dateUtils";
 import type {
   CalendarDayRecord,
+  CustomWorkoutRecord,
   DayRecord,
   PlanRecord,
   PlanScheduleRecord,
   WeekRecord,
 } from "../lib/db/schema";
 import {
+  addManualRestDay,
   computeScheduleEndDate,
   findOverlappingSchedules,
   getCalendarDaysInRange,
   getCalendarDaysOnDate,
   getCalendarSettings,
+  getManualRestDays,
   getPlanSchedules,
   markDayStatus,
   moveCalendarDay,
   removeCalendarDay,
+  removeManualRestDay,
   schedulePlan,
   setDefaultRestWeekdays,
   shiftScheduleForward,
@@ -25,6 +29,7 @@ import {
   updateScheduleRestWeekdays,
   type ScheduleOverlap,
 } from "../lib/db/calendar";
+import { getCustomWorkoutsInRange } from "../lib/db/customWorkouts";
 import { PlanStartingMaxes } from "./PlanStartingMaxes";
 import { NutritionView } from "./NutritionView";
 import { DailyCheckIn } from "./DailyCheckIn";
@@ -32,6 +37,7 @@ import { IndependentOneRepMaxTests } from "./IndependentOneRepMaxTests";
 
 interface Props {
   onSelectDay: (dayId: string) => void;
+  onBuildFromScratch: (date: string) => void;
   onNavigateToImport: () => void;
   /** Bump this (e.g. on returning from the full-screen WorkoutLogView) to force the grid's cached status badges to refetch. */
   refreshSignal?: number;
@@ -121,7 +127,7 @@ interface GridEntry {
   plan: PlanRecord | undefined;
 }
 
-export function CalendarView({ onSelectDay, onNavigateToImport, refreshSignal }: Props) {
+export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImport, refreshSignal }: Props) {
   const now = new Date();
   const [viewYear, setViewYear] = useState(now.getFullYear());
   const [viewMonth, setViewMonth] = useState(now.getMonth());
@@ -130,6 +136,8 @@ export function CalendarView({ onSelectDay, onNavigateToImport, refreshSignal }:
   const [schedules, setSchedules] = useState<PlanScheduleRecord[]>([]);
   const [defaultRestWeekdays, setDefaultRestWeekdaysState] = useState<number[]>([]);
   const [entriesByDate, setEntriesByDate] = useState<Map<string, GridEntry>>(new Map());
+  const [customWorkoutsByDate, setCustomWorkoutsByDate] = useState<Map<string, CustomWorkoutRecord>>(new Map());
+  const [manualRestDates, setManualRestDates] = useState<Set<string>>(new Set());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
   // Swipe-down-to-close on the sheet's drag handle: the sheet follows the
@@ -197,7 +205,11 @@ export function CalendarView({ onSelectDay, onNavigateToImport, refreshSignal }:
   async function loadGrid(planList: PlanRecord[], scheduleList: PlanScheduleRecord[]) {
     const rangeStart = gridDates[0];
     const rangeEnd = gridDates[gridDates.length - 1];
-    const calDays = await getCalendarDaysInRange(rangeStart, rangeEnd);
+    const [calDays, manualRests, customWorkouts] = await Promise.all([
+      getCalendarDaysInRange(rangeStart, rangeEnd),
+      getManualRestDays(rangeStart, rangeEnd),
+      getCustomWorkoutsInRange(rangeStart, rangeEnd),
+    ]);
     const dayIds = calDays.map((c) => c.dayId);
     const days = dayIds.length > 0 ? await db.days.where("id").anyOf(dayIds).toArray() : [];
     const weekIds = [...new Set(days.map((d) => d.weekId))];
@@ -208,20 +220,33 @@ export function CalendarView({ onSelectDay, onNavigateToImport, refreshSignal }:
     const scheduleById = new Map(scheduleList.map((s) => [s.id, s]));
     const planById = new Map(planList.map((p) => [p.id, p]));
 
+    // When two placements land on one date (e.g. a rest day still sitting on a
+    // date a workout was moved onto), keep the one that matters most to show.
+    const rank = (entry: GridEntry): number => {
+      if (entry.calendarDay.status === "completed") return 4;
+      if (entry.calendarDay.status === "missed") return 3;
+      if (entry.day.kind === "training") return 2;
+      return 1; // rest
+    };
+
     const next = new Map<string, GridEntry>();
     for (const cd of calDays) {
       const day = dayById.get(cd.dayId);
       if (!day) continue;
       const schedule = scheduleById.get(cd.planScheduleId);
-      next.set(cd.scheduledDate, {
+      const candidate: GridEntry = {
         calendarDay: cd,
         day,
         week: weekById.get(day.weekId),
         schedule,
         plan: schedule ? planById.get(schedule.planId) : undefined,
-      });
+      };
+      const existing = next.get(cd.scheduledDate);
+      if (!existing || rank(candidate) > rank(existing)) next.set(cd.scheduledDate, candidate);
     }
     setEntriesByDate(next);
+    setManualRestDates(new Set(manualRests.map((m) => m.date)));
+    setCustomWorkoutsByDate(new Map(customWorkouts.map((w) => [w.date, w])));
   }
 
   useEffect(() => {
@@ -305,6 +330,8 @@ export function CalendarView({ onSelectDay, onNavigateToImport, refreshSignal }:
   }
 
   const selectedEntry = selectedDate ? entriesByDate.get(selectedDate) : undefined;
+  const selectedCustomWorkout = selectedDate ? customWorkoutsByDate.get(selectedDate) : undefined;
+  const selectedIsManualRest = selectedDate ? manualRestDates.has(selectedDate) : false;
   const today = todayISO();
   const currentMonthPrefix = `${viewYear}-${pad2(viewMonth + 1)}`;
 
@@ -475,15 +502,24 @@ export function CalendarView({ onSelectDay, onNavigateToImport, refreshSignal }:
         {gridDates.map((dateISO) => {
           const inMonth = dateISO.startsWith(currentMonthPrefix);
           const entry = entriesByDate.get(dateISO);
-          const isDefaultRest = !entry && defaultRestWeekdays.includes(weekdayOfISO(dateISO));
-          const isRest = inMonth && ((entry && entry.day.kind === "rest") || isDefaultRest);
+          const customWorkout = customWorkoutsByDate.get(dateISO);
+          const isManualRest = manualRestDates.has(dateISO);
+          const isDefaultRest =
+            !entry && !customWorkout && !isManualRest && defaultRestWeekdays.includes(weekdayOfISO(dateISO));
+          const isRest = inMonth && ((entry && entry.day.kind === "rest") || isManualRest || isDefaultRest);
+          const isCompleted = customWorkout?.status === "completed" || entry?.calendarDay.status === "completed";
+          const statusClass = isCompleted
+            ? "month-grid__cell--completed"
+            : entry
+              ? `month-grid__cell--${entry.calendarDay.status}`
+              : "";
           const classes = [
             "month-grid__cell",
             inMonth ? "" : "month-grid__cell--outside",
             isRest ? "month-grid__cell--rest" : "",
             dateISO === today ? "month-grid__cell--today" : "",
             dateISO === selectedDate ? "month-grid__cell--selected" : "",
-            entry ? `month-grid__cell--${entry.calendarDay.status}` : "",
+            statusClass,
           ]
             .filter(Boolean)
             .join(" ");
@@ -514,8 +550,11 @@ export function CalendarView({ onSelectDay, onNavigateToImport, refreshSignal }:
             <DayDetail
               dateISO={selectedDate}
               entry={selectedEntry}
+              customWorkout={selectedCustomWorkout}
+              isManualRest={selectedIsManualRest}
               hasPlans={plans.length > 0}
               onSelectDay={onSelectDay}
+              onBuildFromScratch={onBuildFromScratch}
               onChanged={refreshAll}
               onClose={() => setSelectedDate(null)}
               onScheduleHere={handleScheduleHere}
@@ -531,12 +570,41 @@ export function CalendarView({ onSelectDay, onNavigateToImport, refreshSignal }:
 interface DayDetailProps {
   dateISO: string;
   entry: GridEntry | undefined;
+  customWorkout: CustomWorkoutRecord | undefined;
+  isManualRest: boolean;
   hasPlans: boolean;
   onSelectDay: (dayId: string) => void;
+  onBuildFromScratch: (dateISO: string) => void;
   onChanged: () => Promise<void>;
   onClose: () => void;
   onScheduleHere: (dateISO: string) => void;
   onNavigateToImport: () => void;
+}
+
+/** "Build from scratch" / "continue your from-scratch workout" — shown on every kind of day. */
+function FromScratchControls({
+  dateISO,
+  customWorkout,
+  onBuildFromScratch,
+}: {
+  dateISO: string;
+  customWorkout: CustomWorkoutRecord | undefined;
+  onBuildFromScratch: (dateISO: string) => void;
+}) {
+  if (customWorkout) {
+    return (
+      <button type="button" className="primary" onClick={() => onBuildFromScratch(dateISO)}>
+        {customWorkout.status === "completed"
+          ? "Open your from-scratch workout"
+          : "Continue your from-scratch workout"}
+      </button>
+    );
+  }
+  return (
+    <button type="button" className="btn-toggle" onClick={() => onBuildFromScratch(dateISO)}>
+      Build a workout from scratch
+    </button>
+  );
 }
 
 /**
@@ -550,8 +618,11 @@ interface DayDetailProps {
 function DayDetail({
   dateISO,
   entry,
+  customWorkout,
+  isManualRest,
   hasPlans,
   onSelectDay,
+  onBuildFromScratch,
   onChanged,
   onClose,
   onScheduleHere,
@@ -600,12 +671,35 @@ function DayDetail({
       </div>
 
       {entry && (
-        <DayWorkoutDetail dateISO={dateISO} entry={entry} onSelectDay={onSelectDay} onChanged={onChanged} onClose={onClose} />
+        <DayWorkoutDetail
+          dateISO={dateISO}
+          entry={entry}
+          customWorkout={customWorkout}
+          isManualRest={isManualRest}
+          onSelectDay={onSelectDay}
+          onBuildFromScratch={onBuildFromScratch}
+          onChanged={onChanged}
+          onClose={onClose}
+        />
       )}
 
       {!entry && (
         <div className="day-detail__no-plan">
-          <p className="muted">No workout scheduled for this day.</p>
+          {isManualRest ? (
+            <div className="day-detail__manual-rest">
+              <p className="muted">You've marked this a rest day.</p>
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => void removeManualRestDay(dateISO).then(onChanged)}
+              >
+                Remove rest day
+              </button>
+            </div>
+          ) : (
+            <p className="muted">No workout scheduled for this day.</p>
+          )}
+          <FromScratchControls dateISO={dateISO} customWorkout={customWorkout} onBuildFromScratch={onBuildFromScratch} />
           <div className="calendar-view__toolbar">
             {hasPlans && (
               <button type="button" onClick={() => onScheduleHere(dateISO)}>
@@ -625,12 +719,24 @@ function DayDetail({
 interface DayWorkoutDetailProps {
   dateISO: string;
   entry: GridEntry;
+  customWorkout: CustomWorkoutRecord | undefined;
+  isManualRest: boolean;
   onSelectDay: (dayId: string) => void;
+  onBuildFromScratch: (dateISO: string) => void;
   onChanged: () => Promise<void>;
   onClose: () => void;
 }
 
-function DayWorkoutDetail({ dateISO, entry, onSelectDay, onChanged, onClose }: DayWorkoutDetailProps) {
+function DayWorkoutDetail({
+  dateISO,
+  entry,
+  customWorkout,
+  isManualRest,
+  onSelectDay,
+  onBuildFromScratch,
+  onChanged,
+  onClose,
+}: DayWorkoutDetailProps) {
   const { calendarDay, day, schedule, plan } = entry;
   const [editingRestDays, setEditingRestDays] = useState(false);
   const [restWeekdaysDraft, setRestWeekdaysDraft] = useState<number[]>(schedule?.restWeekdays ?? []);
@@ -709,14 +815,59 @@ function DayWorkoutDetail({ dateISO, entry, onSelectDay, onChanged, onClose }: D
     await onChanged();
   }
 
+  async function handleMakeRestDay() {
+    await addManualRestDay(dateISO);
+    await onChanged();
+  }
+
+  async function handleRemoveRestDay() {
+    await removeManualRestDay(dateISO);
+    await onChanged();
+  }
+
+  const dayLabel = [entry.week?.label, day.label].filter(Boolean).join(" ") || "this workout";
+
   return (
     <>
       <span className={`badge badge--${calendarDay.status}`}>{calendarDay.status}</span>
 
-      {day.kind === "training" && (
+      {isManualRest && (
+        <div className="overlap-warning">
+          <strong>You've marked this a rest day.</strong>
+          {day.kind === "training" && (
+            <p className="muted">
+              {dayLabel} is still scheduled here — move it to another date below, or log it anyway.
+            </p>
+          )}
+          <button type="button" className="link-button" onClick={() => void handleRemoveRestDay()}>
+            Remove rest day
+          </button>
+        </div>
+      )}
+
+      {day.kind === "training" && !customWorkout && (
         <button type="button" className="primary" onClick={() => onSelectDay(day.id)}>
           Log this workout
         </button>
+      )}
+
+      {customWorkout && (
+        <>
+          <FromScratchControls
+            dateISO={dateISO}
+            customWorkout={customWorkout}
+            onBuildFromScratch={onBuildFromScratch}
+          />
+          {day.kind === "training" && (
+            <button type="button" className="link-button" onClick={() => onSelectDay(day.id)}>
+              Use the scheduled workout ({dayLabel}) instead
+            </button>
+          )}
+        </>
+      )}
+
+      {!customWorkout && (
+        <FromScratchControls dateISO={dateISO} customWorkout={undefined} onBuildFromScratch={onBuildFromScratch} />
       )}
 
       {calendarDay.status !== "completed" && (
@@ -791,6 +942,11 @@ function DayWorkoutDetail({ dateISO, entry, onSelectDay, onChanged, onClose }: D
               onClick={() => setConfirmRemoveDay(true)}
             >
               Remove this day
+            </button>
+          )}
+          {day.kind === "training" && !isManualRest && (
+            <button type="button" className="btn-toggle" onClick={() => void handleMakeRestDay()}>
+              Make this a rest day
             </button>
           )}
           {moving && moveCollision && (

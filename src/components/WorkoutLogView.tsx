@@ -7,9 +7,10 @@ import { ExerciseLogCard } from "./ExerciseLogCard";
 interface Props {
   dayId: string;
   onBack: () => void;
+  onBuildFromScratch: (date: string) => void;
 }
 
-export function WorkoutLogView({ dayId, onBack }: Props) {
+export function WorkoutLogView({ dayId, onBack, onBuildFromScratch }: Props) {
   const [day, setDay] = useState<DayRecord | null>(null);
   const [week, setWeek] = useState<WeekRecord | null>(null);
   const [exercises, setExercises] = useState<ExerciseRecord[]>([]);
@@ -94,6 +95,14 @@ export function WorkoutLogView({ dayId, onBack }: Props) {
         <div className="workout-log__complete">
           <button type="button" className="primary" onClick={() => void handleMarkComplete()}>
             {calendarDay?.status === "completed" ? "Workout complete" : "Mark workout complete"}
+          </button>
+        </div>
+      )}
+
+      {calendarDay && (
+        <div className="workout-log__from-scratch">
+          <button type="button" className="link-button" onClick={() => onBuildFromScratch(calendarDay.scheduledDate)}>
+            {day.kind === "rest" ? "Build a workout from scratch" : "Log a from-scratch workout instead"}
           </button>
         </div>
       )}

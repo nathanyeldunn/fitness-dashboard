@@ -31,11 +31,13 @@ export interface DayRecord {
 /**
  * How a set is measured. "weightReps" (the default) covers the vast majority
  * of exercises; "timed" is for static holds (planks, L-sits) where the
- * performed value is a duration, not a rep count. Per-exercise and manually
- * toggled — never auto-detected by name, consistent with never inferring
- * workout structure.
+ * performed value is a duration, not a rep count; "assisted" is for
+ * band/machine-assisted lifts (assisted pull-ups, assisted dips) where the
+ * logged weight is the assistance load working against you, not added load.
+ * Per-exercise and manually toggled — never auto-detected by name, consistent
+ * with never inferring workout structure.
  */
-export type ExerciseSetType = "weightReps" | "timed";
+export type ExerciseSetType = "weightReps" | "timed" | "assisted";
 
 export interface ExerciseRecord {
   id: string;
@@ -136,6 +138,60 @@ export interface CalendarDayRecord {
 export interface CalendarSettingsRecord {
   id: string;
   defaultRestWeekdays: number[];
+}
+
+/**
+ * A per-date "this day is a rest day" marker the user set by hand, independent
+ * of any plan's own rest days. id is the ISO date itself (at most one per day).
+ * A date carrying one renders as rest even when a scheduled training day still
+ * sits on it — the workout stays reachable/movable from the day panel until the
+ * user relocates it.
+ */
+export interface ManualRestDayRecord {
+  id: string;
+  date: string;
+  createdAt: string;
+}
+
+/**
+ * A workout built by hand in the app rather than parsed from a spreadsheet.
+ * At most one per date (id is random, date is uniquely indexed). When the date
+ * also has a scheduled plan day, this overrides it in the UI but the scheduled
+ * day stays one tap away. A "completed" custom workout counts toward calendar
+ * completion and the weekly training-frequency goal exactly like a plan day.
+ */
+export interface CustomWorkoutRecord {
+  id: string;
+  date: string;
+  title: string;
+  status: "in_progress" | "completed";
+  createdAt: string;
+}
+
+/**
+ * One exercise inside a CustomWorkoutRecord. Structurally close to
+ * ExerciseRecord (so it renders in the same card) but every prescribed field
+ * is user-entered and optional, and canonicalLift is an explicit choice rather
+ * than a name-detection override. Performed sets reuse PerformedSetRecord keyed
+ * by this record's id.
+ */
+export interface CustomExerciseRecord {
+  id: string;
+  customWorkoutId: string;
+  order: number;
+  name: string;
+  setType: ExerciseSetType;
+  isOneRepMaxTest: boolean;
+  /** Which lift's current training max this exercise's %1RM scales against. Null = not tied to a max. */
+  canonicalLift: CanonicalLift | null;
+  notes: string | null;
+  warmupSets: string | null;
+  workingSets: string | null;
+  reps: string | null;
+  load: string | null;
+  percent1RM: string | null;
+  rpe: string | null;
+  rest: string | null;
 }
 
 /** A manually entered recipe — macros are per serving, calculated by hand by the user. Editable anytime. */

@@ -3,10 +3,13 @@ import type {
   BodyWeightEntryRecord,
   CalendarDayRecord,
   CalendarSettingsRecord,
+  CustomExerciseRecord,
+  CustomWorkoutRecord,
   DayRecord,
   ExerciseRecord,
   FoodLogEntryRecord,
   GoalSettingsRecord,
+  ManualRestDayRecord,
   NutritionSettingsRecord,
   PerformedSetRecord,
   PlanRecord,
@@ -41,6 +44,9 @@ export class FitnessDashboardDB extends Dexie {
   supplementLogs!: Table<SupplementLogRecord, string>;
   waterLogEntries!: Table<WaterLogEntryRecord, string>;
   goalSettings!: Table<GoalSettingsRecord, string>;
+  manualRestDays!: Table<ManualRestDayRecord, string>;
+  customWorkouts!: Table<CustomWorkoutRecord, string>;
+  customExercises!: Table<CustomExerciseRecord, string>;
 
   constructor() {
     super("fitness-dashboard");
@@ -178,6 +184,33 @@ export class FitnessDashboardDB extends Dexie {
       supplementLogs: "id",
       waterLogEntries: "id",
       goalSettings: "id",
+    });
+    // Manual per-date rest markers, hand-built workouts, and their exercises.
+    // Custom workouts are uniquely keyed by date (&date) — one per day; a rapid
+    // double-create then fails loudly instead of writing a duplicate.
+    this.version(11).stores({
+      plans: "id, name, importedAt",
+      weeks: "id, planId, order",
+      days: "id, planId, weekId, order, kind",
+      exercises: "id, dayId, order",
+      performedSets: "id, exerciseId, &[exerciseId+setNumber]",
+      trainingMaxes: "id, lift, createdAt",
+      planStartingMaxes: "id, planId, &[planId+lift]",
+      planSchedules: "id, planId, order",
+      calendarDays: "id, planScheduleId, dayId, scheduledDate, status",
+      calendarSettings: "id",
+      recipes: "id, name, createdAt",
+      recipeIngredients: "id, recipeId, sortOrder",
+      foodLogEntries: "id, recipeId, loggedDate, loggedAt",
+      nutritionSettings: "id",
+      bodyWeightEntries: "id",
+      supplements: "id, order",
+      supplementLogs: "id",
+      waterLogEntries: "id",
+      goalSettings: "id",
+      manualRestDays: "id, date",
+      customWorkouts: "id, &date, status",
+      customExercises: "id, customWorkoutId, order",
     });
   }
 }
