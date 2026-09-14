@@ -389,14 +389,20 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
               </div>
             ))}
           </div>
-          <button type="button" onClick={addRow}>
-            Add set
-          </button>
-          {name.trim() && (
-            <button type="button" className="link-button exercise-log-card__trend-link" onClick={() => setShowTrend(true)}>
-              Strength Index
+          <div className="exercise-log-card__performed-actions">
+            <button type="button" onClick={addRow}>
+              Add set
             </button>
-          )}
+            {name.trim() && (
+              <button
+                type="button"
+                className="link-button exercise-log-card__trend-link"
+                onClick={() => setShowTrend(true)}
+              >
+                Strength Index
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

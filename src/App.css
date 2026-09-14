@@ -921,6 +921,15 @@ a:focus-visible,
   width: 56px;
 }
 
+.exercise-log-card__performed-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
 .exercise-log-card__trend-link {
   align-self: flex-start;
 }
@@ -1057,7 +1066,8 @@ a:focus-visible,
   font: inherit;
 }
 
-.custom-exercise-card__prescribed-toggle {
+.custom-exercise-card__prescribed-toggle,
+.exercise-log-card__prescribed-toggle {
   align-self: flex-start;
 }
 

@@ -78,6 +78,7 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
   const [isOneRepMaxTest, setIsOneRepMaxTest] = useState(exercise.isOneRepMaxTest);
   const [setType, setSetType] = useState<ExerciseSetType>(exercise.setType ?? "weightReps");
   const [showTrend, setShowTrend] = useState(false);
+  const [showPrescribed, setShowPrescribed] = useState(true);
   const [name, setName] = useState(exercise.name);
   const [variation, setVariation] = useState(exercise.variation ?? "");
 
@@ -260,35 +261,45 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
         </div>
       )}
 
+      <button
+        type="button"
+        className="link-button exercise-log-card__prescribed-toggle"
+        onClick={() => setShowPrescribed((v) => !v)}
+      >
+        {showPrescribed ? "Hide prescribed targets" : "Show prescribed targets"}
+      </button>
+
       <div className="exercise-log-card__columns">
-        <div className="exercise-log-card__prescribed">
-          <h4>Prescribed</h4>
-          <dl>
-            <dt>Warm-up sets</dt>
-            <dd>{exercise.warmupSets ?? "—"}</dd>
-            <dt>Working sets</dt>
-            <dd>{exercise.workingSets ?? "—"}</dd>
-            <dt>Reps</dt>
-            <dd>{exercise.reps ?? "—"}</dd>
-            <dt>Load</dt>
-            <dd>{exercise.load ?? "—"}</dd>
-            <dt>%1RM</dt>
-            <dd>{exercise.percent1RM ?? "—"}</dd>
-            {liveLoad && (
-              <>
-                <dt>Calculated load</dt>
-                <dd>
-                  {liveLoad.low === liveLoad.high ? `${liveLoad.low}` : `${liveLoad.low}–${liveLoad.high}`} lbs
-                  <span className="muted"> (this plan's {planMax} lb {lift && LIFT_LABELS[lift]} max)</span>
-                </dd>
-              </>
-            )}
-            <dt>RPE</dt>
-            <dd>{exercise.rpe ?? "—"}</dd>
-            <dt>Rest</dt>
-            <dd>{exercise.rest ?? "—"}</dd>
-          </dl>
-        </div>
+        {showPrescribed && (
+          <div className="exercise-log-card__prescribed">
+            <h4>Prescribed</h4>
+            <dl>
+              <dt>Warm-up sets</dt>
+              <dd>{exercise.warmupSets ?? "—"}</dd>
+              <dt>Working sets</dt>
+              <dd>{exercise.workingSets ?? "—"}</dd>
+              <dt>Reps</dt>
+              <dd>{exercise.reps ?? "—"}</dd>
+              <dt>Load</dt>
+              <dd>{exercise.load ?? "—"}</dd>
+              <dt>%1RM</dt>
+              <dd>{exercise.percent1RM ?? "—"}</dd>
+              {liveLoad && (
+                <>
+                  <dt>Calculated load</dt>
+                  <dd>
+                    {liveLoad.low === liveLoad.high ? `${liveLoad.low}` : `${liveLoad.low}–${liveLoad.high}`} lbs
+                    <span className="muted"> (this plan's {planMax} lb {lift && LIFT_LABELS[lift]} max)</span>
+                  </dd>
+                </>
+              )}
+              <dt>RPE</dt>
+              <dd>{exercise.rpe ?? "—"}</dd>
+              <dt>Rest</dt>
+              <dd>{exercise.rest ?? "—"}</dd>
+            </dl>
+          </div>
+        )}
 
         <div className="exercise-log-card__performed">
           <h4>Performed</h4>
@@ -328,12 +339,18 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
               </div>
             ))}
           </div>
-          <button type="button" onClick={addRow}>
-            Add set
-          </button>
-          <button type="button" className="link-button exercise-log-card__trend-link" onClick={() => setShowTrend(true)}>
-            Strength Index
-          </button>
+          <div className="exercise-log-card__performed-actions">
+            <button type="button" onClick={addRow}>
+              Add set
+            </button>
+            <button
+              type="button"
+              className="link-button exercise-log-card__trend-link"
+              onClick={() => setShowTrend(true)}
+            >
+              Strength Index
+            </button>
+          </div>
         </div>
       </div>
 
