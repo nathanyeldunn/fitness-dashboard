@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 import type { ExerciseRecord, ExerciseSetType, PerformedSetRecord } from "../lib/db/schema";
 import { deletePerformedSet, upsertPerformedSet } from "../lib/db/performedSets";
-import { setExerciseCanonicalLift, setExerciseOneRepMaxTest, setExerciseSetType } from "../lib/db/exercises";
+import {
+  setExerciseCanonicalLift,
+  setExerciseName,
+  setExerciseOneRepMaxTest,
+  setExerciseSetType,
+  setExerciseVariation,
+} from "../lib/db/exercises";
 import { getPlanStartingMax, logTrainingMax } from "../lib/db/trainingMaxes";
 import { getLastPerformanceForExercise, type LastPerformance } from "../lib/db/exerciseHistory";
 import {
@@ -14,6 +20,7 @@ import {
   type CanonicalLift,
 } from "../lib/lifts";
 import { setTypePlaceholders, SET_TYPE_OPTIONS } from "../lib/setTypes";
+import { ProgressiveOverloadSheet } from "./ProgressiveOverloadSheet";
 
 interface Props {
   exercise: ExerciseRecord;
@@ -32,6 +39,7 @@ interface SetRow {
   setNumber: number;
   weight: string;
   reps: string;
+  rpe: string;
 }
 
 function formatShortDate(dateISO: string): string {
@@ -63,14 +71,17 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
     Array.from({ length: initialCount }, (_, i) => {
       const setNumber = i + 1;
       const existing = existingBySet.get(setNumber);
-      return { setNumber, weight: existing?.weight ?? "", reps: existing?.reps ?? "" };
+      return { setNumber, weight: existing?.weight ?? "", reps: existing?.reps ?? "", rpe: existing?.rpe ?? "" };
     }),
   );
   const [nextSetNumber, setNextSetNumber] = useState(initialCount + 1);
   const [isOneRepMaxTest, setIsOneRepMaxTest] = useState(exercise.isOneRepMaxTest);
   const [setType, setSetType] = useState<ExerciseSetType>(exercise.setType ?? "weightReps");
+  const [showTrend, setShowTrend] = useState(false);
+  const [name, setName] = useState(exercise.name);
+  const [variation, setVariation] = useState(exercise.variation ?? "");
 
-  const autoDetectedLift = detectCanonicalLift(exercise.name);
+  const autoDetectedLift = detectCanonicalLift(name);
   const [liftOverride, setLiftOverride] = useState(exercise.canonicalLiftOverride);
   const lift: CanonicalLift | null = liftOverride === "none" ? null : (liftOverride ?? autoDetectedLift);
   const showLiftPicker = Boolean(exercise.percent1RM) || isOneRepMaxTest;
@@ -95,13 +106,29 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    void getLastPerformanceForExercise(exercise.name, exercise.dayId).then((result) => {
+    void getLastPerformanceForExercise(name, exercise.dayId).then((result) => {
       if (!cancelled) setLastPerformance(result);
     });
     return () => {
       cancelled = true;
     };
-  }, [exercise.name, exercise.dayId]);
+  }, [name, exercise.dayId]);
+
+  async function commitName(value: string) {
+    const trimmed = value.trim();
+    if (!trimmed || trimmed === exercise.name) {
+      setName(exercise.name);
+      return;
+    }
+    setName(trimmed);
+    await setExerciseName(exercise.id, trimmed);
+  }
+
+  async function commitVariation(value: string) {
+    const trimmed = value.trim();
+    setVariation(trimmed);
+    await setExerciseVariation(exercise.id, trimmed || null);
+  }
 
   async function toggleOneRepMaxTest(checked: boolean) {
     setIsOneRepMaxTest(checked);
@@ -119,16 +146,16 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
     await setExerciseCanonicalLift(exercise.id, next);
   }
 
-  function updateRow(setNumber: number, field: "weight" | "reps", value: string) {
+  function updateRow(setNumber: number, field: "weight" | "reps" | "rpe", value: string) {
     setRows((prev) => prev.map((r) => (r.setNumber === setNumber ? { ...r, [field]: value } : r)));
   }
 
-  async function commitRow(setNumber: number, field: "weight" | "reps", value: string) {
+  async function commitRow(setNumber: number, field: "weight" | "reps" | "rpe", value: string) {
     await upsertPerformedSet(exercise.id, setNumber, { [field]: value || null });
   }
 
   function addRow() {
-    setRows((prev) => [...prev, { setNumber: nextSetNumber, weight: "", reps: "" }]);
+    setRows((prev) => [...prev, { setNumber: nextSetNumber, weight: "", reps: "", rpe: "" }]);
     setNextSetNumber((n) => n + 1);
   }
 
@@ -162,7 +189,19 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
   return (
     <div className="exercise-log-card">
       <div className="exercise-log-card__header">
-        <h3>{exercise.name}</h3>
+        <input
+          className="exercise-log-card__name-input"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={(e) => void commitName(e.target.value)}
+        />
+        <input
+          className="exercise-log-card__variation-input"
+          placeholder="Variation (optional, e.g. Pause, Deficit)"
+          value={variation}
+          onChange={(e) => setVariation(e.target.value)}
+          onBlur={(e) => void commitVariation(e.target.value)}
+        />
         <label className="exercise-log-card__set-type">
           Set type
           <select value={setType} onChange={(e) => void updateSetType(e.target.value as ExerciseSetType)}>
@@ -276,6 +315,13 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
                   onChange={(e) => updateRow(row.setNumber, "reps", e.target.value)}
                   onBlur={(e) => void commitRow(row.setNumber, "reps", e.target.value)}
                 />
+                <input
+                  className="performed-row__input performed-row__input--rpe"
+                  placeholder="RPE"
+                  value={row.rpe}
+                  onChange={(e) => updateRow(row.setNumber, "rpe", e.target.value)}
+                  onBlur={(e) => void commitRow(row.setNumber, "rpe", e.target.value)}
+                />
                 <button type="button" className="link-button" onClick={() => void removeRow(row.setNumber)}>
                   Remove
                 </button>
@@ -285,8 +331,15 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
           <button type="button" onClick={addRow}>
             Add set
           </button>
+          <button type="button" className="link-button exercise-log-card__trend-link" onClick={() => setShowTrend(true)}>
+            Strength Index
+          </button>
         </div>
       </div>
+
+      {showTrend && (
+        <ProgressiveOverloadSheet exerciseName={name} canonicalLift={lift} onClose={() => setShowTrend(false)} />
+      )}
     </div>
   );
 }

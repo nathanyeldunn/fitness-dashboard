@@ -94,6 +94,7 @@ export async function addCustomExercise(customWorkoutId: string): Promise<Custom
     customWorkoutId,
     order: nextOrder,
     name: "",
+    variation: null,
     setType: "weightReps",
     isOneRepMaxTest: false,
     canonicalLift: null,
@@ -114,6 +115,7 @@ type CustomExercisePatch = Partial<
   Pick<
     CustomExerciseRecord,
     | "name"
+    | "variation"
     | "setType"
     | "isOneRepMaxTest"
     | "canonicalLift"

@@ -13,6 +13,7 @@ import {
   type CanonicalLift,
 } from "../lib/lifts";
 import { setTypePlaceholders, SET_TYPE_OPTIONS } from "../lib/setTypes";
+import { ProgressiveOverloadSheet } from "./ProgressiveOverloadSheet";
 
 interface Props {
   exercise: CustomExerciseRecord;
@@ -32,6 +33,7 @@ interface SetRow {
   setNumber: number;
   weight: string;
   reps: string;
+  rpe: string;
 }
 
 function formatShortDate(dateISO: string): string {
@@ -53,6 +55,7 @@ type PrescribedField = (typeof PRESCRIBED_FIELDS)[number];
 
 export function CustomExerciseCard({ exercise, performedSets, workoutDate, onChanged }: Props) {
   const [name, setName] = useState(exercise.name);
+  const [variation, setVariation] = useState(exercise.variation ?? "");
   const [setType, setSetType] = useState<ExerciseSetType>(exercise.setType);
   const [isOneRepMaxTest, setIsOneRepMaxTest] = useState(exercise.isOneRepMaxTest);
   const [lift, setLift] = useState<CanonicalLift | null>(exercise.canonicalLift);
@@ -76,7 +79,7 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
     Array.from({ length: initialCount }, (_, i) => {
       const setNumber = i + 1;
       const existing = existingBySet.get(setNumber);
-      return { setNumber, weight: existing?.weight ?? "", reps: existing?.reps ?? "" };
+      return { setNumber, weight: existing?.weight ?? "", reps: existing?.reps ?? "", rpe: existing?.rpe ?? "" };
     }),
   );
   const [nextSetNumber, setNextSetNumber] = useState(initialCount + 1);
@@ -85,6 +88,7 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
   const [maxApplied, setMaxApplied] = useState(false);
   const [lastPerformance, setLastPerformance] = useState<LastPerformance | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showTrend, setShowTrend] = useState(false);
 
   useEffect(() => {
     if (!lift) {
@@ -119,16 +123,22 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
     void updateCustomExercise(exercise.id, { [field]: value.trim() || null });
   }
 
-  function updateRow(setNumber: number, field: "weight" | "reps", value: string) {
+  function commitVariation(value: string) {
+    const trimmed = value.trim();
+    setVariation(trimmed);
+    void updateCustomExercise(exercise.id, { variation: trimmed || null });
+  }
+
+  function updateRow(setNumber: number, field: "weight" | "reps" | "rpe", value: string) {
     setRows((prev) => prev.map((r) => (r.setNumber === setNumber ? { ...r, [field]: value } : r)));
   }
 
-  function commitRow(setNumber: number, field: "weight" | "reps", value: string) {
+  function commitRow(setNumber: number, field: "weight" | "reps" | "rpe", value: string) {
     void upsertPerformedSet(exercise.id, setNumber, { [field]: value || null });
   }
 
   function addRow() {
-    setRows((prev) => [...prev, { setNumber: nextSetNumber, weight: "", reps: "" }]);
+    setRows((prev) => [...prev, { setNumber: nextSetNumber, weight: "", reps: "", rpe: "" }]);
     setNextSetNumber((n) => n + 1);
   }
 
@@ -172,6 +182,13 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
           value={name}
           onChange={(e) => setName(e.target.value)}
           onBlur={(e) => void updateCustomExercise(exercise.id, { name: e.target.value.trim() })}
+        />
+        <input
+          className="exercise-log-card__variation-input"
+          placeholder="Variation (optional, e.g. Pause, Deficit)"
+          value={variation}
+          onChange={(e) => setVariation(e.target.value)}
+          onBlur={(e) => commitVariation(e.target.value)}
         />
         <label className="exercise-log-card__set-type">
           Set type
@@ -359,6 +376,13 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
                   onChange={(e) => updateRow(row.setNumber, "reps", e.target.value)}
                   onBlur={(e) => commitRow(row.setNumber, "reps", e.target.value)}
                 />
+                <input
+                  className="performed-row__input performed-row__input--rpe"
+                  placeholder="RPE"
+                  value={row.rpe}
+                  onChange={(e) => updateRow(row.setNumber, "rpe", e.target.value)}
+                  onBlur={(e) => commitRow(row.setNumber, "rpe", e.target.value)}
+                />
                 <button type="button" className="link-button" onClick={() => removeRow(row.setNumber)}>
                   Remove
                 </button>
@@ -368,8 +392,17 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
           <button type="button" onClick={addRow}>
             Add set
           </button>
+          {name.trim() && (
+            <button type="button" className="link-button exercise-log-card__trend-link" onClick={() => setShowTrend(true)}>
+              Strength Index
+            </button>
+          )}
         </div>
       </div>
+
+      {showTrend && name.trim() && (
+        <ProgressiveOverloadSheet exerciseName={name.trim()} canonicalLift={lift} onClose={() => setShowTrend(false)} />
+      )}
 
       <div className="custom-exercise-card__footer">
         {confirmDelete ? (

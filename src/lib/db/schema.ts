@@ -43,7 +43,21 @@ export interface ExerciseRecord {
   id: string;
   dayId: string;
   order: number;
+  /**
+   * The exercise's title — as parsed from the spreadsheet at import time, but
+   * freely user-editable afterward (e.g. renaming "Back Squat (Pause)" to
+   * "Back Squat" so it pools with the rest of that lift's history). This is
+   * the exact string Progressive Overload and "last time you did this" match
+   * on, so renaming it changes which sessions it groups with going forward.
+   */
   name: string;
+  /**
+   * Free-text, user-entered only — e.g. "Pause", "Deficit", "Close-grip".
+   * Never guessed or auto-filled by the app; purely a label shown alongside
+   * the title so a renamed exercise keeps a record of what made it distinct.
+   * Not used for any matching or grouping.
+   */
+  variation: string | null;
   warmupSets: string | null;
   workingSets: string | null;
   reps: string | null;
@@ -75,6 +89,8 @@ export interface PerformedSetRecord {
   weight: string | null;
   /** For a "timed" exercise this holds the duration in seconds, entered as free text same as reps. */
   reps: string | null;
+  /** Rated Perceived Exertion (0-10 scale), logged per set regardless of set type. Powers the Progressive Overload e1RM trend — a set with no RPE is still kept for volume load but skipped for that estimate. */
+  rpe: string | null;
   updatedAt: string;
 }
 
@@ -180,6 +196,8 @@ export interface CustomExerciseRecord {
   customWorkoutId: string;
   order: number;
   name: string;
+  /** Free-text, user-entered only — same purely-cosmetic field as ExerciseRecord.variation; never guessed and never used for matching. */
+  variation: string | null;
   setType: ExerciseSetType;
   isOneRepMaxTest: boolean;
   /** Which lift's current training max this exercise's %1RM scales against. Null = not tied to a max. */

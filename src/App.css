@@ -741,15 +741,6 @@ a:focus-visible,
   gap: var(--space-2) var(--space-4);
 }
 
-.exercise-log-card__header h3 {
-  margin: 0;
-  flex: 1 1 100%;
-  font-family: var(--display);
-  font-size: var(--fs-section);
-  font-weight: 600;
-  letter-spacing: var(--tracking-tight);
-}
-
 .exercise-log-card__set-type,
 .exercise-log-card__1rm-toggle,
 .exercise-log-card__lift-picker {
@@ -895,6 +886,7 @@ a:focus-visible,
 .performed-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
@@ -923,6 +915,74 @@ a:focus-visible,
 
 .performed-row .link-button:hover {
   color: var(--error);
+}
+
+.performed-row__input--rpe {
+  width: 56px;
+}
+
+.exercise-log-card__trend-link {
+  align-self: flex-start;
+}
+
+/* Progressive Overload drill-in (reuses .day-sheet-backdrop / .day-sheet) */
+.progressive-overload-sheet {
+  --series-e1rm: #0066cc;
+  --series-e1rm-avg: #8a8f98;
+  --series-volume: #1a7f52;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.progressive-overload-sheet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.progressive-overload-sheet__header h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: var(--fs-section);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+}
+
+.progressive-overload-sheet__tested-badge {
+  align-self: flex-start;
+}
+
+.progressive-overload-sheet__deltas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font-size: var(--fs-secondary);
+  color: var(--text-muted);
+}
+
+.progressive-overload-sheet__deltas strong {
+  color: var(--text-h);
+}
+
+.progressive-overload-sheet__avg-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-secondary);
+  color: var(--text-muted);
+}
+
+.progressive-overload-sheet__tabs {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: var(--space-2);
+}
+
+.progressive-overload-sheet__chart {
+  background: var(--bg-alt);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
 }
 
 /* Build-a-workout-from-scratch */
@@ -958,7 +1018,8 @@ a:focus-visible,
   margin-top: var(--space-6);
 }
 
-.custom-exercise-card__name {
+.custom-exercise-card__name,
+.exercise-log-card__name-input {
   flex: 1 1 100%;
   font-family: var(--display);
   font-size: var(--fs-section);
@@ -969,6 +1030,20 @@ a:focus-visible,
   border-radius: var(--radius-sm);
   background: var(--bg);
   padding: 8px 12px;
+}
+
+.exercise-log-card__variation-input {
+  flex: 1 1 100%;
+  font-size: var(--fs-secondary);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  padding: 6px 12px;
+}
+
+.exercise-log-card__variation-input::placeholder {
+  color: var(--text-muted);
 }
 
 .custom-exercise-card__notes {

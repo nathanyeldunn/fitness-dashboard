@@ -51,6 +51,7 @@ export async function importSheet(workbook: WorkbookProposal, sheet: SheetPropos
           dayId,
           order: exOrder,
           name: ex.exercise,
+          variation: null,
           warmupSets: ex.warmupSets,
           workingSets: ex.workingSets,
           reps: ex.reps,

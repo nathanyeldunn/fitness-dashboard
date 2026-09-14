@@ -9,7 +9,7 @@ function makeId(prefix: string): string {
 export async function upsertPerformedSet(
   exerciseId: string,
   setNumber: number,
-  fields: { weight?: string | null; reps?: string | null },
+  fields: { weight?: string | null; reps?: string | null; rpe?: string | null },
 ): Promise<void> {
   const existing = await db.performedSets.where("[exerciseId+setNumber]").equals([exerciseId, setNumber]).first();
 
@@ -22,6 +22,7 @@ export async function upsertPerformedSet(
       setNumber,
       weight: fields.weight ?? null,
       reps: fields.reps ?? null,
+      rpe: fields.rpe ?? null,
       updatedAt: new Date().toISOString(),
     };
     await db.performedSets.add(record);
