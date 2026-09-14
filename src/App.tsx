@@ -29,7 +29,7 @@ function App() {
   return (
     <main className="app-shell">
       <header className="app-header-row">
-        <span className="app-header">Locked In Fitness Calendar</span>
+        <span className="app-header">Locked-In Fitness Calendar</span>
         <nav className="app-nav">
           <button
             type="button"
