@@ -36,7 +36,7 @@ export function ManageImportedPlans() {
             <span className="scheduled-plan-row__confirm">
               Delete permanently? Removes it from the calendar and deletes its logged workout history. Training-max
               history is kept.
-              <button type="button" onClick={() => void handleDelete(p.id)}>
+              <button type="button" className="destructive" onClick={() => void handleDelete(p.id)}>
                 Confirm
               </button>
               <button type="button" className="link-button" onClick={() => setConfirmRemove(null)}>

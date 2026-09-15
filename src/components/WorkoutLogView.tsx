@@ -93,7 +93,7 @@ export function WorkoutLogView({ dayId, onBack, onBuildFromScratch }: Props) {
 
       {day.kind === "training" && (
         <div className="workout-log__complete">
-          <button type="button" className="primary" onClick={() => void handleMarkComplete()}>
+          <button type="button" className="success" onClick={() => void handleMarkComplete()}>
             {calendarDay?.status === "completed" ? "Workout complete" : "Mark workout complete"}
           </button>
         </div>

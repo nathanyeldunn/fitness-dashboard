@@ -194,7 +194,7 @@ export function RecipeManager() {
                   {confirmDelete === recipe.id ? (
                     <span className="scheduled-plan-row__confirm">
                       Delete permanently?
-                      <button type="button" onClick={() => void handleDelete(recipe.id)}>
+                      <button type="button" className="destructive" onClick={() => void handleDelete(recipe.id)}>
                         Confirm
                       </button>
                       <button type="button" className="link-button" onClick={() => setConfirmDelete(null)}>

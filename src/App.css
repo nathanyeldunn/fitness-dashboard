@@ -115,8 +115,9 @@
   height: 27px;
 }
 
-/* Settings screen (ROLLOUT-PLAN.md Phase 2 stub — reached via the gear icon
- * on Goals; populated with Training maxes / TDEE / supplements in Phase 7) */
+/* Settings screen (ROLLOUT-PLAN.md Phase 2 stub — reached via the persistent
+ * top-right ☰ menu; populated with Training maxes / TDEE / supplements in
+ * Phase 7) */
 .settings-view {
   display: flex;
   flex-direction: column;
@@ -193,12 +194,14 @@
   color: var(--accent-hover);
 }
 
+/* Secondary/outline default (REDESIGN-strong.md §3 "Buttons") — filled
+ * surface-raised chip, no border needed at this density. */
 button {
   cursor: pointer;
-  border: 1px solid var(--border-strong);
-  background: var(--bg);
-  color: var(--text-h);
-  border-radius: var(--radius-sm);
+  border: none;
+  background: var(--surface-raised);
+  color: var(--text);
+  border-radius: var(--radius-md);
   padding: 9px 16px;
   font-size: var(--fs-secondary);
   font-weight: 400;
@@ -207,13 +210,14 @@ button {
 }
 
 button:hover {
-  background: var(--bg-alt);
+  background: var(--surface);
 }
 
 button:active:not(:disabled) {
   transform: scale(0.97);
 }
 
+/* Primary/confirm: sky-blue filled pill */
 button.primary {
   background: var(--accent);
   border-color: var(--accent);
@@ -226,6 +230,38 @@ button.primary {
 button.primary:hover {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
+}
+
+/* Complete/finish: green filled pill — "Finish", "Mark workout complete" */
+button.success {
+  background: var(--success);
+  border-color: var(--success);
+  color: #ffffff;
+  border-radius: var(--radius-pill);
+  padding: 11px 22px;
+  font-size: var(--fs-body);
+}
+
+button.success:hover {
+  background: #29b94d;
+  border-color: #29b94d;
+}
+
+/* Destructive: red text on dark-maroon fill — "Cancel Workout", plan/day
+ * deletes. Two-step confirm buttons only; lightweight inline removes (a food
+ * log row's "x") stay plain, this isn't a blanket delete-icon style. */
+button.destructive {
+  background: var(--danger-bg);
+  border-color: var(--danger-bg);
+  color: var(--danger);
+  border-radius: var(--radius-pill);
+  padding: 11px 22px;
+  font-size: var(--fs-body);
+}
+
+button.destructive:hover {
+  background: #4a171a;
+  border-color: #4a171a;
 }
 
 /* The one uniform pill. Outline = off / secondary; fills to solid blue
@@ -390,7 +426,7 @@ a:focus-visible,
   padding: 9px 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   min-width: 0;
   width: 100%;
 }
@@ -418,7 +454,7 @@ a:focus-visible,
   border-radius: var(--radius-lg);
   padding: 20px;
   margin-bottom: 16px;
-  background: var(--bg);
+  background: var(--surface);
 }
 
 .week-card__header {
@@ -448,7 +484,7 @@ a:focus-visible,
 
 .week-card__label:focus {
   border-color: var(--accent);
-  background: var(--bg);
+  background: var(--surface-raised);
 }
 
 .week-card__description {
@@ -504,7 +540,7 @@ a:focus-visible,
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 12px 14px;
-  background: var(--bg);
+  background: var(--surface);
 }
 
 .day-card--excluded {
@@ -528,7 +564,7 @@ a:focus-visible,
   padding: 8px 10px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text-h);
 }
 
@@ -670,7 +706,7 @@ a:focus-visible,
   padding: 12px 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--bg);
+  background: var(--surface-raised);
   font-size: var(--fs-body);
 }
 
@@ -686,7 +722,7 @@ a:focus-visible,
 
 .picker__item--rest:hover {
   border-color: var(--border);
-  background: var(--bg);
+  background: var(--surface-raised);
 }
 
 /* Independent 1RM tests */
@@ -740,7 +776,7 @@ a:focus-visible,
   padding: 9px 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text-h);
 }
 
@@ -761,7 +797,7 @@ a:focus-visible,
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--bg);
+  background: var(--surface);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -787,7 +823,7 @@ a:focus-visible,
   padding: 5px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text-h);
 }
 
@@ -832,7 +868,7 @@ a:focus-visible,
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
-  background: var(--bg);
+  background: var(--surface);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -861,7 +897,7 @@ a:focus-visible,
   padding: 7px 10px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text-h);
   font-size: var(--fs-secondary);
 }
@@ -1008,7 +1044,7 @@ a:focus-visible,
   padding: 9px 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text-h);
 }
 
@@ -1124,7 +1160,7 @@ a:focus-visible,
 
 .custom-workout-view__title:focus {
   border-color: var(--accent);
-  background: var(--bg);
+  background: var(--surface-raised);
 }
 
 .custom-workout-view__delete {
@@ -1141,7 +1177,7 @@ a:focus-visible,
   color: var(--text-h);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   padding: 8px 12px;
 }
 
@@ -1151,7 +1187,7 @@ a:focus-visible,
   color: var(--text-muted);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   padding: 6px 12px;
 }
 
@@ -1164,7 +1200,7 @@ a:focus-visible,
   resize: vertical;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text-h);
   padding: 9px 12px;
   font: inherit;
@@ -1195,7 +1231,7 @@ a:focus-visible,
   width: 100%;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text-h);
   padding: 8px 10px;
   font-size: var(--fs-secondary);
@@ -1285,7 +1321,7 @@ a:focus-visible,
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text-h);
   font-size: var(--fs-body);
 }
@@ -1311,7 +1347,7 @@ a:focus-visible,
   padding: 6px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text);
   font-size: var(--fs-eyebrow);
 }
@@ -1544,7 +1580,7 @@ a:focus-visible,
   padding: 3px 6px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text-h);
 }
 
@@ -1566,7 +1602,7 @@ a:focus-visible,
 .day-sheet-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(0, 0, 0, 0.6);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -1579,8 +1615,9 @@ a:focus-visible,
   max-width: 640px;
   max-height: 88vh;
   overflow-y: auto;
-  background: var(--bg);
-  border: none;
+  background: var(--surface);
+  border: 1px solid var(--border-hairline);
+  border-bottom: none;
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   padding: var(--space-3) var(--space-5) var(--space-6);
   box-shadow: var(--shadow-raised);
@@ -1592,7 +1629,7 @@ a:focus-visible,
   width: 36px;
   height: 5px;
   border-radius: 3px;
-  background: var(--border-strong);
+  background: rgba(255, 255, 255, 0.3);
   margin: 0 auto var(--space-4);
   padding: 12px 40px;
   margin-top: -12px;
@@ -1664,7 +1701,7 @@ a:focus-visible,
   padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--bg);
+  background: var(--surface);
 }
 
 .recipe-row__info {
@@ -1684,7 +1721,7 @@ a:focus-visible,
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 20px;
-  background: var(--bg);
+  background: var(--surface);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1714,13 +1751,13 @@ a:focus-visible,
   padding: 9px 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text-h);
 }
 
 .daily-totals {
   border: 1px solid var(--border);
-  background: var(--bg);
+  background: var(--surface);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
   display: flex;
@@ -1766,7 +1803,7 @@ a:focus-visible,
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--bg);
+  background: var(--surface);
   font-size: var(--fs-secondary);
 }
 
@@ -1788,7 +1825,7 @@ a:focus-visible,
   padding: 4px 6px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text-h);
 }
 
@@ -1821,7 +1858,7 @@ a:focus-visible,
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--bg);
+  background: var(--surface);
   font-size: var(--fs-secondary);
 }
 
@@ -1844,7 +1881,7 @@ a:focus-visible,
   padding: 4px 6px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text-h);
 }
 
@@ -1874,7 +1911,7 @@ a:focus-visible,
   padding: 5px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text-h);
   min-width: 220px;
 }
@@ -1889,7 +1926,7 @@ a:focus-visible,
   padding: 11px 18px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-pill);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text-h);
   min-height: 44px;
 }
@@ -1909,7 +1946,7 @@ a:focus-visible,
   padding: 6px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text-h);
   width: 100px;
 }
@@ -1923,7 +1960,7 @@ a:focus-visible,
   padding: 6px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text-h);
   font-size: var(--fs-secondary);
 }
@@ -1946,7 +1983,7 @@ a:focus-visible,
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 20px;
-  background: var(--bg);
+  background: var(--surface);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1969,7 +2006,7 @@ a:focus-visible,
   padding: 6px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text-h);
 }
 
@@ -2019,7 +2056,7 @@ a:focus-visible,
   padding: 6px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text-h);
 }
 
@@ -2062,7 +2099,7 @@ a:focus-visible,
   padding: 20px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--bg);
+  background: var(--surface);
 }
 
 .goals-view__edit label {
@@ -2078,7 +2115,7 @@ a:focus-visible,
   padding: 6px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
   color: var(--text-h);
   width: 160px;
 }
@@ -2094,7 +2131,7 @@ a:focus-visible,
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 18px 18px;
-  background: var(--bg);
+  background: var(--surface);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -2246,7 +2283,7 @@ a:focus-visible,
   align-self: flex-start;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--bg);
+  background: var(--surface);
   box-shadow: var(--shadow-raised);
   padding: 10px 12px;
   font-size: var(--fs-secondary);

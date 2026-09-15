@@ -160,7 +160,7 @@ export function CustomWorkoutView({ date, onBack, onOpenPlanDay }: Props) {
       </div>
 
       <div className="workout-log__complete">
-        <button type="button" className="primary" onClick={() => void handleMarkComplete()}>
+        <button type="button" className="success" onClick={() => void handleMarkComplete()}>
           {workout.status === "completed" ? "Workout complete — tap to reopen" : "Mark workout complete"}
         </button>
       </div>
@@ -169,7 +169,7 @@ export function CustomWorkoutView({ date, onBack, onOpenPlanDay }: Props) {
         {confirmDelete ? (
           <span className="scheduled-plan-row__confirm">
             Delete this whole from-scratch workout and its logged sets?
-            <button type="button" onClick={() => void handleDelete()}>
+            <button type="button" className="destructive" onClick={() => void handleDelete()}>
               Confirm
             </button>
             <button type="button" className="link-button" onClick={() => setConfirmDelete(false)}>

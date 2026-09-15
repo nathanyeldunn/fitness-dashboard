@@ -416,6 +416,7 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
             Delete this exercise?
             <button
               type="button"
+              className="destructive"
               onClick={() => {
                 void deleteCustomExercise(exercise.id).then(onChanged);
               }}

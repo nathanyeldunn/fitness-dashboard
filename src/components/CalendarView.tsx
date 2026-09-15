@@ -383,7 +383,7 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
                 {confirmRemove === s.id ? (
                   <span className="scheduled-plan-row__confirm">
                     Remove from calendar? Logged workouts and training maxes are kept.
-                    <button type="button" onClick={() => void handleRemoveSchedule(s.id)}>
+                    <button type="button" className="destructive" onClick={() => void handleRemoveSchedule(s.id)}>
                       Confirm
                     </button>
                     <button type="button" className="link-button" onClick={() => setConfirmRemove(null)}>
@@ -927,7 +927,7 @@ function DayWorkoutDetail({
           {confirmRemoveDay ? (
             <span className="schedule-day__shift">
               Remove from the calendar? Only this day — nothing else shifts.
-              <button type="button" onClick={() => void handleRemoveDay()}>
+              <button type="button" className="destructive" onClick={() => void handleRemoveDay()}>
                 Confirm
               </button>
               <button type="button" className="link-button" onClick={() => setConfirmRemoveDay(false)}>

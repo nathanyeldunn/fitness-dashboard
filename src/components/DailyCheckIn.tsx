@@ -300,7 +300,7 @@ export function DailyCheckIn({ date, onChanged }: Props) {
                         {confirmDeleteId === s.id ? (
                           <span className="scheduled-plan-row__confirm">
                             Delete?
-                            <button type="button" onClick={() => void handleDeleteSupplement(s.id)}>
+                            <button type="button" className="destructive" onClick={() => void handleDeleteSupplement(s.id)}>
                               Confirm
                             </button>
                             <button type="button" className="link-button" onClick={() => setConfirmDeleteId(null)}>
