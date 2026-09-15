@@ -17,6 +17,7 @@ import {
   getCalendarDaysOnDate,
   getCalendarSettings,
   getManualRestDays,
+  getOneRepMaxTestDayIds,
   getPlanSchedules,
   markDayStatus,
   moveCalendarDay,
@@ -29,11 +30,12 @@ import {
   updateScheduleRestWeekdays,
   type ScheduleOverlap,
 } from "../lib/db/calendar";
-import { getCustomWorkoutsInRange } from "../lib/db/customWorkouts";
+import { getCustomWorkoutsInRange, getOneRepMaxTestWorkoutIds } from "../lib/db/customWorkouts";
 import { PlanStartingMaxes } from "./PlanStartingMaxes";
 import { NutritionView } from "./NutritionView";
 import { DailyCheckIn } from "./DailyCheckIn";
 import { IndependentOneRepMaxTests } from "./IndependentOneRepMaxTests";
+import { IconDumbbell, IconMoon, IconTrophy } from "./icons";
 
 interface Props {
   onSelectDay: (dayId: string) => void;
@@ -138,6 +140,7 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
   const [entriesByDate, setEntriesByDate] = useState<Map<string, GridEntry>>(new Map());
   const [customWorkoutsByDate, setCustomWorkoutsByDate] = useState<Map<string, CustomWorkoutRecord>>(new Map());
   const [manualRestDates, setManualRestDates] = useState<Set<string>>(new Set());
+  const [oneRepMaxTestDates, setOneRepMaxTestDates] = useState<Set<string>>(new Set());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
   // Swipe-down-to-close on the sheet's drag handle: the sheet follows the
@@ -214,6 +217,19 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
     const days = dayIds.length > 0 ? await db.days.where("id").anyOf(dayIds).toArray() : [];
     const weekIds = [...new Set(days.map((d) => d.weekId))];
     const weeks = weekIds.length > 0 ? await db.weeks.where("id").anyOf(weekIds).toArray() : [];
+
+    const [oneRmDayIds, oneRmWorkoutIds] = await Promise.all([
+      getOneRepMaxTestDayIds(dayIds),
+      getOneRepMaxTestWorkoutIds(customWorkouts.map((w) => w.id)),
+    ]);
+    const oneRmDates = new Set<string>();
+    for (const cd of calDays) {
+      if (oneRmDayIds.has(cd.dayId)) oneRmDates.add(cd.scheduledDate);
+    }
+    for (const w of customWorkouts) {
+      if (oneRmWorkoutIds.has(w.id)) oneRmDates.add(w.date);
+    }
+    setOneRepMaxTestDates(oneRmDates);
 
     const dayById = new Map(days.map((d) => [d.id, d]));
     const weekById = new Map(weeks.map((w) => [w.id, w]));
@@ -507,6 +523,8 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
           const isDefaultRest =
             !entry && !customWorkout && !isManualRest && defaultRestWeekdays.includes(weekdayOfISO(dateISO));
           const isRest = inMonth && ((entry && entry.day.kind === "rest") || isManualRest || isDefaultRest);
+          const isTrainingDay = inMonth && !isRest;
+          const isOneRepMaxTestDay = inMonth && oneRepMaxTestDates.has(dateISO);
           const isCompleted = customWorkout?.status === "completed" || entry?.calendarDay.status === "completed";
           const statusClass = isCompleted
             ? "month-grid__cell--completed"
@@ -532,6 +550,19 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
               onClick={() => setSelectedDate(dateISO === selectedDate ? null : dateISO)}
             >
               <span className="month-grid__daynum">{dayOfMonthOf(dateISO)}</span>
+              {(isTrainingDay || isRest) && (
+                <span
+                  className={
+                    isOneRepMaxTestDay
+                      ? "month-grid__badge month-grid__badge--1rm"
+                      : isTrainingDay
+                        ? "month-grid__badge month-grid__badge--training"
+                        : "month-grid__badge month-grid__badge--rest"
+                  }
+                >
+                  {isOneRepMaxTestDay ? <IconTrophy /> : isTrainingDay ? <IconDumbbell /> : <IconMoon />}
+                </span>
+              )}
             </button>
           );
         })}

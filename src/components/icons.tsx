@@ -42,6 +42,38 @@ export function IconTrends(props: IconProps) {
   );
 }
 
+/* Filled silhouettes, not the shared stroked `base` — legible at the ~11px
+ * calendar-badge size the outlined nav icons above were never meant for. */
+export function IconDumbbell(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
+      <rect x="1" y="10" width="3" height="4" rx="1" />
+      <rect x="4.5" y="8" width="2.5" height="8" rx="1" />
+      <rect x="7.5" y="11" width="9" height="2" rx="1" />
+      <rect x="17" y="8" width="2.5" height="8" rx="1" />
+      <rect x="20" y="10" width="3" height="4" rx="1" />
+    </svg>
+  );
+}
+
+export function IconMoon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
+      <path d="M20 14.2A8.5 8.5 0 1 1 9.8 4a6.7 6.7 0 0 0 10.2 10.2Z" />
+    </svg>
+  );
+}
+
+export function IconTrophy(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
+      <path d="M6 4h12v3.5a6 6 0 0 1-12 0Z" />
+      <rect x="11" y="13" width="2" height="4" />
+      <rect x="8" y="18" width="8" height="2" rx="1" />
+    </svg>
+  );
+}
+
 export function IconMenu(props: IconProps) {
   return (
     <svg {...base} {...props}>

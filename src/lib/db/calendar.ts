@@ -361,3 +361,15 @@ export async function shiftScheduleForward(planScheduleId: string, fromDate: str
     }
   });
 }
+
+/**
+ * Of the given plan DayRecord ids, which ones have at least one exercise
+ * marked as a 1RM test (`ExerciseRecord.isOneRepMaxTest`) — drives the
+ * calendar grid's trophy badge. No separate day-level flag exists; this is
+ * derived from the already-persisted per-exercise flag each time.
+ */
+export async function getOneRepMaxTestDayIds(dayIds: string[]): Promise<Set<string>> {
+  if (dayIds.length === 0) return new Set();
+  const exercises = await db.exercises.where("dayId").anyOf(dayIds).toArray();
+  return new Set(exercises.filter((e) => e.isOneRepMaxTest).map((e) => e.dayId));
+}
