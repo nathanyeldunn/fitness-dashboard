@@ -79,6 +79,11 @@ function rollupSession(date: string, sets: PerformedSetRecord[]): SessionRollup 
   let hasAnyLoggedSet = false;
 
   for (const s of sets) {
+    // Warm-ups don't count toward Strength Index — working and drop sets do.
+    // A record from before `setRole` existed has none, treated as "working"
+    // so old history's numbers are unaffected.
+    if ((s.setRole ?? "working") === "warmup") continue;
+
     const weight = parseNum(s.weight);
     const reps = parseNum(s.reps);
     const rpe = parseNum(s.rpe);

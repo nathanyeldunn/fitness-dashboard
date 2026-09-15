@@ -1029,12 +1029,34 @@ a:focus-visible,
   gap: var(--space-2);
 }
 
-.performed-row__label {
+/* Set-role badge (ROLLOUT-PLAN.md Phase 6a) — tap to cycle working set →
+ * warm-up → drop set. Plain numbered chip for a working set, orange "W" for
+ * warm-up, purple "D" for drop set. Warm-ups are excluded from Strength
+ * Index; working and drop sets both count toward it. */
+.performed-row__badge {
   font-size: var(--fs-eyebrow);
-  font-weight: 600;
-  color: var(--text-muted);
-  width: 40px;
+  font-weight: 700;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+}
+
+.performed-row__badge--warmup {
+  background: rgba(255, 159, 10, 0.18);
+  color: var(--set-warmup);
+}
+
+.performed-row__badge--dropSet {
+  background: rgba(139, 92, 246, 0.18);
+  color: var(--set-drop);
 }
 
 .performed-row__input {

@@ -80,10 +80,20 @@ export interface ExerciseRecord {
   setType: ExerciseSetType;
 }
 
+/**
+ * What kind of set a logged row is. "working" is the default/original
+ * behavior (every row was implicitly a working set before this field
+ * existed) — a record from before this field was added has no `setRole` at
+ * all, and every reader treats that as `"working"`, so old history's Strength
+ * Index numbers don't change. "dropSet" counts toward Strength Index exactly
+ * like "working"; "warmup" is excluded from it.
+ */
+export type PerformedSetRole = "warmup" | "working" | "dropSet";
+
 export interface PerformedSetRecord {
   id: string;
   exerciseId: string;
-  /** 1-indexed working set number. Warm-up sets aren't tracked here. */
+  /** 1-indexed row position among this exercise's logged sets, regardless of role — not a per-role counter. */
   setNumber: number;
   /** For a "timed" exercise this holds optional added weight (bodyweight holds usually leave it blank), same field either way. */
   weight: string | null;
@@ -91,6 +101,7 @@ export interface PerformedSetRecord {
   reps: string | null;
   /** Rated Perceived Exertion (0-10 scale), logged per set regardless of set type. Powers the Progressive Overload e1RM trend — a set with no RPE is still kept for volume load but skipped for that estimate. */
   rpe: string | null;
+  setRole: PerformedSetRole;
   updatedAt: string;
 }
 

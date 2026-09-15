@@ -1,5 +1,5 @@
 import { db } from "./database";
-import type { PerformedSetRecord } from "./schema";
+import type { PerformedSetRecord, PerformedSetRole } from "./schema";
 
 function makeId(prefix: string): string {
   return `${prefix}_${crypto.randomUUID()}`;
@@ -9,7 +9,7 @@ function makeId(prefix: string): string {
 export async function upsertPerformedSet(
   exerciseId: string,
   setNumber: number,
-  fields: { weight?: string | null; reps?: string | null; rpe?: string | null },
+  fields: { weight?: string | null; reps?: string | null; rpe?: string | null; setRole?: PerformedSetRole },
 ): Promise<void> {
   const existing = await db.performedSets.where("[exerciseId+setNumber]").equals([exerciseId, setNumber]).first();
 
@@ -23,6 +23,7 @@ export async function upsertPerformedSet(
       weight: fields.weight ?? null,
       reps: fields.reps ?? null,
       rpe: fields.rpe ?? null,
+      setRole: fields.setRole ?? "working",
       updatedAt: new Date().toISOString(),
     };
     await db.performedSets.add(record);

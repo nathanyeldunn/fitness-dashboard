@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { ExerciseRecord, ExerciseSetType, PerformedSetRecord } from "../lib/db/schema";
+import type { ExerciseRecord, ExerciseSetType, PerformedSetRecord, PerformedSetRole } from "../lib/db/schema";
 import { deletePerformedSet, upsertPerformedSet } from "../lib/db/performedSets";
 import {
   setExerciseCanonicalLift,
@@ -40,6 +40,20 @@ interface SetRow {
   weight: string;
   reps: string;
   rpe: string;
+  setRole: PerformedSetRole;
+}
+
+/** Cycles a set's role — the only way to log a warm-up or mark a drop set. */
+const NEXT_SET_ROLE: Record<PerformedSetRole, PerformedSetRole> = {
+  working: "warmup",
+  warmup: "dropSet",
+  dropSet: "working",
+};
+
+function setRoleBadgeLabel(role: PerformedSetRole, setNumber: number): string {
+  if (role === "warmup") return "W";
+  if (role === "dropSet") return "D";
+  return String(setNumber);
 }
 
 function formatShortDate(dateISO: string): string {
@@ -71,7 +85,13 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
     Array.from({ length: initialCount }, (_, i) => {
       const setNumber = i + 1;
       const existing = existingBySet.get(setNumber);
-      return { setNumber, weight: existing?.weight ?? "", reps: existing?.reps ?? "", rpe: existing?.rpe ?? "" };
+      return {
+        setNumber,
+        weight: existing?.weight ?? "",
+        reps: existing?.reps ?? "",
+        rpe: existing?.rpe ?? "",
+        setRole: existing?.setRole ?? "working",
+      };
     }),
   );
   const [nextSetNumber, setNextSetNumber] = useState(initialCount + 1);
@@ -155,8 +175,16 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
     await upsertPerformedSet(exercise.id, setNumber, { [field]: value || null });
   }
 
+  async function cycleSetRole(setNumber: number) {
+    const row = rows.find((r) => r.setNumber === setNumber);
+    if (!row) return;
+    const next = NEXT_SET_ROLE[row.setRole];
+    setRows((prev) => prev.map((r) => (r.setNumber === setNumber ? { ...r, setRole: next } : r)));
+    await upsertPerformedSet(exercise.id, setNumber, { setRole: next });
+  }
+
   function addRow() {
-    setRows((prev) => [...prev, { setNumber: nextSetNumber, weight: "", reps: "", rpe: "" }]);
+    setRows((prev) => [...prev, { setNumber: nextSetNumber, weight: "", reps: "", rpe: "", setRole: "working" }]);
     setNextSetNumber((n) => n + 1);
   }
 
@@ -311,7 +339,14 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
           <div className="performed-rows">
             {rows.map((row) => (
               <div className="performed-row" key={row.setNumber}>
-                <span className="performed-row__label">Set {row.setNumber}</span>
+                <button
+                  type="button"
+                  className={`performed-row__badge performed-row__badge--${row.setRole}`}
+                  title="Tap to cycle: working set → warm-up → drop set"
+                  onClick={() => void cycleSetRole(row.setNumber)}
+                >
+                  {setRoleBadgeLabel(row.setRole, row.setNumber)}
+                </button>
                 <input
                   className="performed-row__input"
                   placeholder={setTypePlaceholders(setType).weight}
