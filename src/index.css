@@ -1,64 +1,84 @@
 :root {
   /* ---------------------------------------------------------------------------
-   * Apple design language (see DESIGN-apple.md)
-   * Light-dominant, photography-first restraint: one accent (Action Blue),
-   * near-black ink, white / parchment canvases, hairline separation, and a
-   * single soft shadow reserved for raised surfaces. No decorative gradients.
+   * Strong-inspired dark design language (see REDESIGN-strong.md §1)
+   * Pure-black canvas, one-step-up surfaces, hairline separation (no card
+   * shadows), sky-blue accent, dense tap-friendly rows. Phase 1 of
+   * ROLLOUT-PLAN.md: token values only — component CSS still references the
+   * legacy token names below, remapped to the new palette, until Phase 3
+   * migrates each rule onto the canonical new names.
    * ------------------------------------------------------------------------- */
 
-  /* Surfaces */
-  --bg: #ffffff;
-  --bg-alt: #f5f5f7; /* Apple "parchment" — alternating panels, subtle fills */
-  --surface-raised: #ffffff;
-  --surface-dark: #1d1d1f; /* near-black feature tile / inverted surface */
-  --border: #e2e2e5; /* hairline */
-  --border-strong: #d0d0d4;
+  /* Canonical new tokens (REDESIGN-strong.md §1) */
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --surface-raised: #2c2c2e;
+  --border-hairline: rgba(255, 255, 255, 0.12);
+  --text: #ffffff;
+  --text-muted: #a0a0a5;
+  --text-disabled: #5a5a5e;
+  --accent: #3b99fc;
+  --accent-muted-bg: rgba(59, 153, 252, 0.15);
+  --success: #30d158;
+  --danger: #ff453a;
+  --danger-bg: #3a1214;
+  --warning: #ff9f0a;
+  --set-warmup: #ff9f0a;
+  --set-drop: #8b5cf6;
+  --chart-2: #8b5cf6;
+  --chart-3: #30d158;
 
-  /* Text — ink for headings/values, softer gray for body, muted for captions */
-  --text-h: #1d1d1f;
-  --text: #424245;
-  --text-muted: #6e6e73;
-  --on-dark: #ffffff;
-  --on-dark-muted: #a1a1a6;
+  /* Legacy token names — still referenced throughout App.css/components until
+   * Phase 3 migrates each rule onto the canonical names above. Values remapped
+   * to the new dark palette so the app stays coherent (not "unstyled") in the
+   * interim; delete once Phase 3 lands and nothing resolves them anymore. */
+  --bg-alt: var(--surface);
+  --surface-dark: #000000;
+  --border: var(--border-hairline);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --text-h: var(--text);
+  --on-dark: var(--text);
+  --on-dark-muted: var(--text-muted);
+  --accent-hover: #5aa9fd;
+  --accent-focus: #5aa9fd;
+  --accent-on-dark: var(--accent);
+  --accent-bg: var(--accent-muted-bg);
+  --accent-border: rgba(59, 153, 252, 0.35);
+  --hero: var(--text);
+  --hero-bg: rgba(255, 255, 255, 0.06);
+  --warn: var(--warning);
+  --warn-bg: rgba(255, 159, 10, 0.15);
+  --error: var(--danger);
+  --error-bg: rgba(255, 69, 58, 0.15);
 
-  /* Accent — Action Blue carries every interactive element, nothing else */
-  --accent: #0066cc;
-  --accent-hover: #0071e3;
-  --accent-focus: #0071e3;
-  --accent-on-dark: #2997ff; /* in-copy links on dark surfaces only */
-  --accent-bg: rgba(0, 102, 204, 0.1);
-  --accent-border: rgba(0, 102, 204, 0.35);
-
-  /* Hero — the single most important number on a screen. Apple sets big
-   * numbers in bold ink; blue is reserved for things you tap. */
-  --hero: #1d1d1f;
-  --hero-bg: rgba(0, 0, 0, 0.04);
-
-  /* Functional-only, used sparingly (caution, errors, form validation) */
-  --warn: #9a6700;
-  --warn-bg: rgba(154, 103, 0, 0.1);
-  --error: #d70015;
-  --error-bg: rgba(215, 0, 21, 0.1);
-
-  /* SF Pro on Apple devices via the system stack; Inter-class fallback elsewhere */
+  /* System font stack — unchanged, no font downloads */
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI",
     Roboto, sans-serif;
   --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui,
     "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  /* Type scale — body at 17px (Apple's reading pace, not 16), negative
-   * tracking at display sizes for the signature "Apple tight" headline. */
-  --fs-hero: 32px;
-  --fs-section: 21px;
-  --fs-card-h: 17px;
-  --fs-body: 17px;
-  --fs-secondary: 14px;
-  --fs-eyebrow: 12px;
-  --tracking-tight: -0.02em;
-  --tracking-caption: -0.01em;
+  /* Type scale — canonical new names */
+  --fs-page-title: 34px;
+  --fw-page-title: 800;
+  --fs-card-title: 18px;
+  --fw-card-title: 700;
+  --fs-body: 16px;
+  --fw-body: 400;
+  --fs-secondary: 13px;
+  --fw-secondary: 400;
+  --fs-numeric: 20px;
+  --fw-numeric: 600;
 
-  /* Spacing scale (8px base) */
+  /* Legacy type tokens, remapped onto the scale above */
+  --fs-hero: var(--fs-page-title);
+  --fs-section: 21px;
+  --fs-card-h: var(--fs-card-title);
+  --fs-eyebrow: var(--fs-secondary);
+  --tracking-tight: normal;
+  --tracking-caption: normal;
+
+  /* Spacing scale (8px base) — unchanged; density comes from how component
+   * CSS uses these, not from the scale itself (Phase 3+). */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -69,22 +89,22 @@
   --space-12: 48px;
   --space-20: 80px;
 
-  /* Radius — sm for compact utility, lg for cards, pill for actions */
+  /* Radius — card radius brought down from Apple's 18px to Strong's 12–16px */
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 18px;
+  --radius-lg: 16px;
   --radius-sheet: 20px;
   --radius-pill: 980px;
 
-  /* The one soft shadow — for raised surfaces (sheets, popovers) only.
-   * Never on cards, buttons, or text. */
-  --shadow-raised: 0 5px 30px rgba(0, 0, 0, 0.12);
+  /* Soft shadow reserved for raised surfaces (sheets/popovers) only — never on
+   * cards, buttons, or text. Deepened for a black canvas. */
+  --shadow-raised: 0 12px 40px rgba(0, 0, 0, 0.6);
 
   font: var(--fs-body) / 1.47 var(--sans);
-  color-scheme: light;
+  color-scheme: dark;
   color: var(--text);
   background: var(--bg);
-  letter-spacing: var(--tracking-caption);
+  letter-spacing: normal;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -96,6 +116,7 @@
 
 body {
   margin: 0;
+  background: var(--bg);
 }
 
 h1,
@@ -103,13 +124,14 @@ h2,
 h3,
 h4 {
   font-family: var(--display);
-  font-weight: 600;
-  color: var(--text-h);
-  letter-spacing: var(--tracking-tight);
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: normal;
 }
 
 h1 {
-  font-size: var(--fs-hero);
+  font-size: var(--fs-page-title);
+  font-weight: var(--fw-page-title);
   line-height: 1.1;
   margin: 0 0 var(--space-3);
 }
@@ -120,7 +142,7 @@ h2 {
 }
 
 h3 {
-  font-size: var(--fs-card-h);
+  font-size: var(--fs-card-title);
   line-height: 1.24;
 }
 
