@@ -6,7 +6,7 @@ import { CustomWorkoutView } from "./components/CustomWorkoutView";
 import { GoalsView } from "./components/GoalsView";
 import { DataDashboard } from "./components/DataDashboard";
 import { SettingsView } from "./components/SettingsView";
-import { IconCalendarTab, IconGoals, IconTrends } from "./components/icons";
+import { IconCalendarTab, IconGoals, IconMenu, IconTrends } from "./components/icons";
 
 type Tab = "goals" | "calendar" | "trends";
 
@@ -30,6 +30,19 @@ function App() {
 
   return (
     <main className="app-shell">
+      {showTabBar && (
+        <div className="app-topbar">
+          <button
+            type="button"
+            className="app-topbar__menu-btn"
+            aria-label="Settings"
+            onClick={() => setSettingsOpen(true)}
+          >
+            <IconMenu width={22} height={22} />
+          </button>
+        </div>
+      )}
+
       {tab === "calendar" && (
         <>
           <div style={{ display: activeWorkout ? "none" : "block" }}>
@@ -63,7 +76,7 @@ function App() {
         </>
       )}
 
-      {tab === "goals" && <GoalsView onOpenSettings={() => setSettingsOpen(true)} />}
+      {tab === "goals" && <GoalsView />}
 
       {tab === "trends" && <DataDashboard />}
 

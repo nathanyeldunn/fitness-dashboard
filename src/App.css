@@ -1,9 +1,44 @@
 .app-shell {
   max-width: 640px;
   margin: 0 auto;
-  padding: calc(var(--space-6) + env(safe-area-inset-top)) calc(var(--space-5) + env(safe-area-inset-right))
+  padding: calc(56px + env(safe-area-inset-top)) calc(var(--space-5) + env(safe-area-inset-right))
     calc(108px + env(safe-area-inset-bottom)) calc(var(--space-5) + env(safe-area-inset-left));
   min-height: 100svh;
+}
+
+/* Persistent top-right ☰ menu → Settings, shown on all three bottom tabs
+ * (Calendar, Goals, Trends) — ROLLOUT-PLAN.md Phase 2, revised placement. */
+.app-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  padding: calc(var(--space-3) + env(safe-area-inset-top)) calc(var(--space-5) + env(safe-area-inset-right)) 0 0;
+  z-index: 40;
+  pointer-events: none;
+}
+
+.app-topbar__menu-btn {
+  pointer-events: auto;
+  background: var(--surface-raised);
+  border: none;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+}
+
+.app-topbar__menu-btn:hover {
+  background: var(--surface);
+  color: var(--accent);
 }
 
 /* Bottom tab bar (ROLLOUT-PLAN.md Phase 2) — Goals / Calendar / Trends, with
@@ -2018,25 +2053,6 @@ a:focus-visible,
   font-weight: 600;
   letter-spacing: var(--tracking-tight);
   color: var(--text-h);
-}
-
-.goals-view__header-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.goals-view__settings-btn {
-  background: transparent;
-  border: none;
-  padding: 4px;
-  color: var(--text-h);
-  display: flex;
-}
-
-.goals-view__settings-btn:hover {
-  background: transparent;
-  color: var(--accent);
 }
 
 .goals-view__edit {
