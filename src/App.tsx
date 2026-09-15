@@ -1,74 +1,42 @@
 import { useState } from "react";
 import "./App.css";
-import { FileUpload } from "./components/FileUpload";
-import { ConfirmationScreen } from "./components/ConfirmationScreen";
-import { ImportSummary } from "./components/ImportSummary";
 import { CalendarView } from "./components/CalendarView";
 import { WorkoutLogView } from "./components/WorkoutLogView";
 import { CustomWorkoutView } from "./components/CustomWorkoutView";
-import { ManageImportedPlans } from "./components/ManageImportedPlans";
 import { GoalsView } from "./components/GoalsView";
 import { DataDashboard } from "./components/DataDashboard";
-import type { ParsedWorkbook } from "./lib/parser/parseFile";
+import { SettingsView } from "./components/SettingsView";
+import { IconCalendarTab, IconGoals, IconTrends } from "./components/icons";
 
-type ImportScreen =
-  | { name: "upload" }
-  | { name: "reviewing"; parsed: ParsedWorkbook }
-  | { name: "imported"; planId: string; planName: string };
-
-type Tab = "calendar" | "goals" | "dashboard" | "import";
+type Tab = "goals" | "calendar" | "trends";
 
 type ActiveWorkout = { type: "plan"; dayId: string } | { type: "custom"; date: string };
 
 function App() {
   const [tab, setTab] = useState<Tab>("calendar");
-  const [importScreen, setImportScreen] = useState<ImportScreen>({ name: "upload" });
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [activeWorkout, setActiveWorkout] = useState<ActiveWorkout | null>(null);
   const [calendarRefreshSignal, setCalendarRefreshSignal] = useState(0);
 
+  if (settingsOpen) {
+    return (
+      <main className="app-shell">
+        <SettingsView onBack={() => setSettingsOpen(false)} />
+      </main>
+    );
+  }
+
+  const showTabBar = !activeWorkout;
+
   return (
     <main className="app-shell">
-      <header className="app-header-row">
-        <span className="app-header">Locked-In Fitness Calendar</span>
-        <nav className="app-nav">
-          <button
-            type="button"
-            className={tab === "calendar" ? "app-nav__tab app-nav__tab--active" : "app-nav__tab"}
-            onClick={() => setTab("calendar")}
-          >
-            Calendar
-          </button>
-          <button
-            type="button"
-            className={tab === "goals" ? "app-nav__tab app-nav__tab--active" : "app-nav__tab"}
-            onClick={() => setTab("goals")}
-          >
-            Goals
-          </button>
-          <button
-            type="button"
-            className={tab === "dashboard" ? "app-nav__tab app-nav__tab--active" : "app-nav__tab"}
-            onClick={() => setTab("dashboard")}
-          >
-            Trends
-          </button>
-          <button
-            type="button"
-            className={tab === "import" ? "app-nav__tab app-nav__tab--active" : "app-nav__tab"}
-            onClick={() => setTab("import")}
-          >
-            Import a Plan
-          </button>
-        </nav>
-      </header>
-
       {tab === "calendar" && (
         <>
           <div style={{ display: activeWorkout ? "none" : "block" }}>
             <CalendarView
               onSelectDay={(dayId) => setActiveWorkout({ type: "plan", dayId })}
               onBuildFromScratch={(date) => setActiveWorkout({ type: "custom", date })}
-              onNavigateToImport={() => setTab("import")}
+              onNavigateToImport={() => setSettingsOpen(true)}
               refreshSignal={calendarRefreshSignal}
             />
           </div>
@@ -95,35 +63,37 @@ function App() {
         </>
       )}
 
-      {tab === "goals" && <GoalsView />}
+      {tab === "goals" && <GoalsView onOpenSettings={() => setSettingsOpen(true)} />}
 
-      {tab === "dashboard" && <DataDashboard />}
+      {tab === "trends" && <DataDashboard />}
 
-      {tab === "import" && (
-        <>
-          {importScreen.name === "upload" && (
-            <>
-              <FileUpload onParsed={(parsed) => setImportScreen({ name: "reviewing", parsed })} />
-              <ManageImportedPlans />
-            </>
-          )}
-
-          {importScreen.name === "reviewing" && (
-            <ConfirmationScreen
-              parsed={importScreen.parsed}
-              onCancel={() => setImportScreen({ name: "upload" })}
-              onImported={(planId, planName) => setImportScreen({ name: "imported", planId, planName })}
-            />
-          )}
-
-          {importScreen.name === "imported" && (
-            <ImportSummary
-              planId={importScreen.planId}
-              planName={importScreen.planName}
-              onUploadAnother={() => setImportScreen({ name: "upload" })}
-            />
-          )}
-        </>
+      {showTabBar && (
+        <nav className="bottom-tab-bar">
+          <button
+            type="button"
+            className={tab === "goals" ? "bottom-tab-bar__tab bottom-tab-bar__tab--active" : "bottom-tab-bar__tab"}
+            onClick={() => setTab("goals")}
+          >
+            <IconGoals className="bottom-tab-bar__icon" />
+            <span>Goals</span>
+          </button>
+          <button
+            type="button"
+            className="bottom-tab-bar__center"
+            aria-current={tab === "calendar"}
+            onClick={() => setTab("calendar")}
+          >
+            <IconCalendarTab className="bottom-tab-bar__center-icon" />
+          </button>
+          <button
+            type="button"
+            className={tab === "trends" ? "bottom-tab-bar__tab bottom-tab-bar__tab--active" : "bottom-tab-bar__tab"}
+            onClick={() => setTab("trends")}
+          >
+            <IconTrends className="bottom-tab-bar__icon" />
+            <span>Trends</span>
+          </button>
+        </nav>
       )}
     </main>
   );

@@ -8,6 +8,7 @@ import { getCompletedTrainingDaysInRange } from "../lib/db/calendar";
 import { addDaysISO, calculateAge, todayISO, weekdayOfISO } from "../lib/dateUtils";
 import { ACTIVITY_LEVELS, calculateBMR, calculateTDEE, type Sex } from "../lib/tdee";
 import type { GoalSettingsRecord } from "../lib/db/schema";
+import { IconGear } from "./icons";
 
 function round1(n: number): number {
   return Math.round(n * 10) / 10;
@@ -38,7 +39,11 @@ function GoalCard({ label, actual, target, pct, action, footer }: GoalCardProps)
   );
 }
 
-export function GoalsView() {
+interface GoalsViewProps {
+  onOpenSettings: () => void;
+}
+
+export function GoalsView({ onOpenSettings }: GoalsViewProps) {
   const [goals, setGoals] = useState<GoalSettingsRecord | null>(null);
   const [editing, setEditing] = useState(false);
   const [proteinInput, setProteinInput] = useState("");
@@ -151,14 +156,24 @@ export function GoalsView() {
     <div className="goals-view">
       <div className="goals-view__header">
         <h2>Goals</h2>
-        <button
-          type="button"
-          className="btn-toggle"
-          aria-pressed={editing}
-          onClick={() => setEditing((v) => !v)}
-        >
-          Edit targets
-        </button>
+        <div className="goals-view__header-actions">
+          <button
+            type="button"
+            className="btn-toggle"
+            aria-pressed={editing}
+            onClick={() => setEditing((v) => !v)}
+          >
+            Edit targets
+          </button>
+          <button
+            type="button"
+            className="goals-view__settings-btn"
+            aria-label="Settings"
+            onClick={onOpenSettings}
+          >
+            <IconGear width={22} height={22} />
+          </button>
+        </div>
       </div>
 
       {editing && (
