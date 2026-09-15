@@ -116,8 +116,7 @@
 }
 
 /* Settings screen (ROLLOUT-PLAN.md Phase 2 stub — reached via the persistent
- * top-right ☰ menu; populated with Training maxes / TDEE / supplements in
- * Phase 7) */
+ * top-right ☰ menu; Training maxes / TDEE get added here in Phase 7) */
 .settings-view {
   display: flex;
   flex-direction: column;
@@ -2060,7 +2059,7 @@ a:focus-visible,
   gap: 8px;
 }
 
-.check-in-manage {
+.supplement-manager {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -2070,12 +2069,12 @@ a:focus-visible,
   background: var(--bg-alt);
 }
 
-.check-in-manage__add {
+.supplement-manager__add {
   display: flex;
   gap: 8px;
 }
 
-.check-in-manage__add input {
+.supplement-manager__add input {
   flex: 1;
   padding: 6px 8px;
   border: 1px solid var(--border);
@@ -2084,7 +2083,7 @@ a:focus-visible,
   color: var(--text-h);
 }
 
-.check-in-manage__list {
+.supplement-manager__list {
   list-style: none;
   margin: 0;
   padding: 0;

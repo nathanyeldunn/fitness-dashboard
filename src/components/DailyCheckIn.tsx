@@ -3,14 +3,11 @@ import type { BodyWeightEntryRecord, SupplementLogRecord, SupplementRecord, Wate
 import { deleteBodyWeightEntry, getBodyWeightEntry, getRollingAverage, logBodyWeight, type RollingAverage } from "../lib/db/bodyWeight";
 import { deleteWaterEntry, getWaterEntry, logWater } from "../lib/db/water";
 import {
-  addSupplement,
   clearSupplementLog,
-  deleteSupplement,
   getSupplementLog,
   getSupplements,
   logSupplementsFullyTaken,
   logSupplementsWithSkips,
-  renameSupplement,
 } from "../lib/db/supplements";
 
 interface Props {
@@ -40,12 +37,6 @@ export function DailyCheckIn({ date, onChanged }: Props) {
 
   const [showChecklist, setShowChecklist] = useState(false);
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
-
-  const [showManage, setShowManage] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editName, setEditName] = useState("");
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   async function refresh() {
     const d = dateRef.current;
@@ -126,33 +117,6 @@ export function DailyCheckIn({ date, onChanged }: Props) {
     const skippedNames = supplements.filter((s) => !checkedIds.has(s.id)).map((s) => s.name);
     await logSupplementsWithSkips(date, skippedNames);
     setShowChecklist(false);
-    await refresh();
-  }
-
-  async function handleAddSupplement() {
-    const trimmed = newName.trim();
-    if (!trimmed) return;
-    await addSupplement(trimmed);
-    setNewName("");
-    await refresh();
-  }
-
-  function startEditSupplement(s: SupplementRecord) {
-    setEditingId(s.id);
-    setEditName(s.name);
-  }
-
-  async function handleSaveRename() {
-    const trimmed = editName.trim();
-    if (!trimmed || !editingId) return;
-    await renameSupplement(editingId, trimmed);
-    setEditingId(null);
-    await refresh();
-  }
-
-  async function handleDeleteSupplement(id: string) {
-    await deleteSupplement(id);
-    setConfirmDeleteId(null);
     await refresh();
   }
 
@@ -261,64 +225,6 @@ export function DailyCheckIn({ date, onChanged }: Props) {
               </div>
             )}
           </>
-        )}
-
-        <div>
-          <button type="button" className="link-button" onClick={() => setShowManage((v) => !v)}>
-            {showManage ? "Hide" : "Manage"} supplement list
-          </button>
-        </div>
-
-        {showManage && (
-          <div className="check-in-manage">
-            <div className="check-in-manage__add">
-              <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="e.g. Creatine" />
-              <button type="button" onClick={() => void handleAddSupplement()} disabled={!newName.trim()}>
-                Add
-              </button>
-            </div>
-            <ul className="check-in-manage__list">
-              {supplements.map((s) => (
-                <li key={s.id} className="recipe-row">
-                  {editingId === s.id ? (
-                    <>
-                      <input value={editName} onChange={(e) => setEditName(e.target.value)} />
-                      <button type="button" onClick={() => void handleSaveRename()}>
-                        Save
-                      </button>
-                      <button type="button" className="link-button" onClick={() => setEditingId(null)}>
-                        Cancel
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <span>{s.name}</span>
-                      <div className="recipe-row__actions">
-                        <button type="button" className="link-button" onClick={() => startEditSupplement(s)}>
-                          Edit
-                        </button>
-                        {confirmDeleteId === s.id ? (
-                          <span className="scheduled-plan-row__confirm">
-                            Delete?
-                            <button type="button" className="destructive" onClick={() => void handleDeleteSupplement(s.id)}>
-                              Confirm
-                            </button>
-                            <button type="button" className="link-button" onClick={() => setConfirmDeleteId(null)}>
-                              Cancel
-                            </button>
-                          </span>
-                        ) : (
-                          <button type="button" className="link-button" onClick={() => setConfirmDeleteId(s.id)}>
-                            Delete
-                          </button>
-                        )}
-                      </div>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
         )}
       </section>
     </div>
