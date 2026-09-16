@@ -15,6 +15,7 @@ import {
 import { setTypePlaceholders, SET_TYPE_OPTIONS } from "../lib/setTypes";
 import { ProgressiveOverloadSheet } from "./ProgressiveOverloadSheet";
 import { ExerciseDetailSheet } from "./ExerciseDetailSheet";
+import { IconTrends } from "./icons";
 
 interface Props {
   exercise: CustomExerciseRecord;
@@ -202,12 +203,19 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
     <div className="exercise-log-card">
       <div className="exercise-log-card__header">
         <input
-          className="custom-exercise-card__name"
+          className="exercise-log-card__name-input"
           placeholder="Exercise name (e.g. Back Squat)"
           value={name}
           onChange={(e) => setName(e.target.value)}
           onBlur={(e) => void updateCustomExercise(exercise.id, { name: e.target.value.trim() })}
         />
+        {name.trim() && (
+          <button type="button" className="exercise-log-card__trend-chip" onClick={() => setShowTrend(true)}>
+            <IconTrends width={13} height={13} /> Strength Index
+          </button>
+        )}
+      </div>
+      <div className="exercise-log-card__subrow">
         <input
           className="exercise-log-card__variation-input"
           placeholder="Variation (optional, e.g. Pause, Deficit)"
@@ -298,162 +306,163 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
         </div>
       )}
 
-      <button
-        type="button"
-        className="link-button custom-exercise-card__prescribed-toggle"
-        onClick={() => setShowPrescribed((v) => !v)}
-      >
-        {showPrescribed ? "Hide prescribed targets" : "Add prescribed targets"}
-      </button>
+      <div className="exercise-log-card__presc-toggle">
+        <span className="exercise-log-card__presc-label">Prescribed targets</span>
+        <button type="button" className="link-button" onClick={() => setShowPrescribed((v) => !v)}>
+          {showPrescribed ? "Hide" : "Add"}
+        </button>
+      </div>
 
-      <div className="exercise-log-card__columns">
-        {showPrescribed && (
-          <div className="exercise-log-card__prescribed custom-exercise-card__prescribed">
-            <h4>Prescribed</h4>
-            <label>
-              Warm-up sets
-              <input
-                value={prescribed.warmupSets}
-                onChange={(e) => setPrescribed((p) => ({ ...p, warmupSets: e.target.value }))}
-                onBlur={(e) => commitPrescribed("warmupSets", e.target.value)}
-              />
-            </label>
-            <label>
-              Working sets
-              <input
-                value={prescribed.workingSets}
-                onChange={(e) => setPrescribed((p) => ({ ...p, workingSets: e.target.value }))}
-                onBlur={(e) => commitPrescribed("workingSets", e.target.value)}
-              />
-            </label>
-            <label>
-              Reps
-              <input
-                value={prescribed.reps}
-                onChange={(e) => setPrescribed((p) => ({ ...p, reps: e.target.value }))}
-                onBlur={(e) => commitPrescribed("reps", e.target.value)}
-              />
-            </label>
-            <label>
-              Load
-              <input
-                value={prescribed.load}
-                onChange={(e) => setPrescribed((p) => ({ ...p, load: e.target.value }))}
-                onBlur={(e) => commitPrescribed("load", e.target.value)}
-              />
-            </label>
-            <label>
-              %1RM
-              <input
-                value={prescribed.percent1RM}
-                onChange={(e) => setPrescribed((p) => ({ ...p, percent1RM: e.target.value }))}
-                onBlur={(e) => commitPrescribed("percent1RM", e.target.value)}
-              />
-            </label>
-            {liveLoad && (
-              <p className="custom-exercise-card__calc-load">
-                Calculated load:{" "}
+      {showPrescribed && (
+        <div className="presc-grid presc-grid--editable">
+          <div>
+            <span className="k">Warm-up</span>
+            <input
+              className="v-input"
+              value={prescribed.warmupSets}
+              onChange={(e) => setPrescribed((p) => ({ ...p, warmupSets: e.target.value }))}
+              onBlur={(e) => commitPrescribed("warmupSets", e.target.value)}
+            />
+          </div>
+          <div>
+            <span className="k">Working</span>
+            <input
+              className="v-input"
+              value={prescribed.workingSets}
+              onChange={(e) => setPrescribed((p) => ({ ...p, workingSets: e.target.value }))}
+              onBlur={(e) => commitPrescribed("workingSets", e.target.value)}
+            />
+          </div>
+          <div>
+            <span className="k">Reps</span>
+            <input
+              className="v-input"
+              value={prescribed.reps}
+              onChange={(e) => setPrescribed((p) => ({ ...p, reps: e.target.value }))}
+              onBlur={(e) => commitPrescribed("reps", e.target.value)}
+            />
+          </div>
+          <div>
+            <span className="k">Load</span>
+            <input
+              className="v-input"
+              value={prescribed.load}
+              onChange={(e) => setPrescribed((p) => ({ ...p, load: e.target.value }))}
+              onBlur={(e) => commitPrescribed("load", e.target.value)}
+            />
+          </div>
+          <div>
+            <span className="k">%1RM</span>
+            <input
+              className="v-input"
+              value={prescribed.percent1RM}
+              onChange={(e) => setPrescribed((p) => ({ ...p, percent1RM: e.target.value }))}
+              onBlur={(e) => commitPrescribed("percent1RM", e.target.value)}
+            />
+          </div>
+          <div>
+            <span className="k">RPE</span>
+            <input
+              className="v-input"
+              value={prescribed.rpe}
+              onChange={(e) => setPrescribed((p) => ({ ...p, rpe: e.target.value }))}
+              onBlur={(e) => commitPrescribed("rpe", e.target.value)}
+            />
+          </div>
+          <div>
+            <span className="k">Rest</span>
+            <input
+              className="v-input"
+              value={prescribed.rest}
+              onChange={(e) => setPrescribed((p) => ({ ...p, rest: e.target.value }))}
+              onBlur={(e) => commitPrescribed("rest", e.target.value)}
+            />
+          </div>
+          {liveLoad && (
+            <div className="presc-grid__span2">
+              <span className="k">Calculated load</span>
+              <span className="v">
                 {liveLoad.low === liveLoad.high ? `${liveLoad.low}` : `${liveLoad.low}–${liveLoad.high}`} lbs
                 <span className="muted"> ({planMax} lb {lift && LIFT_LABELS[lift]} max)</span>
-              </p>
-            )}
-            <label>
-              RPE
-              <input
-                value={prescribed.rpe}
-                onChange={(e) => setPrescribed((p) => ({ ...p, rpe: e.target.value }))}
-                onBlur={(e) => commitPrescribed("rpe", e.target.value)}
-              />
-            </label>
-            <label>
-              Rest
-              <input
-                value={prescribed.rest}
-                onChange={(e) => setPrescribed((p) => ({ ...p, rest: e.target.value }))}
-                onBlur={(e) => commitPrescribed("rest", e.target.value)}
-              />
-            </label>
-          </div>
-        )}
-
-        <div className="exercise-log-card__performed">
-          <h4>Performed</h4>
-          {lastPerformance && (
-            <div className="performed-rows__header">
-              <span />
-              <span>Prev</span>
-              <span>{placeholders.weight}</span>
-              <span>{placeholders.reps}</span>
-              <span>RPE</span>
-              <span />
+              </span>
             </div>
           )}
-          <div className="performed-rows">
-            {rows.map((row) => {
-              const done = row.weight.trim() !== "" && row.reps.trim() !== "";
-              return (
-                <div className="performed-row" key={row.setNumber}>
+        </div>
+      )}
+
+      <table className="set-table">
+        <thead>
+          <tr>
+            <th>Set</th>
+            <th>Previous</th>
+            <th>{placeholders.weight}</th>
+            <th>{placeholders.reps}</th>
+            <th>RPE</th>
+            <th> </th>
+            <th> </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => {
+            const done = row.weight.trim() !== "" && row.reps.trim() !== "";
+            return (
+              <tr key={row.setNumber}>
+                <td>
                   <button
                     type="button"
-                    className={`performed-row__badge performed-row__badge--${row.setRole}`}
+                    className={`badge-set badge-set--${row.setRole}`}
                     title="Tap to cycle: working set → warm-up → drop set"
                     onClick={() => cycleSetRole(row.setNumber)}
                   >
                     {setRoleBadgeLabel(row.setRole, row.setNumber)}
                   </button>
-                  <span className="performed-row__previous">
-                    {formatPreviousForSlot(lastPerformance, row.setNumber, setType)}
-                  </span>
+                </td>
+                <td className="prev">{formatPreviousForSlot(lastPerformance, row.setNumber, setType)}</td>
+                <td>
                   <input
-                    className="performed-row__input"
+                    className="field"
                     placeholder={placeholders.weight}
                     value={row.weight}
                     onChange={(e) => updateRow(row.setNumber, "weight", e.target.value)}
                     onBlur={(e) => commitRow(row.setNumber, "weight", e.target.value)}
                   />
+                </td>
+                <td>
                   <input
-                    className="performed-row__input"
+                    className="field"
                     placeholder={placeholders.reps}
                     value={row.reps}
                     onChange={(e) => updateRow(row.setNumber, "reps", e.target.value)}
                     onBlur={(e) => commitRow(row.setNumber, "reps", e.target.value)}
                   />
+                </td>
+                <td>
                   <input
-                    className="performed-row__input performed-row__input--rpe"
-                    placeholder="RPE"
+                    className="field field--rpe"
+                    placeholder="–"
                     value={row.rpe}
                     onChange={(e) => updateRow(row.setNumber, "rpe", e.target.value)}
                     onBlur={(e) => commitRow(row.setNumber, "rpe", e.target.value)}
                   />
-                  <span
-                    className={done ? "performed-row__done performed-row__done--complete" : "performed-row__done"}
-                    title={done ? "Logged" : "Not logged yet"}
-                  >
+                </td>
+                <td>
+                  <span className={done ? "check check--complete" : "check"} title={done ? "Logged" : "Not logged yet"}>
                     ✓
                   </span>
-                  <button type="button" className="link-button" onClick={() => removeRow(row.setNumber)}>
-                    Remove
+                </td>
+                <td>
+                  <button type="button" className="set-table__remove" title="Remove set" onClick={() => removeRow(row.setNumber)}>
+                    ×
                   </button>
-                </div>
-              );
-            })}
-          </div>
-          <div className="exercise-log-card__performed-actions">
-            <button type="button" onClick={addRow}>
-              Add set
-            </button>
-            {name.trim() && (
-              <button
-                type="button"
-                className="link-button exercise-log-card__trend-link"
-                onClick={() => setShowTrend(true)}
-              >
-                Strength Index
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <button type="button" className="link-button exercise-log-card__add-set" onClick={addRow}>
+        + Add set
+      </button>
 
       {showTrend && name.trim() && (
         <ProgressiveOverloadSheet

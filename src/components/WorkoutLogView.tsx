@@ -3,6 +3,16 @@ import { db } from "../lib/db/database";
 import { markDayCompletedByDayId } from "../lib/db/calendar";
 import type { CalendarDayRecord, DayRecord, ExerciseRecord, PerformedSetRecord, WeekRecord } from "../lib/db/schema";
 import { ExerciseLogCard } from "./ExerciseLogCard";
+import { IconChevronLeft } from "./icons";
+
+function formatDateShort(dateISO: string): string {
+  return new Date(`${dateISO}T00:00:00Z`).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
 
 interface Props {
   dayId: string;
@@ -71,10 +81,18 @@ export function WorkoutLogView({ dayId, onBack, onBuildFromScratch }: Props) {
 
   return (
     <div className="workout-log">
-      <button type="button" className="link-button" onClick={onBack}>
-        Back
-      </button>
+      <div className="workout-log__header">
+        <button type="button" className="page-header__menu-btn" aria-label="Back" onClick={onBack}>
+          <IconChevronLeft width={20} height={20} />
+        </button>
+        {day.kind === "training" && (
+          <button type="button" className="btn-pill-sm" onClick={() => void handleMarkComplete()}>
+            {calendarDay?.status === "completed" ? "Done" : "Finish"}
+          </button>
+        )}
+      </div>
       <h1>{[week?.label, day.label].filter(Boolean).join(" ")}</h1>
+      {calendarDay && <p className="workout-log__date">{formatDateShort(calendarDay.scheduledDate)}</p>}
 
       {day.kind === "rest" ? (
         <p className="muted">Rest day — nothing to log.</p>
@@ -91,21 +109,19 @@ export function WorkoutLogView({ dayId, onBack, onBuildFromScratch }: Props) {
         </div>
       )}
 
-      {day.kind === "training" && (
-        <div className="workout-log__complete">
-          <button type="button" className="success" onClick={() => void handleMarkComplete()}>
-            {calendarDay?.status === "completed" ? "Workout complete" : "Mark workout complete"}
-          </button>
-        </div>
-      )}
-
-      {calendarDay && (
-        <div className="workout-log__from-scratch">
+      <div className="workout-log__footer">
+        {calendarDay && (
           <button type="button" className="link-button" onClick={() => onBuildFromScratch(calendarDay.scheduledDate)}>
             {day.kind === "rest" ? "Build a workout from scratch" : "Log a from-scratch workout instead"}
           </button>
-        </div>
-      )}
+        )}
+        {/* "Cancel Workout" currently just navigates back like the chevron above — every field
+         * autosaves on blur, so there's no batch to discard yet. Real cancel semantics (deleting
+         * this session's logged sets) are pinned for a later, functionality-focused session. */}
+        <button type="button" className="destructive" onClick={onBack}>
+          Cancel Workout
+        </button>
+      </div>
     </div>
   );
 }

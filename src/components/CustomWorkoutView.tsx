@@ -11,6 +11,7 @@ import {
 } from "../lib/db/customWorkouts";
 import type { CustomExerciseRecord, CustomWorkoutRecord, PerformedSetRecord } from "../lib/db/schema";
 import { CustomExerciseCard } from "./CustomExerciseCard";
+import { IconChevronLeft } from "./icons";
 
 interface Props {
   date: string;
@@ -124,9 +125,14 @@ export function CustomWorkoutView({ date, onBack, onOpenPlanDay }: Props) {
 
   return (
     <div className="workout-log">
-      <button type="button" className="link-button" onClick={() => void handleBack()}>
-        Back
-      </button>
+      <div className="workout-log__header">
+        <button type="button" className="page-header__menu-btn" aria-label="Back" onClick={() => void handleBack()}>
+          <IconChevronLeft width={20} height={20} />
+        </button>
+        <button type="button" className="btn-pill-sm" onClick={() => void handleMarkComplete()}>
+          {workout.status === "completed" ? "Done" : "Finish"}
+        </button>
+      </div>
 
       <input
         className="custom-workout-view__title"
@@ -135,7 +141,7 @@ export function CustomWorkoutView({ date, onBack, onOpenPlanDay }: Props) {
         onChange={(e) => setTitle(e.target.value)}
         onBlur={(e) => void updateCustomWorkoutTitle(workout.id, e.target.value.trim() || "From-scratch workout")}
       />
-      <p className="muted">{formatDateLong(date)} · built from scratch</p>
+      <p className="workout-log__date">{formatDateLong(date)} · built from scratch</p>
 
       {scheduledPlanDayId && (
         <button type="button" className="link-button" onClick={() => void handleSwitchToPlan()}>
@@ -154,14 +160,8 @@ export function CustomWorkoutView({ date, onBack, onOpenPlanDay }: Props) {
           />
         ))}
         {exercises.length === 0 && <p className="muted">No exercises yet — add your first one below.</p>}
-        <button type="button" onClick={() => void handleAddExercise()}>
-          Add exercise
-        </button>
-      </div>
-
-      <div className="workout-log__complete">
-        <button type="button" className="success" onClick={() => void handleMarkComplete()}>
-          {workout.status === "completed" ? "Workout complete — tap to reopen" : "Mark workout complete"}
+        <button type="button" className="btn-toggle" onClick={() => void handleAddExercise()}>
+          + Add exercise
         </button>
       </div>
 

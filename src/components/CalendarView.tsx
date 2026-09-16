@@ -36,11 +36,13 @@ import { NutritionView } from "./NutritionView";
 import { DailyCheckIn } from "./DailyCheckIn";
 import { IndependentOneRepMaxTests } from "./IndependentOneRepMaxTests";
 import { IconDumbbell, IconMoon, IconTrophy } from "./icons";
+import { PageHeader } from "./PageHeader";
 
 interface Props {
   onSelectDay: (dayId: string) => void;
   onBuildFromScratch: (date: string) => void;
   onNavigateToImport: () => void;
+  onOpenSettings: () => void;
   /** Bump this (e.g. on returning from the full-screen WorkoutLogView) to force the grid's cached status badges to refetch. */
   refreshSignal?: number;
 }
@@ -129,10 +131,18 @@ interface GridEntry {
   plan: PlanRecord | undefined;
 }
 
-export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImport, refreshSignal }: Props) {
+/** "Squat, Deadlift & 4 accessories" — first two exercise names plus a count of the rest, matching the mockup's Today card footnote. */
+function summarizeExercises(names: string[]): string {
+  if (names.length === 0) return "";
+  if (names.length <= 2) return names.join(" & ");
+  return `${names.slice(0, 2).join(", ")} & ${names.length - 2} accessor${names.length - 2 === 1 ? "y" : "ies"}`;
+}
+
+export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImport, onOpenSettings, refreshSignal }: Props) {
   const now = new Date();
   const [viewYear, setViewYear] = useState(now.getFullYear());
   const [viewMonth, setViewMonth] = useState(now.getMonth());
+  const [todayExerciseSummary, setTodayExerciseSummary] = useState<string | null>(null);
 
   const [plans, setPlans] = useState<PlanRecord[]>([]);
   const [schedules, setSchedules] = useState<PlanScheduleRecord[]>([]);
@@ -300,6 +310,27 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshSignal]);
 
+  const today = todayISO();
+  const todayEntry = entriesByDate.get(today);
+  const todayDayIdForSummary = todayEntry?.day.kind === "training" ? todayEntry.day.id : null;
+  useEffect(() => {
+    if (!todayDayIdForSummary) {
+      setTodayExerciseSummary(null);
+      return;
+    }
+    let cancelled = false;
+    void db.exercises
+      .where("dayId")
+      .equals(todayDayIdForSummary)
+      .sortBy("order")
+      .then((exs) => {
+        if (!cancelled) setTodayExerciseSummary(summarizeExercises(exs.map((e) => e.name)));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [todayDayIdForSummary]);
+
   function goToMonth(delta: number) {
     const next = new Date(Date.UTC(viewYear, viewMonth + delta, 1));
     setViewYear(next.getUTCFullYear());
@@ -348,11 +379,14 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
   const selectedEntry = selectedDate ? entriesByDate.get(selectedDate) : undefined;
   const selectedCustomWorkout = selectedDate ? customWorkoutsByDate.get(selectedDate) : undefined;
   const selectedIsManualRest = selectedDate ? manualRestDates.has(selectedDate) : false;
-  const today = todayISO();
   const currentMonthPrefix = `${viewYear}-${pad2(viewMonth + 1)}`;
+  const headerSubtitle = todayEntry
+    ? [todayEntry.plan?.name, todayEntry.week?.label].filter(Boolean).join(" · ")
+    : undefined;
 
   return (
     <div className="calendar-view">
+      <PageHeader title="Calendar" subtitle={headerSubtitle} onOpenSettings={onOpenSettings} />
       <div className="calendar-view__toolbar">
         <button
           type="button"
@@ -486,87 +520,123 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
         </div>
       )}
 
-      <div className="month-grid__header">
-        <button type="button" className="link-button" onClick={() => goToMonth(-1)}>
-          Prev
-        </button>
-        <h2>
-          {MONTH_LABELS[viewMonth]} {viewYear}
-        </h2>
-        <button type="button" className="link-button" onClick={() => goToMonth(1)}>
-          Next
-        </button>
-        <button
-          type="button"
-          className="link-button"
-          onClick={() => {
-            setViewYear(now.getFullYear());
-            setViewMonth(now.getMonth());
-            setSelectedDate(today);
-          }}
-        >
-          Today
-        </button>
+      <div className="month-card">
+        <div className="month-grid__header">
+          <button type="button" className="link-button" onClick={() => goToMonth(-1)}>
+            Prev
+          </button>
+          <h2>
+            {MONTH_LABELS[viewMonth]} {viewYear}
+          </h2>
+          <button type="button" className="link-button" onClick={() => goToMonth(1)}>
+            Next
+          </button>
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => {
+              setViewYear(now.getFullYear());
+              setViewMonth(now.getMonth());
+              setSelectedDate(today);
+            }}
+          >
+            Today
+          </button>
+        </div>
+
+        <div className="month-grid">
+          {WEEKDAY_LABELS.map((label) => (
+            <div className="month-grid__weekday" key={label}>
+              {label}
+            </div>
+          ))}
+          {gridDates.map((dateISO) => {
+            const inMonth = dateISO.startsWith(currentMonthPrefix);
+            const entry = entriesByDate.get(dateISO);
+            const customWorkout = customWorkoutsByDate.get(dateISO);
+            const isManualRest = manualRestDates.has(dateISO);
+            const isDefaultRest =
+              !entry && !customWorkout && !isManualRest && defaultRestWeekdays.includes(weekdayOfISO(dateISO));
+            const isRest = inMonth && ((entry && entry.day.kind === "rest") || isManualRest || isDefaultRest);
+            const isTrainingDay = inMonth && !isRest;
+            const isOneRepMaxTestDay = inMonth && oneRepMaxTestDates.has(dateISO);
+            const isCompleted = customWorkout?.status === "completed" || entry?.calendarDay.status === "completed";
+            const statusClass = isCompleted
+              ? "month-grid__cell--completed"
+              : entry
+                ? `month-grid__cell--${entry.calendarDay.status}`
+                : "";
+            const classes = [
+              "month-grid__cell",
+              inMonth ? "" : "month-grid__cell--outside",
+              isRest ? "month-grid__cell--rest" : "",
+              isOneRepMaxTestDay ? "month-grid__cell--1rm" : "",
+              dateISO === today ? "month-grid__cell--today" : "",
+              dateISO === selectedDate ? "month-grid__cell--selected" : "",
+              statusClass,
+            ]
+              .filter(Boolean)
+              .join(" ");
+
+            return (
+              <button
+                type="button"
+                key={dateISO}
+                className={classes}
+                onClick={() => setSelectedDate(dateISO === selectedDate ? null : dateISO)}
+              >
+                <span className="month-grid__daynum">{dayOfMonthOf(dateISO)}</span>
+                {(isTrainingDay || isRest) && (
+                  <span
+                    className={
+                      isOneRepMaxTestDay
+                        ? "month-grid__badge month-grid__badge--1rm"
+                        : isTrainingDay
+                          ? "month-grid__badge month-grid__badge--training"
+                          : "month-grid__badge month-grid__badge--rest"
+                    }
+                  >
+                    {isOneRepMaxTestDay ? <IconTrophy /> : isTrainingDay ? <IconDumbbell /> : <IconMoon />}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="month-grid__legend">
+          <span>
+            <IconDumbbell /> Training
+          </span>
+          <span>
+            <IconMoon /> Rest
+          </span>
+          <span>
+            <IconTrophy /> 1RM test
+          </span>
+        </div>
       </div>
 
-      <div className="month-grid">
-        {WEEKDAY_LABELS.map((label) => (
-          <div className="month-grid__weekday" key={label}>
-            {label}
+      {todayEntry && todayEntry.day.kind === "training" && (
+        <div className="today-card">
+          <div className="goal-row">
+            <span className="label">
+              Today · {todayEntry.day.label.includes("·") ? todayEntry.day.label.split("·")[1].trim() : todayEntry.day.label}
+            </span>
+            <span className="val">{[todayEntry.week?.label, todayEntry.day.label.split("·")[0].trim()].filter(Boolean).join(", ")}</span>
           </div>
-        ))}
-        {gridDates.map((dateISO) => {
-          const inMonth = dateISO.startsWith(currentMonthPrefix);
-          const entry = entriesByDate.get(dateISO);
-          const customWorkout = customWorkoutsByDate.get(dateISO);
-          const isManualRest = manualRestDates.has(dateISO);
-          const isDefaultRest =
-            !entry && !customWorkout && !isManualRest && defaultRestWeekdays.includes(weekdayOfISO(dateISO));
-          const isRest = inMonth && ((entry && entry.day.kind === "rest") || isManualRest || isDefaultRest);
-          const isTrainingDay = inMonth && !isRest;
-          const isOneRepMaxTestDay = inMonth && oneRepMaxTestDates.has(dateISO);
-          const isCompleted = customWorkout?.status === "completed" || entry?.calendarDay.status === "completed";
-          const statusClass = isCompleted
-            ? "month-grid__cell--completed"
-            : entry
-              ? `month-grid__cell--${entry.calendarDay.status}`
-              : "";
-          const classes = [
-            "month-grid__cell",
-            inMonth ? "" : "month-grid__cell--outside",
-            isRest ? "month-grid__cell--rest" : "",
-            dateISO === today ? "month-grid__cell--today" : "",
-            dateISO === selectedDate ? "month-grid__cell--selected" : "",
-            statusClass,
-          ]
-            .filter(Boolean)
-            .join(" ");
-
-          return (
-            <button
-              type="button"
-              key={dateISO}
-              className={classes}
-              onClick={() => setSelectedDate(dateISO === selectedDate ? null : dateISO)}
-            >
-              <span className="month-grid__daynum">{dayOfMonthOf(dateISO)}</span>
-              {(isTrainingDay || isRest) && (
-                <span
-                  className={
-                    isOneRepMaxTestDay
-                      ? "month-grid__badge month-grid__badge--1rm"
-                      : isTrainingDay
-                        ? "month-grid__badge month-grid__badge--training"
-                        : "month-grid__badge month-grid__badge--rest"
-                  }
-                >
-                  {isOneRepMaxTestDay ? <IconTrophy /> : isTrainingDay ? <IconDumbbell /> : <IconMoon />}
-                </span>
-              )}
+          {todayExerciseSummary && <p className="today-card__footnote">{todayExerciseSummary}</p>}
+          {todayEntry.calendarDay.status === "completed" ? (
+            <button type="button" className="success" disabled>
+              Workout complete
             </button>
-          );
-        })}
-      </div>
+          ) : (
+            <button type="button" className="primary" onClick={() => onSelectDay(todayEntry.day.id)}>
+              Start Workout
+            </button>
+          )}
+        </div>
+      )}
 
       {selectedDate && (
         <div className="day-sheet-backdrop" onClick={() => setSelectedDate(null)}>

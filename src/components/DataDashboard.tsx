@@ -1,10 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { getTrainingMaxHistory } from "../lib/db/trainingMaxes";
 import { getAllBodyWeightEntries } from "../lib/db/bodyWeight";
 import { computeDailyTotals, getAllFoodLogEntries } from "../lib/db/nutrition";
-import { addDaysISO } from "../lib/dateUtils";
+import { addDaysISO, todayISO, weekdayOfISO } from "../lib/dateUtils";
 import type { BodyWeightEntryRecord, FoodLogEntryRecord } from "../lib/db/schema";
 import { LineChart, type ChartPoint, type ChartSeries } from "./LineChart";
+import { BarChart, type BarPoint } from "./BarChart";
+import { PageHeader } from "./PageHeader";
+import { getCompletedTrainingDaysInRange } from "../lib/db/calendar";
 
 type MetricKey = "squat" | "bench" | "deadlift" | "ohp" | "bodyweight" | "bodyweightAvg" | "protein" | "calories";
 
@@ -77,8 +80,12 @@ function indexToPercentChange(points: ChartPoint[]): ChartPoint[] {
   return points.map((p) => ({ date: p.date, value: Math.round(((p.value - baseline) / baseline) * 1000) / 10 }));
 }
 
-export function DataDashboard() {
-  const [selected, setSelected] = useState<Set<MetricKey>>(new Set());
+export interface DataDashboardProps {
+  onOpenSettings: () => void;
+}
+
+export function DataDashboard({ onOpenSettings }: DataDashboardProps) {
+  const [selected, setSelected] = useState<Set<MetricKey>>(new Set(["squat", "bodyweight"]));
   const [pointsByMetric, setPointsByMetric] = useState<Record<MetricKey, ChartPoint[]>>({
     squat: [],
     bench: [],
@@ -90,6 +97,7 @@ export function DataDashboard() {
     calories: [],
   });
   const [loading, setLoading] = useState(true);
+  const [weeklyWorkouts, setWeeklyWorkouts] = useState<BarPoint[]>([]);
 
   useEffect(() => {
     async function load() {
@@ -112,6 +120,17 @@ export function DataDashboard() {
         calories: groupCaloriesByDay(foodEntries),
       });
       setLoading(false);
+
+      const today = todayISO();
+      const thisWeekStart = addDaysISO(today, -weekdayOfISO(today));
+      const weeks: BarPoint[] = [];
+      for (let i = 7; i >= 0; i--) {
+        const weekStart = addDaysISO(thisWeekStart, -7 * i);
+        const weekEnd = addDaysISO(weekStart, 6);
+        const count = await getCompletedTrainingDaysInRange(weekStart, weekEnd);
+        weeks.push({ label: weekStart, value: count });
+      }
+      setWeeklyWorkouts(weeks);
     }
     void load();
   }, []);
@@ -143,7 +162,24 @@ export function DataDashboard() {
 
   return (
     <div className="data-dashboard">
-      <h2>Data Dashboard</h2>
+      <PageHeader title="Trends" subtitle="1RM & bodyweight over time" onOpenSettings={onOpenSettings} />
+
+      <div className="chip-row">
+        {(Object.keys(METRICS) as MetricKey[]).map((key) => (
+          <button
+            key={key}
+            type="button"
+            className={selected.has(key) ? "chip chip--on" : "chip"}
+            style={{ "--chip-accent": METRICS[key].colorVar } as CSSProperties}
+            aria-pressed={selected.has(key)}
+            disabled={loading}
+            onClick={() => toggleMetric(key)}
+          >
+            <span className="chip__dot" style={{ backgroundColor: METRICS[key].colorVar }} />
+            {METRICS[key].label}
+          </button>
+        ))}
+      </div>
 
       <div className="dashboard-chart">
         {indexed && (
@@ -159,19 +195,16 @@ export function DataDashboard() {
         />
       </div>
 
-      <div className="metric-toggle-list">
-        {(Object.keys(METRICS) as MetricKey[]).map((key) => (
-          <button
-            key={key}
-            type="button"
-            className="btn-toggle"
-            aria-pressed={selected.has(key)}
-            disabled={loading}
-            onClick={() => toggleMetric(key)}
-          >
-            {METRICS[key].label}
-          </button>
-        ))}
+      <div className="dashboard-chart">
+        <div className="goal-row">
+          <span className="dashboard-chart__label">Workouts per week</span>
+          <span className="muted">Activity</span>
+        </div>
+        <BarChart
+          points={weeklyWorkouts}
+          startLabel={weeklyWorkouts[0]?.label}
+          endLabel={weeklyWorkouts[weeklyWorkouts.length - 1]?.label}
+        />
       </div>
     </div>
   );

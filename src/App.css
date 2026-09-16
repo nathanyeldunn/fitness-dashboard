@@ -1,29 +1,35 @@
 .app-shell {
   max-width: 640px;
   margin: 0 auto;
-  padding: calc(56px + env(safe-area-inset-top)) calc(var(--space-5) + env(safe-area-inset-right))
+  padding: calc(var(--space-5) + env(safe-area-inset-top)) calc(var(--space-5) + env(safe-area-inset-right))
     calc(108px + env(safe-area-inset-bottom)) calc(var(--space-5) + env(safe-area-inset-left));
   min-height: 100svh;
 }
 
-/* Persistent top-right ☰ menu → Settings, shown on all three bottom tabs
- * (Calendar, Goals, Trends) — ROLLOUT-PLAN.md Phase 2, revised placement. */
-.app-topbar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  max-width: 640px;
-  margin: 0 auto;
+/* Screen-title row shared by Calendar/Goals/Trends — big bold title (+
+ * optional subtitle) on the left, the persistent ☰ Settings entry point on
+ * the right, in one row (REDESIGN-strong.md §2, mockup .pagebar-row). */
+.page-header {
   display: flex;
-  justify-content: flex-end;
-  padding: calc(var(--space-3) + env(safe-area-inset-top)) calc(var(--space-5) + env(safe-area-inset-right)) 0 0;
-  z-index: 40;
-  pointer-events: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
 }
 
-.app-topbar__menu-btn {
-  pointer-events: auto;
+.page-header__text h1 {
+  margin: 0;
+}
+
+.page-header__subtitle {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-secondary);
+  font-weight: 500;
+}
+
+.page-header__menu-btn {
+  flex: none;
   background: var(--surface-raised);
   border: none;
   border-radius: 50%;
@@ -33,10 +39,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--text);
+  color: var(--text-muted);
+  margin-top: 2px;
 }
 
-.app-topbar__menu-btn:hover {
+.page-header__menu-btn:hover {
   background: var(--surface);
   color: var(--accent);
 }
@@ -131,43 +138,67 @@
 
 .settings-view__header h2 {
   margin: 0;
+  font-size: 22px;
+  font-weight: 800;
 }
 
-.settings-view__back {
-  background: transparent;
-  border: none;
-  color: var(--accent);
-  padding: 4px 0;
-  font-size: var(--fs-body);
+.settings-view__section-label {
+  margin: 2px 2px -4px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-weight: 600;
 }
 
-.settings-view__back:hover {
-  background: transparent;
-  color: var(--accent-hover);
-}
-
+/* One card per settings group, rows divider-separated inside it (mockup
+ * screen 4) — not the previous stack of individually-boxed rows. */
 .settings-view__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  padding: 0 15px;
 }
 
-.settings-view__row {
+.list-row {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   width: 100%;
   text-align: left;
-  background: var(--bg-alt);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: var(--space-4);
-  font-size: var(--fs-body);
-  color: var(--text-h);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border-hairline);
+  padding: 13px 2px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
 }
 
-.settings-view__row:hover {
-  background: var(--surface-raised);
+.settings-view__list .list-row:last-child {
+  border-bottom: none;
+}
+
+.list-row:hover {
+  background: transparent;
+  color: var(--accent);
+}
+
+.list-row__l {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+}
+
+.list-row__l svg {
+  color: var(--text-muted);
+  flex: none;
+}
+
+.list-row__chev {
+  color: var(--text-muted);
+  flex: none;
+  transform: rotate(180deg);
 }
 
 .muted {
@@ -235,7 +266,7 @@ button.primary:hover {
 button.success {
   background: var(--success);
   border-color: var(--success);
-  color: #ffffff;
+  color: #04240f;
   border-radius: var(--radius-pill);
   padding: 11px 22px;
   font-size: var(--fs-body);
@@ -449,9 +480,9 @@ a:focus-visible,
 /* Week / Day cards */
 
 .week-card {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
-  padding: 20px;
+  padding: 15px;
   margin-bottom: 16px;
   background: var(--surface);
 }
@@ -872,8 +903,37 @@ a:focus-visible,
   margin: var(--space-2) 0 0;
 }
 
-.workout-log > .link-button {
-  align-self: flex-start;
+.workout-log__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.workout-log h1 {
+  margin: var(--space-3) 0 0;
+}
+
+.workout-log__date {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-secondary);
+  font-weight: 500;
+}
+
+/* Small "Finish" pill (mockup .btn-pill-sm) — the top-right relocation of
+ * the old full-width "Mark workout complete" button. */
+.btn-pill-sm {
+  height: 34px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-secondary);
+  font-weight: 700;
+  background: var(--success);
+  color: #04240f;
+}
+
+.btn-pill-sm:hover {
+  background: #29b94d;
 }
 
 .workout-log__exercises {
@@ -883,14 +943,16 @@ a:focus-visible,
   margin-top: var(--space-6);
 }
 
-.workout-log__complete {
+.workout-log__footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
   margin-top: var(--space-8);
 }
 
-.workout-log__complete button {
+.workout-log__footer .destructive {
   width: 100%;
-  padding: 15px 28px;
-  font-size: var(--fs-body);
 }
 
 .exercise-log-card {
@@ -903,7 +965,48 @@ a:focus-visible,
   gap: var(--space-3);
 }
 
+/* Exercise header (ROLLOUT-PLAN.md Phase 12 §3) — bold accent-colored name
+ * on the left (an editable input styled to read as static text), the
+ * Strength Index chip on the right, matching the mockup's .exercise-head. */
 .exercise-log-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.exercise-log-card__name-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--accent);
+  font-size: 15.5px;
+  font-weight: 800;
+}
+
+.exercise-log-card__trend-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px 5px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.exercise-log-card__trend-chip:hover {
+  background: var(--surface-raised);
+}
+
+/* Secondary controls (variation/set type/1RM toggle) — always available but
+ * visually de-emphasized under the name, so they don't compete with it. */
+.exercise-log-card__subrow {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -916,7 +1019,7 @@ a:focus-visible,
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--fs-secondary);
+  font-size: 11.5px;
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -977,204 +1080,174 @@ a:focus-visible,
   color: var(--text-muted);
 }
 
-.exercise-log-card__columns {
-  display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
-  gap: var(--space-4);
-}
-
-@media (max-width: 640px) {
-  .exercise-log-card__columns {
-    grid-template-columns: 1fr;
-  }
-}
-
-.exercise-log-card__prescribed {
-  background: var(--bg-alt);
-  border-radius: var(--radius-md);
-  padding: var(--space-4);
-}
-
-.exercise-log-card__prescribed h4,
-.exercise-log-card__performed h4 {
-  margin: 0 0 var(--space-3);
-  font-size: var(--fs-eyebrow);
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-}
-
-/* Set-logging table header (ROLLOUT-PLAN.md Phase 6b) — column widths here
- * must match .performed-row's badge/previous/input/done widths below so the
- * labels line up over their column. */
-.performed-rows__header {
+/* Prescribed-targets collapsible panel (ROLLOUT-PLAN.md Phase 12 §3) — a
+ * compact 2-column key/value grid above the set table, matching the
+ * mockup's .presc-grid. Defaults expanded via showPrescribed's initial state. */
+.exercise-log-card__presc-toggle {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  margin: 0 0 6px;
-  font-size: var(--fs-eyebrow);
+  justify-content: space-between;
+}
+
+.exercise-log-card__presc-label {
+  font-size: 10.5px;
+  font-weight: 800;
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
-.performed-rows__header span:nth-child(1) {
-  width: 28px;
-  flex-shrink: 0;
+.presc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
-.performed-rows__header span:nth-child(2) {
-  width: 52px;
-  flex-shrink: 0;
+.presc-grid > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 12px;
 }
 
-.performed-rows__header span:nth-child(3),
-.performed-rows__header span:nth-child(4) {
-  width: 84px;
-  flex-shrink: 0;
+.presc-grid__span2 {
+  grid-column: 1 / -1;
 }
 
-.performed-rows__header span:nth-child(5) {
-  width: 56px;
-  flex-shrink: 0;
-}
-
-.performed-rows__header span:nth-child(6) {
-  width: 20px;
-  flex-shrink: 0;
-}
-
-.performed-row__previous {
-  width: 52px;
-  flex-shrink: 0;
-  font-size: var(--fs-secondary);
+.presc-grid .k {
   color: var(--text-muted);
+  font-weight: 600;
+}
+
+.presc-grid .v {
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-
-.performed-row__done {
-  width: 20px;
-  flex-shrink: 0;
-  text-align: center;
-  color: var(--text-disabled);
-}
-
-.performed-row__done--complete {
-  color: var(--success);
-}
-
-.exercise-log-card__prescribed dl {
-  margin: 0;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0;
-  font-size: var(--fs-secondary);
-}
-
-.exercise-log-card__prescribed dt {
-  color: var(--text-muted);
-  padding: 6px 0;
-  border-top: 1px solid var(--border);
-}
-
-.exercise-log-card__prescribed dt:first-of-type,
-.exercise-log-card__prescribed dt:first-of-type + dd {
-  border-top: none;
-}
-
-.exercise-log-card__prescribed dd {
-  margin: 0;
-  color: var(--text-h);
   text-align: right;
-  padding: 6px 0;
-  border-top: 1px solid var(--border);
 }
 
-.exercise-log-card__prescribed dd .muted {
-  display: block;
-  font-size: var(--fs-eyebrow);
-  line-height: 1.3;
-  margin-top: 2px;
+/* Set-logging table (ROLLOUT-PLAN.md Phase 12 §1/§3) — Set | Previous | lbs |
+ * Reps | RPE | ✓, matching the mockup's table.set-table almost verbatim. */
+.set-table {
+  width: 100%;
+  border-collapse: collapse;
 }
 
-.performed-rows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
+.set-table th {
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding-bottom: 6px;
+  text-align: left;
 }
 
-.performed-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+.set-table td {
+  padding: 4px 3px;
+  vertical-align: middle;
 }
 
 /* Set-role badge (ROLLOUT-PLAN.md Phase 6a) — tap to cycle working set →
  * warm-up → drop set. Plain numbered chip for a working set, orange "W" for
  * warm-up, purple "D" for drop set. Warm-ups are excluded from Strength
  * Index; working and drop sets both count toward it. */
-.performed-row__badge {
-  font-size: var(--fs-eyebrow);
-  font-weight: 700;
-  width: 28px;
-  height: 28px;
-  min-height: 0;
-  padding: 0;
-  flex-shrink: 0;
+.badge-set {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-sm);
+  font-weight: 800;
+  font-size: 13px;
+  flex: none;
+  padding: 0;
+  min-height: 0;
   background: var(--surface-raised);
-  color: var(--text-muted);
+  color: var(--text);
 }
 
-.performed-row__badge--warmup {
-  background: rgba(255, 159, 10, 0.18);
+.badge-set--warmup {
+  background: rgba(255, 159, 10, 0.16);
   color: var(--set-warmup);
 }
 
-.performed-row__badge--dropSet {
-  background: rgba(139, 92, 246, 0.18);
+.badge-set--dropSet {
+  background: rgba(139, 92, 246, 0.16);
   color: var(--set-drop);
 }
 
-.performed-row__input {
-  width: 84px;
-  min-height: 40px;
-  padding: 9px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  min-width: 38px;
+  width: 100%;
+  max-width: 64px;
+  border: none;
   background: var(--surface-raised);
-  color: var(--text-h);
+  border-radius: 9px;
+  font-weight: 700;
+  font-size: 13px;
+  color: #e4e4e7;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  padding: 0 4px;
 }
 
-.performed-row .link-button {
-  margin-left: auto;
+.field--rpe {
+  min-width: 30px;
+  max-width: 44px;
+  font-size: 12.5px;
   color: var(--text-muted);
 }
 
-.performed-row .link-button:hover {
-  color: var(--error);
+.prev {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.performed-row__input--rpe {
-  width: 56px;
-}
-
-.exercise-log-card__performed-actions {
+.check {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--surface-raised);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
+  justify-content: center;
+  color: var(--text-disabled);
+  margin: 0 auto;
+  font-size: 14px;
 }
 
-.exercise-log-card__trend-link {
+.check--complete {
+  color: var(--success);
+}
+
+.set-table__remove {
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.set-table__remove:hover {
+  color: var(--danger);
+  background: var(--surface-raised);
+}
+
+.exercise-log-card__add-set {
   align-self: flex-start;
 }
 
@@ -1281,9 +1354,9 @@ a:focus-visible,
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: var(--space-4);
+  padding: 14px 15px;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
 }
 
@@ -1301,15 +1374,15 @@ a:focus-visible,
 
 .custom-workout-view__title {
   font-family: var(--display);
-  font-size: var(--fs-section);
-  font-weight: 600;
-  letter-spacing: var(--tracking-tight);
+  font-size: var(--fs-page-title);
+  font-weight: var(--fw-page-title);
+  letter-spacing: normal;
   color: var(--text-h);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
   padding: 6px 10px;
-  margin: var(--space-2) 0 0 -10px;
+  margin: var(--space-3) 0 0 -10px;
   width: 100%;
 }
 
@@ -1326,8 +1399,7 @@ a:focus-visible,
   margin-top: var(--space-6);
 }
 
-.custom-exercise-card__name,
-.exercise-log-card__name-input {
+.custom-exercise-card__name {
   flex: 1 1 100%;
   font-family: var(--display);
   font-size: var(--fs-section);
@@ -1340,18 +1412,20 @@ a:focus-visible,
   padding: 8px 12px;
 }
 
+/* Secondary (variation input, under the exercise name) — small, muted, no
+ * border, so it doesn't compete with the bold accent-colored name above it. */
 .exercise-log-card__variation-input {
-  flex: 1 1 100%;
-  font-size: var(--fs-secondary);
+  flex: 1 1 auto;
+  min-width: 160px;
+  font-size: 11.5px;
   color: var(--text-muted);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-raised);
-  padding: 6px 12px;
+  border: none;
+  background: transparent;
+  padding: 2px 0;
 }
 
 .exercise-log-card__variation-input::placeholder {
-  color: var(--text-muted);
+  color: var(--text-disabled);
 }
 
 .custom-exercise-card__notes {
@@ -1365,47 +1439,24 @@ a:focus-visible,
   font: inherit;
 }
 
-.custom-exercise-card__prescribed-toggle,
-.exercise-log-card__prescribed-toggle {
-  align-self: flex-start;
-}
-
-.custom-exercise-card__prescribed {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.custom-exercise-card__prescribed label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: var(--fs-eyebrow);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-}
-
-.custom-exercise-card__prescribed label input {
-  width: 100%;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+/* Custom Workout's prescribed grid is user-entered (no spreadsheet), so each
+ * value is an input instead of static text — styled to sit flush in the same
+ * 2-col grid as ExerciseLogCard's read-only .presc-grid. */
+.presc-grid--editable .v-input {
+  width: 56px;
+  border: none;
   background: var(--surface-raised);
-  color: var(--text-h);
-  padding: 8px 10px;
-  font-size: var(--fs-secondary);
-  text-transform: none;
-  letter-spacing: normal;
-}
-
-.custom-exercise-card__calc-load {
-  margin: 0;
-  font-size: var(--fs-secondary);
-  color: var(--accent);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 3px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .custom-exercise-card__footer {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-hairline);
   padding-top: var(--space-3);
 }
 
@@ -1536,10 +1587,21 @@ a:focus-visible,
   font-size: var(--fs-eyebrow);
 }
 
+/* Wraps the month header + grid + legend as one elevated card (mockup's
+ * calendar .card), instead of the grid sitting flat on the page canvas. */
+.month-card {
+  background: var(--surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  margin-top: var(--space-4);
+}
+
 .month-grid__header {
   display: flex;
   align-items: center;
   gap: var(--space-4);
+  margin-bottom: var(--space-3);
 }
 
 .month-grid__header h2 {
@@ -1572,36 +1634,37 @@ a:focus-visible,
 .month-grid__cell {
   position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
   aspect-ratio: 1 / 1;
   padding: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg);
-  transition: border-color 0.12s ease, background-color 0.12s ease;
+  transition: border-color 0.12s ease, background-color 0.12s ease, opacity 0.12s ease;
 }
 
-/* Calendar-cell badges (ROLLOUT-PLAN.md Phase 4) — dumbbell/moon/trophy, new
- * capability on top of the existing color-only day-type distinction. */
+/* Calendar-cell badges (ROLLOUT-PLAN.md Phase 4) — dumbbell/moon/trophy,
+ * stacked directly under the day number (mockup .day icon-below-number
+ * layout), colored by day type: training = accent, rest = muted. */
 .month-grid__badge {
-  position: absolute;
-  bottom: 3px;
-  right: 3px;
   display: flex;
   color: var(--text-muted);
 }
 
+.month-grid__badge--training {
+  color: var(--accent);
+}
+
 .month-grid__badge svg {
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
 }
 
-.month-grid__badge--1rm {
-  color: var(--warning);
-}
-
-.month-grid__cell--selected .month-grid__badge {
+.month-grid__cell--selected .month-grid__badge,
+.month-grid__cell--today .month-grid__badge {
   color: var(--on-dark);
 }
 
@@ -1631,28 +1694,46 @@ a:focus-visible,
   font-weight: 400;
 }
 
+/* Today: solid accent fill, matching the mockup's .day.today treatment —
+ * takes priority over the 1RM-test amber fill below (declared first, so the
+ * more-specific "today" rule that follows wins on the rare day both apply). */
 .month-grid__cell--today {
+  background: var(--accent);
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-/* Completed workout: the cell takes the Calendar nav tab's active look. */
+.month-grid__cell--today .month-grid__daynum {
+  color: var(--on-dark);
+}
+
+/* 1RM-test day: solid warning fill with dark text/icon (mockup .day.test) —
+ * distinct from the warm-up badge's orange, per REDESIGN-strong.md §3
+ * "Warning/attention state." */
+.month-grid__cell--1rm {
+  background: var(--warning);
+  border-color: var(--warning);
+}
+
+.month-grid__cell--1rm .month-grid__daynum,
+.month-grid__cell--1rm .month-grid__badge {
+  color: #1a1300;
+}
+
+/* Completed: dimmed rather than re-tinted, so a finished day still reads in
+ * its original training/rest/test color family (mockup .day.done{opacity}). */
 .month-grid__cell--completed {
-  background: var(--accent-bg);
-}
-
-.month-grid__cell--completed .month-grid__daynum {
-  color: var(--accent);
+  opacity: 0.45;
 }
 
 .month-grid__cell--missed {
   border-color: var(--warn);
 }
 
-/* Selected day: solid fill so it stays distinct from the completed tint. */
+/* Selected day: solid fill so it stays distinct from other states. */
 .month-grid__cell--selected {
   background: var(--accent);
   border-color: var(--accent);
+  opacity: 1;
 }
 
 .month-grid__cell--selected .month-grid__daynum {
@@ -1660,10 +1741,79 @@ a:focus-visible,
 }
 
 .month-grid__daynum {
-  font-weight: 600;
-  font-size: 15px;
+  font-weight: 700;
+  font-size: 13px;
   color: var(--text-h);
   font-variant-numeric: tabular-nums;
+}
+
+/* Day-type legend below the grid, inside the same card (mockup .legend-key). */
+.month-grid__legend {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-top: var(--space-3);
+}
+
+.month-grid__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.month-grid__legend svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Today card (ROLLOUT-PLAN.md Phase 4) — a lean, always-visible summary of
+ * today's scheduled training day sitting right below the month grid, with a
+ * one-tap Start Workout entry point, matching the mockup's card 2. The full
+ * day-detail sheet (Nutrition/water/supplements/etc., opened by tapping a
+ * grid cell) stays the deeper drill-in — this card only surfaces the fast
+ * path for the single most common action: starting today's workout. */
+.today-card {
+  background: var(--surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+/* Shared "label ... value" row (mockup .goal-row) — used by the Today card
+ * and the Trends bar-chart header. */
+.goal-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.goal-row .val {
+  font-size: var(--fs-secondary);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.today-card .goal-row .label {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.today-card__footnote {
+  margin: 2px 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--fs-secondary);
+}
+
+.today-card button {
+  width: 100%;
 }
 
 .day-detail {
@@ -1858,8 +2008,27 @@ a:focus-visible,
   gap: 16px;
 }
 
-.nutrition-view .app-nav {
+/* Sub-tab toggle (Nutrition's Log/Recipes) — was entirely unstyled before
+ * this pass, falling back to the generic secondary-button look with no
+ * active-state distinction. Now a small chip-pill pair. */
+.app-nav {
+  display: flex;
+  gap: 6px;
   margin-bottom: 4px;
+}
+
+.app-nav__tab {
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  font-size: var(--fs-secondary);
+  font-weight: 700;
+}
+
+.app-nav__tab--active {
+  background: var(--accent-muted-bg);
+  color: var(--accent);
 }
 
 .recipe-manager__list {
@@ -1878,7 +2047,7 @@ a:focus-visible,
   gap: 12px;
   flex-wrap: wrap;
   padding: 12px 14px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
   background: var(--surface);
 }
@@ -1897,9 +2066,9 @@ a:focus-visible,
 }
 
 .recipe-form {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
-  padding: 20px;
+  padding: 15px;
   background: var(--surface);
   display: flex;
   flex-direction: column;
@@ -1927,11 +2096,13 @@ a:focus-visible,
 .recipe-form input[type="text"],
 .recipe-form input:not([type]) {
   width: 100%;
-  padding: 9px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  height: 40px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 9px;
   background: var(--surface-raised);
-  color: var(--text-h);
+  color: var(--text);
+  font-weight: 600;
 }
 
 .daily-totals {
@@ -1980,7 +2151,7 @@ a:focus-visible,
   gap: 12px;
   flex-wrap: wrap;
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
   background: var(--surface);
   font-size: var(--fs-secondary);
@@ -2000,12 +2171,15 @@ a:focus-visible,
 }
 
 .food-log-row__servings input {
-  width: 56px;
-  padding: 4px 6px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  width: 44px;
+  height: 30px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 7px;
   background: var(--surface-raised);
-  color: var(--text-h);
+  color: var(--text);
+  font-weight: 700;
+  text-align: center;
 }
 
 .food-log-row__macros {
@@ -2103,10 +2277,10 @@ a:focus-visible,
 .food-search__bar input {
   flex: 1;
   padding: 11px 18px;
-  border: 1px solid var(--border-strong);
+  border: none;
   border-radius: var(--radius-pill);
   background: var(--surface-raised);
-  color: var(--text-h);
+  color: var(--text);
   min-height: 44px;
 }
 
@@ -2159,9 +2333,9 @@ a:focus-visible,
 }
 
 .check-in-section {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
-  padding: 20px;
+  padding: 14px 15px;
   background: var(--surface);
   display: flex;
   flex-direction: column;
@@ -2170,8 +2344,9 @@ a:focus-visible,
 
 .check-in-section h3 {
   margin: 0;
-  font-size: var(--fs-card-h);
-  color: var(--text-h);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text);
 }
 
 .check-in-weight-row {
@@ -2180,13 +2355,39 @@ a:focus-visible,
   gap: 8px;
 }
 
+/* Tap-target exception (REDESIGN-strong.md §1) — bodyweight/water numeric
+ * inputs stay at Strong's own real size even though the surrounding layout
+ * is dense, so they're easy to hit mid-log. */
 .check-in-weight-row input {
   width: 100px;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 9px;
   background: var(--surface-raised);
-  color: var(--text-h);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.check-in-weight-row button:not(.link-button) {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-dark);
+  font-weight: 700;
+  font-size: 13.5px;
+}
+
+.check-in-weight-row button:not(.link-button):hover {
+  background: var(--accent-hover);
+}
+
+.check-in-weight-row button:not(.link-button):disabled {
+  background: var(--surface-raised);
+  color: var(--text-disabled);
 }
 
 .check-in-checklist {
@@ -2194,7 +2395,7 @@ a:focus-visible,
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
   background: var(--bg-alt);
 }
@@ -2259,16 +2460,8 @@ a:focus-visible,
 .goals-view__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-}
-
-.goals-view__header h2 {
-  margin: 0;
-  font-family: var(--display);
-  font-size: var(--fs-section);
-  font-weight: 600;
-  letter-spacing: var(--tracking-tight);
-  color: var(--text-h);
+  justify-content: flex-end;
+  margin-top: -8px;
 }
 
 .goals-view__edit {
@@ -2299,55 +2492,46 @@ a:focus-visible,
   width: 160px;
 }
 
+/* Single-column stacked cards, each a compact "label ... value" row (mockup
+ * screen 3) — not the previous big-number 2-column tile grid. */
 .goals-view__cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 14px;
 }
 
 .goal-card {
   position: relative;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
-  padding: 18px 18px;
+  padding: 14px 15px;
   background: var(--surface);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
+}
+
+.goal-card .goal-row .label {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.goal-card__val--met {
+  color: var(--success);
 }
 
 .goal-card__footnote {
   display: flex;
   gap: 14px;
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--border);
-  font-size: var(--fs-secondary);
-  color: var(--text);
-}
-
-.goal-card__label {
-  font-size: var(--fs-secondary);
-  color: var(--text);
-}
-
-.goal-card__actual {
-  font-family: var(--display);
-  font-size: 26px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-tight);
-  color: var(--hero);
-}
-
-.goal-card__actual--met {
-  color: var(--hero);
+  font-size: 11.5px;
+  color: var(--text-muted);
 }
 
 .goal-card__bar {
-  margin-top: 8px;
-  height: 6px;
+  height: 7px;
   border-radius: var(--radius-pill);
-  background: var(--bg-alt);
+  background: var(--surface-raised);
   overflow: hidden;
 }
 
@@ -2360,36 +2544,14 @@ a:focus-visible,
 /* Data dashboard */
 
 .data-dashboard {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.data-dashboard h2 {
-  margin: 0;
-  font-family: var(--display);
-  font-size: var(--fs-section);
-  font-weight: 600;
-  letter-spacing: var(--tracking-tight);
-  color: var(--text-h);
-}
-
-.metric-toggle-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.metric-toggle-list .btn-toggle {
-  width: 100%;
-}
-
-.dashboard-chart {
-  /* Categorical line palette (ROLLOUT-PLAN.md Phase 9) — each metric gets
-   * its own assigned color per REDESIGN-strong.md §3 "Charts": --accent
-   * primary, --chart-2 purple, --chart-3 green, plus distinct standalone
-   * hues (not reused from --warning/--danger/--success) for the rest, all
-   * tuned to read clearly against a black canvas. */
+  /* Categorical line palette (ROLLOUT-PLAN.md Phase 9) — each metric gets its
+   * own assigned color per REDESIGN-strong.md §3 "Charts": --accent primary,
+   * --chart-2 purple, --chart-3 green, plus distinct standalone hues (not
+   * reused from --warning/--danger/--success) for the rest, all tuned to read
+   * clearly against a black canvas. Scoped here (not on .dashboard-chart) so
+   * the metric toggle chips above the chart can also read these as their
+   * own --chip-accent, keeping a metric's pill and its chart line the same
+   * color (ROLLOUT-PLAN.md Phase 12 §1). */
   --series-squat: var(--accent);
   --series-bench: var(--chart-2);
   --series-deadlift: var(--chart-3);
@@ -2398,6 +2560,61 @@ a:focus-visible,
   --series-bodyweightAvg: #14b8a6;
   --series-protein: #fb923c;
   --series-calories: #22d3ee;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Per-metric colored toggle chips (ROLLOUT-PLAN.md Phase 9) — each metric's
+ * pill highlights in that same metric's own chart-line color when active, via
+ * the --chip-accent custom property set inline per chip (mockup .chip/.on-a). */
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  padding: 6px 12px 6px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 700;
+  background: transparent;
+  border: 1px solid var(--border-hairline);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chip:hover {
+  background: var(--surface-raised);
+}
+
+.chip__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.chip--on {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--chip-accent) 18%, transparent);
+  color: var(--chip-accent);
+}
+
+.chip--on:hover {
+  background: color-mix(in srgb, var(--chip-accent) 26%, transparent);
+}
+
+.dashboard-chart__label {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.dashboard-chart {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -2526,4 +2743,33 @@ a:focus-visible,
 .line-chart__table th {
   color: var(--text-h);
   background: var(--bg-alt);
+}
+
+/* Workouts-per-week bar chart (ROLLOUT-PLAN.md Phase 12 §1 — the mockup's
+ * bar treatment: translucent accent-filled rounded bars, thin baseline). */
+.bar-chart__svg {
+  width: 100%;
+  height: auto;
+}
+
+.bar-chart__baseline {
+  stroke: var(--border-hairline);
+  stroke-width: 1;
+}
+
+.bar-chart__bar {
+  fill: var(--accent);
+  fill-opacity: 0.55;
+}
+
+.bar-chart__value {
+  fill: var(--text-muted);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.bar-chart__tick {
+  fill: var(--text-muted);
+  font-size: 9px;
+  font-weight: 700;
 }

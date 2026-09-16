@@ -8,6 +8,7 @@ import { getCompletedTrainingDaysInRange } from "../lib/db/calendar";
 import { addDaysISO, calculateAge, todayISO, weekdayOfISO } from "../lib/dateUtils";
 import { calculateBMR, calculateTDEE } from "../lib/tdee";
 import type { GoalSettingsRecord } from "../lib/db/schema";
+import { PageHeader } from "./PageHeader";
 
 function round1(n: number): number {
   return Math.round(n * 10) / 10;
@@ -27,9 +28,12 @@ function GoalCard({ label, actual, target, pct, action, footer }: GoalCardProps)
   return (
     <div className="goal-card">
       {action}
-      <div className="goal-card__label">{label}</div>
-      <div className={`goal-card__actual ${met ? "goal-card__actual--met" : ""}`}>{actual}</div>
-      <div className="muted">of {target}</div>
+      <div className="goal-row">
+        <span className="label">{label}</span>
+        <span className={met ? "val goal-card__val--met" : "val"}>
+          {actual} / {target}
+        </span>
+      </div>
       <div className="goal-card__bar">
         <div className="goal-card__bar-fill" style={{ width: `${pct}%` }} />
       </div>
@@ -38,7 +42,15 @@ function GoalCard({ label, actual, target, pct, action, footer }: GoalCardProps)
   );
 }
 
-export function GoalsView() {
+export interface GoalsViewProps {
+  onOpenSettings: () => void;
+}
+
+function formatTodayLabel(): string {
+  return new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+export function GoalsView({ onOpenSettings }: GoalsViewProps) {
   const [goals, setGoals] = useState<GoalSettingsRecord | null>(null);
   const [editing, setEditing] = useState(false);
   const [proteinInput, setProteinInput] = useState("");
@@ -122,8 +134,8 @@ export function GoalsView() {
 
   return (
     <div className="goals-view">
+      <PageHeader title="Goals" subtitle={`Today · ${formatTodayLabel()}`} onOpenSettings={onOpenSettings} />
       <div className="goals-view__header">
-        <h2>Goals</h2>
         <button
           type="button"
           className="btn-toggle"

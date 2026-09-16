@@ -84,6 +84,31 @@ export function IconMenu(props: IconProps) {
   );
 }
 
+export function IconChevronLeft(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <polyline points="15,6 9,12 15,18" />
+    </svg>
+  );
+}
+
+export function IconCapsule(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="3.5" y="9" width="17" height="6" rx="3" />
+      <line x1="12" y1="9" x2="12" y2="15" />
+    </svg>
+  );
+}
+
+export function IconLink(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M9 17l6-10M6 15l-2 2a3.5 3.5 0 0 0 5 5l2-2M18 9l2-2a3.5 3.5 0 0 0-5-5l-2 2" />
+    </svg>
+  );
+}
+
 export function IconGear(props: IconProps) {
   return (
     <svg {...base} {...props}>
