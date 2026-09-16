@@ -4,6 +4,8 @@ import { ConfirmationScreen } from "./ConfirmationScreen";
 import { ImportSummary } from "./ImportSummary";
 import { ManageImportedPlans } from "./ManageImportedPlans";
 import { SupplementManager } from "./SupplementManager";
+import { TdeeSettings } from "./TdeeSettings";
+import { TrainingMaxesSettings } from "./TrainingMaxesSettings";
 import type { ParsedWorkbook } from "../lib/parser/parseFile";
 
 type ImportScreen =
@@ -11,16 +13,19 @@ type ImportScreen =
   | { name: "reviewing"; parsed: ParsedWorkbook }
   | { name: "imported"; planId: string; planName: string };
 
-type SettingsSection = "home" | "import" | "supplements";
+type SettingsSection = "home" | "import" | "supplements" | "trainingMaxes" | "tdee";
 
-interface SettingsViewProps {
+const SECTION_TITLES: Record<Exclude<SettingsSection, "home">, string> = {
+  import: "Import a Plan",
+  supplements: "Manage Supplements",
+  trainingMaxes: "Training Maxes",
+  tdee: "TDEE Settings",
+};
+
+export interface SettingsViewProps {
   onBack: () => void;
 }
 
-// Stub: routing/navigation only for now (ROLLOUT-PLAN.md Phase 2). Training
-// maxes and TDEE settings get added here in Phase 7 — the supplement list
-// editor was relocated ahead of that in Phase 5 (out of DailyCheckIn) so the
-// CRUD isn't left unreachable between the two phases.
 export function SettingsView({ onBack }: SettingsViewProps) {
   const [section, setSection] = useState<SettingsSection>("home");
   const [importScreen, setImportScreen] = useState<ImportScreen>({ name: "upload" });
@@ -35,11 +40,17 @@ export function SettingsView({ onBack }: SettingsViewProps) {
         >
           ‹ Back
         </button>
-        <h2>{section === "home" ? "Settings" : section === "import" ? "Import a Plan" : "Manage Supplements"}</h2>
+        <h2>{section === "home" ? "Settings" : SECTION_TITLES[section]}</h2>
       </div>
 
       {section === "home" && (
         <div className="settings-view__list">
+          <button type="button" className="settings-view__row" onClick={() => setSection("trainingMaxes")}>
+            Training maxes
+          </button>
+          <button type="button" className="settings-view__row" onClick={() => setSection("tdee")}>
+            TDEE settings
+          </button>
           <button type="button" className="settings-view__row" onClick={() => setSection("import")}>
             Import a Plan
           </button>
@@ -48,6 +59,10 @@ export function SettingsView({ onBack }: SettingsViewProps) {
           </button>
         </div>
       )}
+
+      {section === "trainingMaxes" && <TrainingMaxesSettings />}
+
+      {section === "tdee" && <TdeeSettings />}
 
       {section === "import" && (
         <>

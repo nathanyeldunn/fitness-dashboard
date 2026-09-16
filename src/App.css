@@ -785,6 +785,35 @@ a:focus-visible,
   font-weight: 600;
 }
 
+/* Training maxes settings screen (ROLLOUT-PLAN.md Phase 7) */
+
+.training-maxes-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.training-maxes-settings__plans {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.training-maxes-settings__plan {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.training-maxes-settings__plan:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.training-maxes-settings__plan h4 {
+  margin: 0;
+  color: var(--text-h);
+}
+
 /* Plan starting maxes */
 
 .starting-maxes {
@@ -2233,23 +2262,6 @@ a:focus-visible,
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-
-.goal-card__action-btn {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  background: none;
-  border: none;
-  color: var(--accent);
-  font-size: 15px;
-  line-height: 1;
-  padding: 2px 4px;
-  cursor: pointer;
-}
-
-.goal-card__action-btn:hover {
-  color: var(--accent-hover);
 }
 
 .goal-card__footnote {
