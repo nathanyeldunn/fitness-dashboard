@@ -975,10 +975,63 @@ a:focus-visible,
   color: var(--text-muted);
 }
 
-.exercise-log-card__last-performance {
-  margin: 0 0 var(--space-3);
+/* Set-logging table header (ROLLOUT-PLAN.md Phase 6b) — column widths here
+ * must match .performed-row's badge/previous/input/done widths below so the
+ * labels line up over their column. */
+.performed-rows__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 6px;
+  font-size: var(--fs-eyebrow);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.performed-rows__header span:nth-child(1) {
+  width: 28px;
+  flex-shrink: 0;
+}
+
+.performed-rows__header span:nth-child(2) {
+  width: 52px;
+  flex-shrink: 0;
+}
+
+.performed-rows__header span:nth-child(3),
+.performed-rows__header span:nth-child(4) {
+  width: 84px;
+  flex-shrink: 0;
+}
+
+.performed-rows__header span:nth-child(5) {
+  width: 56px;
+  flex-shrink: 0;
+}
+
+.performed-rows__header span:nth-child(6) {
+  width: 20px;
+  flex-shrink: 0;
+}
+
+.performed-row__previous {
+  width: 52px;
+  flex-shrink: 0;
   font-size: var(--fs-secondary);
-  color: var(--accent);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.performed-row__done {
+  width: 20px;
+  flex-shrink: 0;
+  text-align: center;
+  color: var(--text-disabled);
+}
+
+.performed-row__done--complete {
+  color: var(--success);
 }
 
 .exercise-log-card__prescribed dl {

@@ -50,18 +50,13 @@ function setRoleBadgeLabel(role: PerformedSetRole, setNumber: number): string {
   return String(setNumber);
 }
 
-function formatShortDate(dateISO: string): string {
-  return new Date(`${dateISO}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
-}
-
-function formatLastSets(last: LastPerformance, setType: ExerciseSetType): string {
-  return last.sets
-    .map((s) => {
-      if (setType === "timed") return s.weight ? `${s.reps || "—"}s (+${s.weight})` : `${s.reps || "—"}s`;
-      if (setType === "assisted") return s.weight ? `${s.reps || "—"} reps (−${s.weight} assist)` : `${s.reps || "—"} reps`;
-      return `${s.weight || "—"}${s.reps ? `x${s.reps}` : ""}`;
-    })
-    .join(", ");
+/** "Previous" column: last time's weight×reps for this exact set slot (matched by setNumber, not row position). */
+function formatPreviousForSlot(last: LastPerformance | null, setNumber: number, setType: ExerciseSetType): string {
+  const s = last?.sets.find((s) => s.setNumber === setNumber);
+  if (!s) return "—";
+  if (setType === "timed") return s.weight ? `${s.reps || "—"}s (+${s.weight})` : `${s.reps || "—"}s`;
+  if (setType === "assisted") return s.weight ? `${s.reps || "—"} reps (−${s.weight} assist)` : `${s.reps || "—"} reps`;
+  return `${s.weight || "—"}${s.reps ? `x${s.reps}` : ""}`;
 }
 
 const PRESCRIBED_FIELDS = ["warmupSets", "workingSets", "reps", "load", "percent1RM", "rpe", "rest"] as const;
@@ -382,47 +377,64 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
         <div className="exercise-log-card__performed">
           <h4>Performed</h4>
           {lastPerformance && (
-            <p className="exercise-log-card__last-performance">
-              Last time ({formatShortDate(lastPerformance.scheduledDate)}): {formatLastSets(lastPerformance, setType)}
-            </p>
+            <div className="performed-rows__header">
+              <span />
+              <span>Prev</span>
+              <span>{placeholders.weight}</span>
+              <span>{placeholders.reps}</span>
+              <span>RPE</span>
+              <span />
+            </div>
           )}
           <div className="performed-rows">
-            {rows.map((row) => (
-              <div className="performed-row" key={row.setNumber}>
-                <button
-                  type="button"
-                  className={`performed-row__badge performed-row__badge--${row.setRole}`}
-                  title="Tap to cycle: working set → warm-up → drop set"
-                  onClick={() => cycleSetRole(row.setNumber)}
-                >
-                  {setRoleBadgeLabel(row.setRole, row.setNumber)}
-                </button>
-                <input
-                  className="performed-row__input"
-                  placeholder={placeholders.weight}
-                  value={row.weight}
-                  onChange={(e) => updateRow(row.setNumber, "weight", e.target.value)}
-                  onBlur={(e) => commitRow(row.setNumber, "weight", e.target.value)}
-                />
-                <input
-                  className="performed-row__input"
-                  placeholder={placeholders.reps}
-                  value={row.reps}
-                  onChange={(e) => updateRow(row.setNumber, "reps", e.target.value)}
-                  onBlur={(e) => commitRow(row.setNumber, "reps", e.target.value)}
-                />
-                <input
-                  className="performed-row__input performed-row__input--rpe"
-                  placeholder="RPE"
-                  value={row.rpe}
-                  onChange={(e) => updateRow(row.setNumber, "rpe", e.target.value)}
-                  onBlur={(e) => commitRow(row.setNumber, "rpe", e.target.value)}
-                />
-                <button type="button" className="link-button" onClick={() => removeRow(row.setNumber)}>
-                  Remove
-                </button>
-              </div>
-            ))}
+            {rows.map((row) => {
+              const done = row.weight.trim() !== "" && row.reps.trim() !== "";
+              return (
+                <div className="performed-row" key={row.setNumber}>
+                  <button
+                    type="button"
+                    className={`performed-row__badge performed-row__badge--${row.setRole}`}
+                    title="Tap to cycle: working set → warm-up → drop set"
+                    onClick={() => cycleSetRole(row.setNumber)}
+                  >
+                    {setRoleBadgeLabel(row.setRole, row.setNumber)}
+                  </button>
+                  <span className="performed-row__previous">
+                    {formatPreviousForSlot(lastPerformance, row.setNumber, setType)}
+                  </span>
+                  <input
+                    className="performed-row__input"
+                    placeholder={placeholders.weight}
+                    value={row.weight}
+                    onChange={(e) => updateRow(row.setNumber, "weight", e.target.value)}
+                    onBlur={(e) => commitRow(row.setNumber, "weight", e.target.value)}
+                  />
+                  <input
+                    className="performed-row__input"
+                    placeholder={placeholders.reps}
+                    value={row.reps}
+                    onChange={(e) => updateRow(row.setNumber, "reps", e.target.value)}
+                    onBlur={(e) => commitRow(row.setNumber, "reps", e.target.value)}
+                  />
+                  <input
+                    className="performed-row__input performed-row__input--rpe"
+                    placeholder="RPE"
+                    value={row.rpe}
+                    onChange={(e) => updateRow(row.setNumber, "rpe", e.target.value)}
+                    onBlur={(e) => commitRow(row.setNumber, "rpe", e.target.value)}
+                  />
+                  <span
+                    className={done ? "performed-row__done performed-row__done--complete" : "performed-row__done"}
+                    title={done ? "Logged" : "Not logged yet"}
+                  >
+                    ✓
+                  </span>
+                  <button type="button" className="link-button" onClick={() => removeRow(row.setNumber)}>
+                    Remove
+                  </button>
+                </div>
+              );
+            })}
           </div>
           <div className="exercise-log-card__performed-actions">
             <button type="button" onClick={addRow}>
