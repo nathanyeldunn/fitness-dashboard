@@ -2388,20 +2388,26 @@ a:focus-visible,
 }
 
 .dashboard-chart {
-  /* Categorical line palette — tuned for a white canvas. Charts genuinely
-   * need multiple hues to stay readable; this is the one place the
-   * single-accent rule is relaxed. */
-  --series-squat: #0066cc;
-  --series-bench: #d9541e;
-  --series-deadlift: #1a7f52;
-  --series-ohp: #b8860b;
-  --series-bodyweight: #c0398a;
-  --series-bodyweightAvg: #007a3d;
-  --series-protein: #5b3fb5;
-  --series-calories: #0e8f8f;
+  /* Categorical line palette (ROLLOUT-PLAN.md Phase 9) — each metric gets
+   * its own assigned color per REDESIGN-strong.md §3 "Charts": --accent
+   * primary, --chart-2 purple, --chart-3 green, plus distinct standalone
+   * hues (not reused from --warning/--danger/--success) for the rest, all
+   * tuned to read clearly against a black canvas. */
+  --series-squat: var(--accent);
+  --series-bench: var(--chart-2);
+  --series-deadlift: var(--chart-3);
+  --series-ohp: #e8b339;
+  --series-bodyweight: #ec4899;
+  --series-bodyweightAvg: #14b8a6;
+  --series-protein: #fb923c;
+  --series-calories: #22d3ee;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
 }
 
 .line-chart {

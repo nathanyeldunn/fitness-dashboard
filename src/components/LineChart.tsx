@@ -139,6 +139,9 @@ export function LineChart({ series, yAxisLabel, formatValue = (v) => String(Math
           return (
             <g key={s.key}>
               <path d={d} fill="none" stroke={s.color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+              {pts.map((p) => (
+                <circle key={p.date} cx={xScale(p.date)} cy={yScale(p.value)} r={3} fill={s.color} />
+              ))}
               <circle cx={xScale(last.date)} cy={yScale(last.value)} r={6} fill="var(--bg)" />
               <circle cx={xScale(last.date)} cy={yScale(last.value)} r={4} fill={s.color} />
               {series.length === 1 && (
