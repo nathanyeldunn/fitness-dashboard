@@ -85,7 +85,7 @@ export interface DataDashboardProps {
 }
 
 export function DataDashboard({ onOpenSettings }: DataDashboardProps) {
-  const [selected, setSelected] = useState<Set<MetricKey>>(new Set(["squat", "bodyweight"]));
+  const [selected, setSelected] = useState<Set<MetricKey>>(new Set());
   const [pointsByMetric, setPointsByMetric] = useState<Record<MetricKey, ChartPoint[]>>({
     squat: [],
     bench: [],
