@@ -11,6 +11,7 @@ import {
 } from "../lib/db/customWorkouts";
 import type { CustomExerciseRecord, CustomWorkoutRecord, PerformedSetRecord } from "../lib/db/schema";
 import { CustomExerciseCard } from "./CustomExerciseCard";
+import { ElapsedClock } from "./ElapsedClock";
 import { IconChevronLeft } from "./icons";
 
 interface Props {
@@ -141,7 +142,9 @@ export function CustomWorkoutView({ date, onBack, onOpenPlanDay }: Props) {
         onChange={(e) => setTitle(e.target.value)}
         onBlur={(e) => void updateCustomWorkoutTitle(workout.id, e.target.value.trim() || "From-scratch workout")}
       />
-      <p className="workout-log__date">{formatDateLong(date)} · built from scratch</p>
+      <p className="workout-log__date">
+        {formatDateLong(date)} · built from scratch · <ElapsedClock startedAt={workout.createdAt} />
+      </p>
 
       {scheduledPlanDayId && (
         <button type="button" className="link-button" onClick={() => void handleSwitchToPlan()}>

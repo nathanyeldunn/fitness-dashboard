@@ -83,6 +83,10 @@ function rollupSession(date: string, sets: PerformedSetRecord[]): SessionRollup 
     // A record from before `setRole` existed has none, treated as "working"
     // so old history's numbers are unaffected.
     if ((s.setRole ?? "working") === "warmup") continue;
+    // An unchecked set was never actually done — exclude it even if weight/
+    // reps/RPE are filled in. A record from before `completed` existed has no
+    // value, treated as done so old history's numbers are unaffected.
+    if (!(s.completed ?? true)) continue;
 
     const weight = parseNum(s.weight);
     const reps = parseNum(s.reps);

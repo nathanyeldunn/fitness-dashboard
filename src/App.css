@@ -955,6 +955,35 @@ a:focus-visible,
   width: 100%;
 }
 
+/* Cancel Workout's confirm step — Yes/No as equal-size pills side by side so
+ * neither is easier to hit by accident than the other (unlike a lopsided
+ * button + link-button pair). Yes stays destructive-red; No borrows the
+ * success-green pill since it means "keep going," not "confirm." */
+.workout-log__cancel-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.workout-log__cancel-confirm__text {
+  color: var(--warning);
+  font-size: var(--fs-secondary);
+  text-align: center;
+  margin: 0;
+}
+
+.workout-log__cancel-confirm__actions {
+  display: flex;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.workout-log__cancel-confirm__actions button {
+  flex: 1;
+  width: auto;
+}
+
 .exercise-log-card {
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
@@ -1216,6 +1245,8 @@ a:focus-visible,
 .check {
   width: 32px;
   height: 32px;
+  min-height: 0;
+  padding: 0;
   border-radius: 9px;
   background: var(--surface-raised);
   display: flex;
@@ -1228,6 +1259,101 @@ a:focus-visible,
 
 .check--complete {
   color: var(--success);
+}
+
+/* Rest-timer countdown row (Phase C1) — dropped into the set-table's tbody
+ * between a just-completed working set and the next row. */
+.rest-row td {
+  padding: 4px 0 8px;
+}
+
+.rest-row__bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  overflow: hidden;
+  padding: 0 10px;
+}
+
+.rest-row__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  opacity: 0.28;
+  transition: width 0.2s linear;
+}
+
+.rest-row__label {
+  position: relative;
+  font-size: var(--fs-secondary);
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.rest-row__skip {
+  position: relative;
+  padding: 3px 10px;
+  min-height: 0;
+  font-size: 11.5px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Editable rest-timer duration — auto-populated from prescribed rest (or a
+ * default when there isn't one), freely overridable per exercise per
+ * session. Sits above the set-table, always visible regardless of whether
+ * the prescribed-targets panel is expanded. */
+.rest-timer-config {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 10px;
+  font-size: var(--fs-secondary);
+  color: var(--text-muted);
+}
+
+.rest-timer-config__label {
+  margin-right: 2px;
+}
+
+.rest-timer-config__input {
+  width: 52px;
+  height: 30px;
+  border: none;
+  border-radius: 9px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  padding: 0 4px;
+}
+
+.rest-timer-config__step {
+  padding: 4px 9px;
+  min-height: 0;
+  font-size: 11.5px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+}
+
+/* Elapsed-workout clock (Phase C2) */
+.elapsed-clock {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.elapsed-clock--unstarted {
+  font-weight: 400;
 }
 
 .set-table__remove {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { CustomExerciseRecord, ExerciseSetType, PerformedSetRecord, PerformedSetRole } from "../lib/db/schema";
 import { deleteCustomExercise, updateCustomExercise } from "../lib/db/customWorkouts";
 import { deletePerformedSet, upsertPerformedSet } from "../lib/db/performedSets";
@@ -12,10 +12,15 @@ import {
   roundToPlate,
   type CanonicalLift,
 } from "../lib/lifts";
+import { DEFAULT_REST_SECONDS, parseRestSeconds } from "../lib/restTimer";
 import { setTypePlaceholders, SET_TYPE_OPTIONS } from "../lib/setTypes";
 import { ProgressiveOverloadSheet } from "./ProgressiveOverloadSheet";
 import { ExerciseDetailSheet } from "./ExerciseDetailSheet";
+import { RestDurationInput } from "./RestDurationInput";
+import { RestTimerBar } from "./RestTimerBar";
 import { IconTrends } from "./icons";
+
+const SET_TABLE_COLUMNS = 7;
 
 interface Props {
   exercise: CustomExerciseRecord;
@@ -37,6 +42,9 @@ interface SetRow {
   reps: string;
   rpe: string;
   setRole: PerformedSetRole;
+  completed: boolean;
+  /** This set's own rest-timer duration — seeded from the prescribed rest (or the default) but independently adjustable per set. */
+  restSeconds: number;
 }
 
 /** Cycles a set's role — the only way to log a warm-up or mark a drop set. */
@@ -45,6 +53,18 @@ const NEXT_SET_ROLE: Record<PerformedSetRole, PerformedSetRole> = {
   warmup: "dropSet",
   dropSet: "working",
 };
+
+/**
+ * A working set immediately followed by one or more drop sets, plus those
+ * drop sets themselves, are one back-to-back complex — no rest until the
+ * whole thing is done. So a set only gets a rest timer if it isn't a
+ * warm-up and the set right after it isn't itself a drop set (i.e. it's a
+ * plain working set with nothing dropping off it, or it's the last drop in
+ * a run of them).
+ */
+function isRestEligible(row: SetRow, nextRow: SetRow | undefined): boolean {
+  return (row.setRole === "working" || row.setRole === "dropSet") && (!nextRow || nextRow.setRole !== "dropSet");
+}
 
 function setRoleBadgeLabel(role: PerformedSetRole, setNumber: number): string {
   if (role === "warmup") return "W";
@@ -83,6 +103,7 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
   }));
   const hasAnyPrescribed = PRESCRIBED_FIELDS.some((f) => prescribed[f].trim() !== "");
   const [showPrescribed, setShowPrescribed] = useState(hasAnyPrescribed);
+  const defaultRestSeconds = parseRestSeconds(prescribed.rest) ?? DEFAULT_REST_SECONDS;
 
   const existingBySet = new Map(performedSets.map((p) => [p.setNumber, p]));
   const initialCount = Math.max(parseSetCount(exercise.workingSets), ...performedSets.map((p) => p.setNumber), 0) || 1;
@@ -96,6 +117,8 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
         reps: existing?.reps ?? "",
         rpe: existing?.rpe ?? "",
         setRole: existing?.setRole ?? "working",
+        completed: existing ? (existing.completed ?? true) : false,
+        restSeconds: defaultRestSeconds,
       };
     }),
   );
@@ -107,6 +130,9 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showTrend, setShowTrend] = useState(false);
   const [showDetail, setShowDetail] = useState(false);
+  const [restTimer, setRestTimer] = useState<{ setNumber: number; endsAt: number; totalSeconds: number } | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!lift) {
@@ -151,6 +177,10 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
     setRows((prev) => prev.map((r) => (r.setNumber === setNumber ? { ...r, [field]: value } : r)));
   }
 
+  function updateRowRest(setNumber: number, seconds: number) {
+    setRows((prev) => prev.map((r) => (r.setNumber === setNumber ? { ...r, restSeconds: seconds } : r)));
+  }
+
   function commitRow(setNumber: number, field: "weight" | "reps" | "rpe", value: string) {
     void upsertPerformedSet(exercise.id, setNumber, { [field]: value || null });
   }
@@ -163,14 +193,41 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
     void upsertPerformedSet(exercise.id, setNumber, { setRole: next });
   }
 
+  function toggleCompleted(setNumber: number) {
+    const index = rows.findIndex((r) => r.setNumber === setNumber);
+    if (index === -1) return;
+    const row = rows[index];
+    const next = !row.completed;
+    setRows((prev) => prev.map((r) => (r.setNumber === setNumber ? { ...r, completed: next } : r)));
+    void upsertPerformedSet(exercise.id, setNumber, { completed: next });
+
+    if (next && isRestEligible(row, rows[index + 1]) && row.restSeconds > 0) {
+      setRestTimer({ setNumber, endsAt: Date.now() + row.restSeconds * 1000, totalSeconds: row.restSeconds });
+    } else if (!next && restTimer?.setNumber === setNumber) {
+      setRestTimer(null);
+    }
+  }
+
   function addRow() {
-    setRows((prev) => [...prev, { setNumber: nextSetNumber, weight: "", reps: "", rpe: "", setRole: "working" }]);
+    setRows((prev) => [
+      ...prev,
+      {
+        setNumber: nextSetNumber,
+        weight: "",
+        reps: "",
+        rpe: "",
+        setRole: "working",
+        completed: false,
+        restSeconds: defaultRestSeconds,
+      },
+    ]);
     setNextSetNumber((n) => n + 1);
   }
 
   function removeRow(setNumber: number) {
     setRows((prev) => prev.filter((r) => r.setNumber !== setNumber));
     void deletePerformedSet(exercise.id, setNumber);
+    if (restTimer?.setNumber === setNumber) setRestTimer(null);
   }
 
   const liveLoad =
@@ -403,10 +460,9 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => {
-            const done = row.weight.trim() !== "" && row.reps.trim() !== "";
-            return (
-              <tr key={row.setNumber}>
+          {rows.map((row, index) => (
+            <Fragment key={row.setNumber}>
+              <tr>
                 <td>
                   <button
                     type="button"
@@ -446,9 +502,14 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
                   />
                 </td>
                 <td>
-                  <span className={done ? "check check--complete" : "check"} title={done ? "Logged" : "Not logged yet"}>
+                  <button
+                    type="button"
+                    className={row.completed ? "check check--complete" : "check"}
+                    title={row.completed ? "Done — tap to mark not done" : "Tap to mark this set done"}
+                    onClick={() => toggleCompleted(row.setNumber)}
+                  >
                     ✓
-                  </span>
+                  </button>
                 </td>
                 <td>
                   <button type="button" className="set-table__remove" title="Remove set" onClick={() => removeRow(row.setNumber)}>
@@ -456,8 +517,27 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
                   </button>
                 </td>
               </tr>
-            );
-          })}
+              {restTimer?.setNumber === row.setNumber ? (
+                <RestTimerBar
+                  endsAt={restTimer.endsAt}
+                  totalSeconds={restTimer.totalSeconds}
+                  colSpan={SET_TABLE_COLUMNS}
+                  onDone={() => setRestTimer(null)}
+                />
+              ) : (
+                isRestEligible(row, rows[index + 1]) && (
+                  <tr className="rest-row">
+                    <td colSpan={SET_TABLE_COLUMNS}>
+                      <RestDurationInput
+                        seconds={row.restSeconds}
+                        onChange={(seconds) => updateRowRest(row.setNumber, seconds)}
+                      />
+                    </td>
+                  </tr>
+                )
+              )}
+            </Fragment>
+          ))}
         </tbody>
       </table>
       <button type="button" className="link-button exercise-log-card__add-set" onClick={addRow}>

@@ -102,6 +102,15 @@ export interface PerformedSetRecord {
   /** Rated Perceived Exertion (0-10 scale), logged per set regardless of set type. Powers the Progressive Overload e1RM trend — a set with no RPE is still kept for volume load but skipped for that estimate. */
   rpe: string | null;
   setRole: PerformedSetRole;
+  /**
+   * Whether this set was actually done, independent of whatever values are
+   * filled in — the checkmark is an explicit "I did this" toggle, not derived
+   * from weight+reps being present. A record from before this field existed
+   * has no value at all; every reader treats missing as `true` (every
+   * historical logged set was implicitly "done" under the old model), so old
+   * history's Strength Index numbers don't retroactively vanish.
+   */
+  completed?: boolean;
   updatedAt: string;
 }
 

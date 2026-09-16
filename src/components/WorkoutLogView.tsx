@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
 import { db } from "../lib/db/database";
-import { markDayCompletedByDayId } from "../lib/db/calendar";
+import { cancelWorkoutDay, markDayCompletedByDayId } from "../lib/db/calendar";
 import type { CalendarDayRecord, DayRecord, ExerciseRecord, PerformedSetRecord, WeekRecord } from "../lib/db/schema";
+import { ElapsedClock } from "./ElapsedClock";
 import { ExerciseLogCard } from "./ExerciseLogCard";
 import { IconChevronLeft } from "./icons";
+
+/** How often to re-check for the day's earliest logged set, to catch the session's actual start once the first set lands (ExerciseLogCard logs sets locally and doesn't call back up to here). */
+const SESSION_START_POLL_MS = 5000;
 
 function formatDateShort(dateISO: string): string {
   return new Date(`${dateISO}T00:00:00Z`).toLocaleDateString(undefined, {
@@ -20,13 +24,21 @@ interface Props {
   onBuildFromScratch: (date: string) => void;
 }
 
+/** Earliest `updatedAt` among a day's logged sets — this session's de-facto start time, since no `startedAt` is tracked directly. */
+function earliestUpdatedAt(sets: PerformedSetRecord[]): string | null {
+  if (sets.length === 0) return null;
+  return sets.reduce((min, s) => (s.updatedAt < min ? s.updatedAt : min), sets[0].updatedAt);
+}
+
 export function WorkoutLogView({ dayId, onBack, onBuildFromScratch }: Props) {
   const [day, setDay] = useState<DayRecord | null>(null);
   const [week, setWeek] = useState<WeekRecord | null>(null);
   const [exercises, setExercises] = useState<ExerciseRecord[]>([]);
   const [performedByExercise, setPerformedByExercise] = useState<Map<string, PerformedSetRecord[]>>(new Map());
   const [calendarDay, setCalendarDay] = useState<CalendarDayRecord | null>(null);
+  const [sessionStartedAt, setSessionStartedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   async function refreshCalendarDay() {
     const calDay = await db.calendarDays.where("dayId").equals(dayId).first();
@@ -62,6 +74,8 @@ export function WorkoutLogView({ dayId, onBack, onBuildFromScratch }: Props) {
         setExercises(ex);
         setPerformedByExercise(grouped);
         setCalendarDay(calDay ?? null);
+        setSessionStartedAt(earliestUpdatedAt(performed));
+        setConfirmCancel(false);
         setLoading(false);
       }
     })();
@@ -70,9 +84,33 @@ export function WorkoutLogView({ dayId, onBack, onBuildFromScratch }: Props) {
     };
   }, [dayId]);
 
+  // ExerciseLogCard logs sets straight to IndexedDB without calling back up to
+  // this view, so the only way to notice the day's first logged set (and
+  // start the elapsed clock) is to periodically re-check for one.
+  useEffect(() => {
+    if (day?.kind !== "training" || exercises.length === 0) return;
+    const exerciseIds = exercises.map((e) => e.id);
+    let cancelled = false;
+    async function poll() {
+      const performed = await db.performedSets.where("exerciseId").anyOf(exerciseIds).toArray();
+      if (!cancelled) setSessionStartedAt(earliestUpdatedAt(performed));
+    }
+    const id = setInterval(() => void poll(), SESSION_START_POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [day, exercises]);
+
   async function handleMarkComplete() {
     await markDayCompletedByDayId(dayId);
     await refreshCalendarDay();
+    onBack();
+  }
+
+  async function handleCancelWorkout() {
+    await cancelWorkoutDay(dayId);
+    setConfirmCancel(false);
     onBack();
   }
 
@@ -92,7 +130,17 @@ export function WorkoutLogView({ dayId, onBack, onBuildFromScratch }: Props) {
         )}
       </div>
       <h1>{[week?.label, day.label].filter(Boolean).join(" ")}</h1>
-      {calendarDay && <p className="workout-log__date">{formatDateShort(calendarDay.scheduledDate)}</p>}
+      {calendarDay && (
+        <p className="workout-log__date">
+          {formatDateShort(calendarDay.scheduledDate)}
+          {day.kind === "training" && (
+            <>
+              {" · "}
+              <ElapsedClock startedAt={sessionStartedAt} />
+            </>
+          )}
+        </p>
+      )}
 
       {day.kind === "rest" ? (
         <p className="muted">Rest day — nothing to log.</p>
@@ -115,12 +163,25 @@ export function WorkoutLogView({ dayId, onBack, onBuildFromScratch }: Props) {
             {day.kind === "rest" ? "Build a workout from scratch" : "Log a from-scratch workout instead"}
           </button>
         )}
-        {/* "Cancel Workout" currently just navigates back like the chevron above — every field
-         * autosaves on blur, so there's no batch to discard yet. Real cancel semantics (deleting
-         * this session's logged sets) are pinned for a later, functionality-focused session. */}
-        <button type="button" className="destructive" onClick={onBack}>
-          Cancel Workout
-        </button>
+        {confirmCancel ? (
+          <div className="workout-log__cancel-confirm">
+            <p className="workout-log__cancel-confirm__text">
+              Are you sure you want to cancel this workout? This deletes every logged set for this day.
+            </p>
+            <div className="workout-log__cancel-confirm__actions">
+              <button type="button" className="success" onClick={() => setConfirmCancel(false)}>
+                No
+              </button>
+              <button type="button" className="destructive" onClick={() => void handleCancelWorkout()}>
+                Yes
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="destructive" onClick={() => setConfirmCancel(true)}>
+            Cancel Workout
+          </button>
+        )}
       </div>
     </div>
   );

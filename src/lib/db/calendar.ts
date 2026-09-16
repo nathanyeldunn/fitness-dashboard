@@ -351,6 +351,29 @@ export async function markDayCompletedByDayId(dayId: string): Promise<void> {
   });
 }
 
+/**
+ * "Cancel Workout" for a plan day — full-day discard: deletes every performed
+ * set logged for this day's exercises regardless of when it was logged (not
+ * just this session's), and reverts the day back to "scheduled" if logging
+ * had auto-completed it. Simpler than a session-scoped undo, at the cost of
+ * also destroying older edits if this day was reopened and canceled later.
+ */
+export async function cancelWorkoutDay(dayId: string): Promise<void> {
+  const exercises = await db.exercises.where("dayId").equals(dayId).toArray();
+  const exerciseIds = exercises.map((e) => e.id);
+  const performedSets =
+    exerciseIds.length > 0 ? await db.performedSets.where("exerciseId").anyOf(exerciseIds).toArray() : [];
+  const calendarRows = await db.calendarDays.where("dayId").equals(dayId).toArray();
+  const toRevert = calendarRows.filter((r) => r.status === "completed");
+
+  await db.transaction("rw", [db.performedSets, db.calendarDays], async () => {
+    await db.performedSets.bulkDelete(performedSets.map((p) => p.id));
+    for (const r of toRevert) {
+      await db.calendarDays.update(r.id, { status: "scheduled" });
+    }
+  });
+}
+
 /** Pushes every not-yet-completed day in this schedule from fromDate onward forward by shiftDays. */
 export async function shiftScheduleForward(planScheduleId: string, fromDate: string, shiftDays: number): Promise<void> {
   const rows = await db.calendarDays.where("planScheduleId").equals(planScheduleId).toArray();
