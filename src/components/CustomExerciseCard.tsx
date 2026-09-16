@@ -14,6 +14,7 @@ import {
 } from "../lib/lifts";
 import { setTypePlaceholders, SET_TYPE_OPTIONS } from "../lib/setTypes";
 import { ProgressiveOverloadSheet } from "./ProgressiveOverloadSheet";
+import { ExerciseDetailSheet } from "./ExerciseDetailSheet";
 
 interface Props {
   exercise: CustomExerciseRecord;
@@ -104,6 +105,7 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
   const [lastPerformance, setLastPerformance] = useState<LastPerformance | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showTrend, setShowTrend] = useState(false);
+  const [showDetail, setShowDetail] = useState(false);
 
   useEffect(() => {
     if (!lift) {
@@ -454,7 +456,18 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
       </div>
 
       {showTrend && name.trim() && (
-        <ProgressiveOverloadSheet exerciseName={name.trim()} canonicalLift={lift} onClose={() => setShowTrend(false)} />
+        <ProgressiveOverloadSheet
+          exerciseName={name.trim()}
+          canonicalLift={lift}
+          onClose={() => setShowTrend(false)}
+          onOpenDetail={() => {
+            setShowTrend(false);
+            setShowDetail(true);
+          }}
+        />
+      )}
+      {showDetail && name.trim() && (
+        <ExerciseDetailSheet exerciseName={name.trim()} canonicalLift={lift} onClose={() => setShowDetail(false)} />
       )}
 
       <div className="custom-exercise-card__footer">

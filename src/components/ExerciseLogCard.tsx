@@ -21,6 +21,7 @@ import {
 } from "../lib/lifts";
 import { setTypePlaceholders, SET_TYPE_OPTIONS } from "../lib/setTypes";
 import { ProgressiveOverloadSheet } from "./ProgressiveOverloadSheet";
+import { ExerciseDetailSheet } from "./ExerciseDetailSheet";
 
 interface Props {
   exercise: ExerciseRecord;
@@ -93,6 +94,7 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
   const [isOneRepMaxTest, setIsOneRepMaxTest] = useState(exercise.isOneRepMaxTest);
   const [setType, setSetType] = useState<ExerciseSetType>(exercise.setType ?? "weightReps");
   const [showTrend, setShowTrend] = useState(false);
+  const [showDetail, setShowDetail] = useState(false);
   const [showPrescribed, setShowPrescribed] = useState(true);
   const [name, setName] = useState(exercise.name);
   const [variation, setVariation] = useState(exercise.variation ?? "");
@@ -402,7 +404,18 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
       </div>
 
       {showTrend && (
-        <ProgressiveOverloadSheet exerciseName={name} canonicalLift={lift} onClose={() => setShowTrend(false)} />
+        <ProgressiveOverloadSheet
+          exerciseName={name}
+          canonicalLift={lift}
+          onClose={() => setShowTrend(false)}
+          onOpenDetail={() => {
+            setShowTrend(false);
+            setShowDetail(true);
+          }}
+        />
+      )}
+      {showDetail && (
+        <ExerciseDetailSheet exerciseName={name} canonicalLift={lift} onClose={() => setShowDetail(false)} />
       )}
     </div>
   );

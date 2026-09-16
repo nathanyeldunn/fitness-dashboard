@@ -1237,6 +1237,61 @@ a:focus-visible,
   padding: var(--space-4);
 }
 
+.progressive-overload-sheet__detail-link {
+  align-self: flex-start;
+}
+
+/* Exercise detail sheet: History / Charts / Records (ROLLOUT-PLAN.md Phase 8) */
+
+.exercise-detail-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.exercise-detail-sheet__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font-size: var(--fs-secondary);
+  color: var(--text-muted);
+}
+
+.exercise-detail-sheet__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.exercise-detail-sheet__legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.exercise-detail-sheet__records {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.exercise-detail-sheet__record {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.exercise-detail-sheet__record strong {
+  font-size: var(--fs-numeric);
+  font-weight: var(--fw-numeric);
+  color: var(--text);
+}
+
 /* Build-a-workout-from-scratch */
 
 .workout-log__from-scratch {

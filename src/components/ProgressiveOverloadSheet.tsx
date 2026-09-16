@@ -9,6 +9,8 @@ interface Props {
   /** For the optional read-only "Tested 1RM" badge only — never plotted alongside the e1RM series, never recalculated here. */
   canonicalLift: CanonicalLift | null;
   onClose: () => void;
+  /** Opens the deeper History/Charts/Records sheet (ROLLOUT-PLAN.md Phase 8) — this quick glance stays exactly as it is otherwise. */
+  onOpenDetail: () => void;
 }
 
 type ChartMode = "e1rm" | "volume";
@@ -43,7 +45,7 @@ function formatDelta(diff: number): string {
   return `${rounded > 0 ? "+" : ""}${rounded} lbs`;
 }
 
-export function ProgressiveOverloadSheet({ exerciseName, canonicalLift, onClose }: Props) {
+export function ProgressiveOverloadSheet({ exerciseName, canonicalLift, onClose, onOpenDetail }: Props) {
   const [rollups, setRollups] = useState<SessionRollup[]>([]);
   const [testedMax, setTestedMax] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -196,6 +198,9 @@ export function ProgressiveOverloadSheet({ exerciseName, canonicalLift, onClose 
             </div>
           </>
         )}
+        <button type="button" className="link-button progressive-overload-sheet__detail-link" onClick={onOpenDetail}>
+          View full History, Charts & Records →
+        </button>
       </div>
     </div>
   );
