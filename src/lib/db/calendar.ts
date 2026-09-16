@@ -335,18 +335,21 @@ export async function getCompletedTrainingDaysInRange(startISO: string, endISO: 
 }
 
 /**
- * Marks every calendar placement carrying this DayRecord "completed" —
- * called whenever a set gets logged for it. Usually there's exactly one, but
- * if the same plan was ever scheduled more than once without removing the
- * earlier placement, all of them get marked rather than an arbitrary one.
+ * Marks every calendar placement carrying this DayRecord "completed" and
+ * stamps `endedAt` — called on every "Finish" tap in WorkoutLogView, not just
+ * the first. Usually there's exactly one placement, but if the same plan was
+ * ever scheduled more than once without removing the earlier placement, all
+ * of them get marked rather than an arbitrary one. Always re-stamps `endedAt`
+ * even if already completed, so reopening a finished day to log more and
+ * hitting Finish again extends its recorded duration.
  */
 export async function markDayCompletedByDayId(dayId: string): Promise<void> {
   const rows = await db.calendarDays.where("dayId").equals(dayId).toArray();
-  const toUpdate = rows.filter((r) => r.status !== "completed");
-  if (toUpdate.length === 0) return;
+  if (rows.length === 0) return;
+  const endedAt = new Date().toISOString();
   await db.transaction("rw", db.calendarDays, async () => {
-    for (const r of toUpdate) {
-      await db.calendarDays.update(r.id, { status: "completed" });
+    for (const r of rows) {
+      await db.calendarDays.update(r.id, { status: "completed", endedAt });
     }
   });
 }

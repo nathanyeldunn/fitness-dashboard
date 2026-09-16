@@ -2899,3 +2899,52 @@ a:focus-visible,
   font-size: 9px;
   font-weight: 700;
 }
+
+/* History tab (Phase D1) — reverse-chron feed of finished workouts. */
+.history-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.history-view__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.history-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  background: var(--surface);
+  text-align: left;
+  color: var(--text);
+}
+
+.history-row:hover {
+  border-color: var(--accent);
+}
+
+.history-row__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.history-row__title {
+  font-weight: 700;
+}
+
+.history-row__stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--fs-secondary);
+}

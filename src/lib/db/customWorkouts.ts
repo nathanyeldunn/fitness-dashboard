@@ -60,8 +60,9 @@ export async function updateCustomWorkoutTitle(id: string, title: string): Promi
   await db.customWorkouts.update(id, { title });
 }
 
+/** Stamps `endedAt` alongside a transition to "completed" (same "Finish tap" signal as markDayCompletedByDayId); clears it if toggled back to "in_progress" so a later re-finish's timestamp isn't stale. */
 export async function setCustomWorkoutStatus(id: string, status: CustomWorkoutRecord["status"]): Promise<void> {
-  await db.customWorkouts.update(id, { status });
+  await db.customWorkouts.update(id, { status, endedAt: status === "completed" ? new Date().toISOString() : null });
 }
 
 /** Every hand-built workout with a scheduledDate inside [startISO, endISO]. */

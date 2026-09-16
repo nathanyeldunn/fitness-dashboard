@@ -18,7 +18,7 @@ export interface SessionRollup {
   sessionHardSets: number;
 }
 
-function parseNum(value: string | null | undefined): number | null {
+export function parseNum(value: string | null | undefined): number | null {
   if (!value) return null;
   const n = parseFloat(value);
   return Number.isFinite(n) ? n : null;

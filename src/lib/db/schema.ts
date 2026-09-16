@@ -168,6 +168,14 @@ export interface CalendarDayRecord {
   status: "scheduled" | "completed" | "missed";
   /** True once this specific day's date was set by hand (see moveCalendarDay) — a later rest-day recompute leaves it alone rather than silently overwriting the manual placement. */
   manuallyMoved: boolean;
+  /**
+   * Timestamp of the most recent time this day's "Finish" button was tapped —
+   * paired with the derived session-start time (earliest logged set that day)
+   * to compute a workout's duration for the History feed. Null until the
+   * first "Finish" tap; a day completed before this field existed has none
+   * and simply shows no duration rather than a guessed one.
+   */
+  endedAt?: string | null;
 }
 
 /** Singleton (id: "singleton"). Calendar-wide defaults, independent of any one plan. */
@@ -202,6 +210,8 @@ export interface CustomWorkoutRecord {
   title: string;
   status: "in_progress" | "completed";
   createdAt: string;
+  /** Same "last Finish tap" timestamp as CalendarDayRecord.endedAt, paired with createdAt as this workout's session start for the History feed's duration. Cleared back to null if toggled back to "in_progress". */
+  endedAt?: string | null;
 }
 
 /**
