@@ -3,18 +3,19 @@ import { FileUpload } from "./FileUpload";
 import { ConfirmationScreen } from "./ConfirmationScreen";
 import { ImportSummary } from "./ImportSummary";
 import { ManageImportedPlans } from "./ManageImportedPlans";
+import { ManageRestDays } from "./ManageRestDays";
 import { SupplementManager } from "./SupplementManager";
 import { TdeeSettings } from "./TdeeSettings";
 import { TrainingMaxesSettings } from "./TrainingMaxesSettings";
 import type { ParsedWorkbook } from "../lib/parser/parseFile";
-import { IconCalendarTab, IconCapsule, IconChevronLeft, IconDumbbell, IconLink, IconTrends } from "./icons";
+import { IconCalendarTab, IconCapsule, IconChevronLeft, IconDumbbell, IconLink, IconMoon, IconTrends } from "./icons";
 
 type ImportScreen =
   | { name: "upload" }
   | { name: "reviewing"; parsed: ParsedWorkbook }
   | { name: "imported"; planId: string; planName: string };
 
-type SettingsSection = "home" | "import" | "managePlans" | "supplements" | "trainingMaxes" | "tdee";
+type SettingsSection = "home" | "import" | "managePlans" | "supplements" | "trainingMaxes" | "tdee" | "restDays";
 
 const SECTION_TITLES: Record<Exclude<SettingsSection, "home">, string> = {
   import: "Import a Plan",
@@ -22,6 +23,7 @@ const SECTION_TITLES: Record<Exclude<SettingsSection, "home">, string> = {
   supplements: "Manage Supplements",
   trainingMaxes: "Training Maxes",
   tdee: "TDEE Settings",
+  restDays: "Manage Rest Days",
 };
 
 export interface SettingsViewProps {
@@ -70,6 +72,13 @@ export function SettingsView({ onBack }: SettingsViewProps) {
               </span>
               <IconChevronLeft className="list-row__chev" width={15} height={15} />
             </button>
+            <button type="button" className="list-row" onClick={() => setSection("restDays")}>
+              <span className="list-row__l">
+                <IconMoon width={17} height={17} />
+                <span>Manage Rest Days</span>
+              </span>
+              <IconChevronLeft className="list-row__chev" width={15} height={15} />
+            </button>
           </div>
 
           <p className="settings-view__section-label">Plans</p>
@@ -95,6 +104,8 @@ export function SettingsView({ onBack }: SettingsViewProps) {
       {section === "trainingMaxes" && <TrainingMaxesSettings />}
 
       {section === "tdee" && <TdeeSettings />}
+
+      {section === "restDays" && <ManageRestDays />}
 
       {section === "import" && (
         <>

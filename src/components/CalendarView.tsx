@@ -24,9 +24,7 @@ import {
   removeCalendarDay,
   removeManualRestDay,
   schedulePlan,
-  setDefaultRestWeekdays,
   shiftScheduleForward,
-  unschedulePlan,
   updateScheduleRestWeekdays,
   type ScheduleOverlap,
 } from "../lib/db/calendar";
@@ -35,6 +33,8 @@ import { PlanStartingMaxes } from "./PlanStartingMaxes";
 import { NutritionView } from "./NutritionView";
 import { DailyCheckIn } from "./DailyCheckIn";
 import { IndependentOneRepMaxTests } from "./IndependentOneRepMaxTests";
+import { WeekdayPicker } from "./WeekdayPicker";
+import { WEEKDAY_LABELS } from "../lib/weekdays";
 import { IconDumbbell, IconMoon, IconTrophy } from "./icons";
 import { PageHeader } from "./PageHeader";
 
@@ -47,7 +47,6 @@ interface Props {
   refreshSignal?: number;
 }
 
-const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH_LABELS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
@@ -91,36 +90,6 @@ function buildMonthGrid(year: number, monthIndex: number): string[] {
     cursor = addDaysISO(cursor, 1);
   }
   return dates;
-}
-
-/** Click order is preserved (not sorted) — it's the priority order used to fill weeks with fewer rest days. */
-function toggleWeekday(list: number[], day: number): number[] {
-  return list.includes(day) ? list.filter((d) => d !== day) : [...list, day];
-}
-
-function WeekdayPicker({ value, onChange }: { value: number[]; onChange: (v: number[]) => void }) {
-  return (
-    <div className="weekday-picker">
-      <div className="weekday-picker__buttons">
-        {WEEKDAY_LABELS.map((label, i) => (
-          <button
-            type="button"
-            key={label}
-            className={value.includes(i) ? "weekday-picker__day weekday-picker__day--active" : "weekday-picker__day"}
-            onClick={() => onChange(toggleWeekday(value, i))}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {value.length > 0 && (
-        <p className="weekday-picker__priority muted">
-          Priority: {value.map((d) => WEEKDAY_LABELS[d]).join(" → ")} — weeks with fewer rest days use only the
-          highest-priority ones.
-        </p>
-      )}
-    </div>
-  );
 }
 
 interface GridEntry {
@@ -196,9 +165,6 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
   const [pickRestWeekdays, setPickRestWeekdays] = useState<number[]>([]);
   const [pickOverlaps, setPickOverlaps] = useState<ScheduleOverlap[]>([]);
 
-  const [showSettings, setShowSettings] = useState(false);
-  const [showManage, setShowManage] = useState(false);
-  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const [isScheduling, setIsScheduling] = useState(false);
 
   const gridDates = useMemo(() => buildMonthGrid(viewYear, viewMonth), [viewYear, viewMonth]);
@@ -363,19 +329,6 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
     }
   }
 
-  async function handleSaveDefault() {
-    await setDefaultRestWeekdays(defaultRestWeekdays);
-  }
-
-  async function handleRemoveSchedule(planScheduleId: string) {
-    await unschedulePlan(planScheduleId);
-    setConfirmRemove(null);
-    if (selectedDate && entriesByDate.get(selectedDate)?.schedule?.id === planScheduleId) {
-      setSelectedDate(null);
-    }
-    await refreshAll();
-  }
-
   const selectedEntry = selectedDate ? entriesByDate.get(selectedDate) : undefined;
   const selectedCustomWorkout = selectedDate ? customWorkoutsByDate.get(selectedDate) : undefined;
   const selectedIsManualRest = selectedDate ? manualRestDates.has(selectedDate) : false;
@@ -387,78 +340,8 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
   return (
     <div className="calendar-view">
       <PageHeader title="Calendar" subtitle={headerSubtitle} onOpenSettings={onOpenSettings} />
-      <div className="calendar-view__toolbar">
-        <button
-          type="button"
-          className="btn-toggle btn-toggle--icon"
-          aria-pressed={showSchedule}
-          onClick={() => setShowSchedule((v) => !v)}
-        >
-          +
-        </button>
-        <button
-          type="button"
-          className="btn-toggle"
-          aria-pressed={showSettings}
-          onClick={() => setShowSettings((v) => !v)}
-        >
-          Rest days
-        </button>
-        <button
-          type="button"
-          className="btn-toggle"
-          aria-pressed={showManage}
-          onClick={() => setShowManage((v) => !v)}
-        >
-          Edit plans
-        </button>
-      </div>
 
       {plans.length === 0 && <p className="muted">No workout plans imported yet.</p>}
-
-      {showManage && (
-        <div className="calendar-view__panel">
-          {schedules.length === 0 && <p className="muted">No plans scheduled yet.</p>}
-          {schedules.map((s) => {
-            const plan = plans.find((p) => p.id === s.planId);
-            return (
-              <div className="scheduled-plan-row" key={s.id}>
-                <span>
-                  <strong>{plan?.name ?? "Unknown plan"}</strong>{" "}
-                  <span className="muted">
-                    · starts {formatDateLong(s.startDate)} · rest days:{" "}
-                    {s.restWeekdays.length > 0 ? s.restWeekdays.map((d) => WEEKDAY_LABELS[d]).join(", ") : "as written in the plan"}
-                  </span>
-                </span>
-                {confirmRemove === s.id ? (
-                  <span className="scheduled-plan-row__confirm">
-                    Remove from calendar? Logged workouts and training maxes are kept.
-                    <button type="button" className="destructive" onClick={() => void handleRemoveSchedule(s.id)}>
-                      Confirm
-                    </button>
-                    <button type="button" className="link-button" onClick={() => setConfirmRemove(null)}>
-                      Cancel
-                    </button>
-                  </span>
-                ) : (
-                  <button type="button" className="link-button" onClick={() => setConfirmRemove(s.id)}>
-                    Remove from calendar
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {showSettings && (
-        <div className="calendar-view__panel">
-          <WeekdayPicker value={defaultRestWeekdays} onChange={setDefaultRestWeekdaysState} />
-          <button type="button" onClick={() => void handleSaveDefault()}>
-            Save default
-          </button>
-        </div>
-      )}
 
       {showSchedule && (
         <div className="calendar-view__panel">
@@ -516,6 +399,19 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
             disabled={!pickPlanId || !pickStartDate || isScheduling}
           >
             {isScheduling ? "Scheduling…" : "Schedule"}
+          </button>
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => {
+              setShowSchedule(false);
+              setPickPlanId("");
+              setPickStartDate("");
+              setPickRestWeekdays([]);
+              setPickOverlaps([]);
+            }}
+          >
+            Cancel
           </button>
         </div>
       )}
@@ -798,7 +694,16 @@ function DayDetail({
               </button>
             </div>
           ) : (
-            <p className="muted">No workout scheduled for this day.</p>
+            <div className="day-detail__manual-rest">
+              <p className="muted">No workout scheduled for this day.</p>
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => void addManualRestDay(dateISO).then(onChanged)}
+              >
+                Mark as rest day
+              </button>
+            </div>
           )}
           <FromScratchControls dateISO={dateISO} customWorkout={customWorkout} onBuildFromScratch={onBuildFromScratch} />
           <div className="calendar-view__toolbar">
@@ -973,7 +878,7 @@ function DayWorkoutDetail({
 
       {calendarDay.status !== "completed" && (
         <div className="day-detail__actions">
-          <button type="button" className="btn-toggle" onClick={() => void handleMarkMissed()}>
+          <button type="button" className="btn-toggle btn-toggle--sm" onClick={() => void handleMarkMissed()}>
             Mark missed
           </button>
           {shifting ? (
@@ -997,7 +902,7 @@ function DayWorkoutDetail({
           ) : (
             <button
               type="button"
-              className="btn-toggle"
+              className="btn-toggle btn-toggle--sm"
               aria-pressed={shifting}
               onClick={() => setShifting(true)}
             >
@@ -1018,7 +923,7 @@ function DayWorkoutDetail({
           ) : (
             <button
               type="button"
-              className="btn-toggle"
+              className="btn-toggle btn-toggle--sm"
               aria-pressed={moving}
               onClick={() => setMoving(true)}
             >
@@ -1038,7 +943,7 @@ function DayWorkoutDetail({
           ) : (
             <button
               type="button"
-              className="btn-toggle"
+              className="btn-toggle btn-toggle--sm"
               aria-pressed={confirmRemoveDay}
               onClick={() => setConfirmRemoveDay(true)}
             >
@@ -1046,7 +951,7 @@ function DayWorkoutDetail({
             </button>
           )}
           {day.kind === "training" && !isManualRest && (
-            <button type="button" className="btn-toggle" onClick={() => void handleMakeRestDay()}>
+            <button type="button" className="btn-toggle btn-toggle--sm" onClick={() => void handleMakeRestDay()}>
               Make this a rest day
             </button>
           )}
