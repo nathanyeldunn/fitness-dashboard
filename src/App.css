@@ -207,7 +207,7 @@
 }
 
 .error {
-  color: var(--error);
+  color: var(--danger);
 }
 
 .link-button {
@@ -251,7 +251,7 @@ button:active:not(:disabled) {
 button.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--on-dark);
+  color: var(--text);
   border-radius: var(--radius-pill);
   padding: 11px 22px;
   font-size: var(--fs-body);
@@ -307,13 +307,13 @@ button.btn-toggle {
 }
 
 button.btn-toggle:hover {
-  background: var(--accent-bg);
+  background: var(--accent-muted-bg);
 }
 
 button.btn-toggle[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--on-dark);
+  color: var(--text);
 }
 
 button.btn-toggle[aria-pressed="true"]:hover {
@@ -363,7 +363,7 @@ a:focus-visible,
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--bg);
-  color: var(--text-h);
+  color: var(--text);
   padding: 9px 12px;
   transition: border-color 0.12s ease;
 }
@@ -393,7 +393,7 @@ a:focus-visible,
 
 .dropzone:hover {
   border-color: var(--accent);
-  background: var(--bg-alt);
+  background: var(--surface);
 }
 
 /* Confirmation screen */
@@ -423,12 +423,12 @@ a:focus-visible,
 }
 
 .sheet-tab:hover {
-  background: var(--bg-alt);
+  background: var(--surface);
 }
 
 .sheet-tab--active,
 .sheet-tab--active:hover {
-  background: var(--accent-bg);
+  background: var(--accent-muted-bg);
   color: var(--accent);
 }
 
@@ -450,9 +450,9 @@ a:focus-visible,
 
 .plan-name-row input {
   font-family: var(--display);
-  font-size: var(--fs-card-h);
+  font-size: var(--fs-card-title);
   font-weight: 600;
-  color: var(--text-h);
+  color: var(--text);
   padding: 9px 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -471,7 +471,7 @@ a:focus-visible,
 }
 
 .summary-bar span {
-  background: var(--bg-alt);
+  background: var(--surface);
   color: var(--text);
   border-radius: var(--radius-pill);
   padding: 7px 14px;
@@ -497,10 +497,10 @@ a:focus-visible,
 
 .week-card__label {
   font-family: var(--display);
-  font-size: var(--fs-card-h);
+  font-size: var(--fs-card-title);
   font-weight: 600;
-  letter-spacing: var(--tracking-tight);
-  color: var(--text-h);
+  letter-spacing: normal;
+  color: var(--text);
   padding: 6px 10px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
@@ -509,7 +509,7 @@ a:focus-visible,
 }
 
 .week-card__label:hover {
-  background: var(--bg-alt);
+  background: var(--surface);
 }
 
 .week-card__label:focus {
@@ -522,8 +522,8 @@ a:focus-visible,
   width: 100%;
   font-size: var(--fs-secondary);
   color: var(--text);
-  background: var(--bg-alt);
-  border: 1px solid var(--border);
+  background: var(--surface);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
   padding: 9px 12px;
   margin-bottom: var(--space-4);
@@ -538,36 +538,36 @@ a:focus-visible,
 .week-card__flagged {
   margin-top: var(--space-5);
   padding-top: var(--space-4);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-hairline);
 }
 
 .week-card__flagged h4 {
   margin: 0 0 var(--space-3);
-  font-size: var(--fs-eyebrow);
+  font-size: var(--fs-secondary);
   font-weight: 400;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--warn);
+  color: var(--warning);
 }
 
 .badge {
   display: inline-block;
-  font-size: var(--fs-eyebrow);
+  font-size: var(--fs-secondary);
   font-weight: 400;
   padding: 3px 10px;
   border-radius: var(--radius-pill);
-  background: var(--accent-bg);
+  background: var(--accent-muted-bg);
   color: var(--accent);
   margin-left: 6px;
 }
 
 .badge--warn {
-  background: var(--warn-bg);
-  color: var(--warn);
+  background: var(--warning-bg);
+  color: var(--warning);
 }
 
 .day-card {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
   padding: 12px 14px;
   background: var(--surface);
@@ -578,7 +578,7 @@ a:focus-visible,
 }
 
 .day-card.confidence-low {
-  border-color: var(--warn);
+  border-color: var(--warning);
 }
 
 .day-card__row {
@@ -595,7 +595,7 @@ a:focus-visible,
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
-  color: var(--text-h);
+  color: var(--text);
 }
 
 .day-card__row select {
@@ -610,7 +610,7 @@ a:focus-visible,
 }
 
 .day-card__meta {
-  font-size: var(--fs-eyebrow);
+  font-size: var(--fs-secondary);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -618,8 +618,8 @@ a:focus-visible,
 .day-card__notes {
   margin: var(--space-3) 0 0;
   padding-left: 18px;
-  font-size: var(--fs-eyebrow);
-  color: var(--warn);
+  font-size: var(--fs-secondary);
+  color: var(--warning);
 }
 
 .exercise-table-wrap {
@@ -637,22 +637,22 @@ a:focus-visible,
 .exercise-table td {
   text-align: left;
   padding: 8px 10px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-hairline);
   vertical-align: top;
   white-space: nowrap;
 }
 
 .exercise-table th {
-  font-size: var(--fs-eyebrow);
+  font-size: var(--fs-secondary);
   font-weight: 400;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-muted);
-  background: var(--bg-alt);
+  background: var(--surface);
 }
 
 .exercise-table td {
-  color: var(--text-h);
+  color: var(--text);
 }
 
 .exercise-table__notes {
@@ -664,7 +664,7 @@ a:focus-visible,
 /* Flagged blocks */
 
 .flagged-block {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-left: 3px solid var(--warning);
   background: var(--surface);
   border-radius: var(--radius-md);
@@ -674,7 +674,7 @@ a:focus-visible,
 }
 
 .flagged-block__text {
-  color: var(--text-h);
+  color: var(--text);
 }
 
 .flagged-block__reason {
@@ -696,7 +696,7 @@ a:focus-visible,
   gap: var(--space-3);
   margin-top: var(--space-5);
   padding-top: var(--space-4);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-hairline);
 }
 
 /* Import summary */
@@ -714,7 +714,7 @@ a:focus-visible,
 
 .import-summary__days li {
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
   font-size: var(--fs-secondary);
 }
@@ -735,7 +735,7 @@ a:focus-visible,
   width: 100%;
   text-align: left;
   padding: 12px 16px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
   font-size: var(--fs-body);
@@ -743,7 +743,7 @@ a:focus-visible,
 
 .picker__item:hover {
   border-color: var(--accent);
-  background: var(--bg-alt);
+  background: var(--surface);
 }
 
 .picker__item--rest {
@@ -752,7 +752,7 @@ a:focus-visible,
 }
 
 .picker__item--rest:hover {
-  border-color: var(--border);
+  border-color: var(--border-hairline);
   background: var(--surface-raised);
 }
 
@@ -766,7 +766,7 @@ a:focus-visible,
 
 .independent-tests__row {
   padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-hairline);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -790,8 +790,8 @@ a:focus-visible,
 
 .independent-tests__label {
   font-weight: 600;
-  color: var(--text-h);
-  font-size: var(--fs-card-h);
+  color: var(--text);
+  font-size: var(--fs-card-title);
 }
 
 .independent-tests__inputs {
@@ -808,7 +808,7 @@ a:focus-visible,
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
-  color: var(--text-h);
+  color: var(--text);
 }
 
 .independent-tests__calculated {
@@ -833,7 +833,7 @@ a:focus-visible,
 
 .training-maxes-settings__plan {
   padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-hairline);
 }
 
 .training-maxes-settings__plan:first-child {
@@ -843,7 +843,7 @@ a:focus-visible,
 
 .training-maxes-settings__plan h4 {
   margin: 0;
-  color: var(--text-h);
+  color: var(--text);
 }
 
 /* Plan starting maxes */
@@ -855,7 +855,7 @@ a:focus-visible,
 .starting-maxes__panel {
   margin-top: 10px;
   padding: 16px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
   background: var(--surface);
   display: flex;
@@ -874,17 +874,17 @@ a:focus-visible,
   width: 70px;
   flex-shrink: 0;
   font-weight: 600;
-  color: var(--text-h);
+  color: var(--text);
   font-size: var(--fs-secondary);
 }
 
 .starting-maxes__input {
   width: 90px;
   padding: 5px 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
-  color: var(--text-h);
+  color: var(--text);
 }
 
 .starting-maxes__status {
@@ -956,7 +956,7 @@ a:focus-visible,
 }
 
 .exercise-log-card {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
   background: var(--surface);
@@ -1030,7 +1030,7 @@ a:focus-visible,
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
-  color: var(--text-h);
+  color: var(--text);
   font-size: var(--fs-secondary);
 }
 
@@ -1044,7 +1044,7 @@ a:focus-visible,
   margin: 0;
   padding: var(--space-4);
   border-radius: var(--radius-md);
-  background: var(--bg-alt);
+  background: var(--surface);
   color: var(--text);
   font-size: var(--fs-secondary);
   display: flex;
@@ -1058,13 +1058,13 @@ a:focus-visible,
 }
 
 .exercise-log-card__1rm-hint strong {
-  color: var(--text-h);
+  color: var(--text);
 }
 
 .exercise-log-card__1rm-hint button {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--on-dark);
+  color: var(--text);
   border-radius: var(--radius-pill);
   padding: 10px 20px;
 }
@@ -1273,7 +1273,7 @@ a:focus-visible,
   font-family: var(--display);
   font-size: var(--fs-section);
   font-weight: 600;
-  letter-spacing: var(--tracking-tight);
+  letter-spacing: normal;
 }
 
 .progressive-overload-sheet__tested-badge {
@@ -1289,7 +1289,7 @@ a:focus-visible,
 }
 
 .progressive-overload-sheet__deltas strong {
-  color: var(--text-h);
+  color: var(--text);
 }
 
 .progressive-overload-sheet__avg-toggle {
@@ -1301,12 +1301,12 @@ a:focus-visible,
 }
 
 .progressive-overload-sheet__tabs {
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-hairline);
   padding-bottom: var(--space-2);
 }
 
 .progressive-overload-sheet__chart {
-  background: var(--bg-alt);
+  background: var(--surface);
   border-radius: var(--radius-md);
   padding: var(--space-4);
 }
@@ -1377,7 +1377,7 @@ a:focus-visible,
   font-size: var(--fs-page-title);
   font-weight: var(--fw-page-title);
   letter-spacing: normal;
-  color: var(--text-h);
+  color: var(--text);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -1387,7 +1387,7 @@ a:focus-visible,
 }
 
 .custom-workout-view__title:hover {
-  background: var(--bg-alt);
+  background: var(--surface);
 }
 
 .custom-workout-view__title:focus {
@@ -1404,8 +1404,8 @@ a:focus-visible,
   font-family: var(--display);
   font-size: var(--fs-section);
   font-weight: 600;
-  letter-spacing: var(--tracking-tight);
-  color: var(--text-h);
+  letter-spacing: normal;
+  color: var(--text);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
@@ -1434,7 +1434,7 @@ a:focus-visible,
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
-  color: var(--text-h);
+  color: var(--text);
   padding: 9px 12px;
   font: inherit;
 }
@@ -1490,9 +1490,9 @@ a:focus-visible,
 }
 
 .calendar-view__panel {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
-  background: var(--bg-alt);
+  background: var(--surface);
   padding: var(--space-5);
   display: flex;
   flex-direction: column;
@@ -1511,20 +1511,20 @@ a:focus-visible,
 .calendar-view__field select {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
-  color: var(--text-h);
+  color: var(--text);
   font-size: var(--fs-body);
 }
 
 .overlap-warning {
-  border: 1px solid var(--warn-bg);
-  background: var(--warn-bg);
+  border: 1px solid var(--warning-bg);
+  background: var(--warning-bg);
   border-radius: var(--radius-md);
   padding: 12px 14px;
   font-size: var(--fs-secondary);
-  color: var(--warn);
+  color: var(--warning);
 }
 
 .overlap-warning ul {
@@ -1544,22 +1544,22 @@ a:focus-visible,
 }
 
 .weekday-picker__priority {
-  font-size: var(--fs-eyebrow);
+  font-size: var(--fs-secondary);
   color: var(--text-muted);
   margin: 0;
 }
 
 .weekday-picker__day {
   padding: 6px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
   color: var(--text);
-  font-size: var(--fs-eyebrow);
+  font-size: var(--fs-secondary);
 }
 
 .weekday-picker__day--active {
-  background: var(--accent-bg);
+  background: var(--accent-muted-bg);
   border-color: var(--accent-border);
   color: var(--accent);
 }
@@ -1571,7 +1571,7 @@ a:focus-visible,
   gap: 12px;
   flex-wrap: wrap;
   padding: 10px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-hairline);
   font-size: var(--fs-secondary);
 }
 
@@ -1583,8 +1583,8 @@ a:focus-visible,
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--warn);
-  font-size: var(--fs-eyebrow);
+  color: var(--warning);
+  font-size: var(--fs-secondary);
 }
 
 /* Wraps the month header + grid + legend as one elevated card (mockup's
@@ -1611,8 +1611,8 @@ a:focus-visible,
   font-family: var(--display);
   font-size: var(--fs-section);
   font-weight: 600;
-  letter-spacing: var(--tracking-tight);
-  color: var(--text-h);
+  letter-spacing: normal;
+  color: var(--text);
 }
 
 .month-grid {
@@ -1640,7 +1640,7 @@ a:focus-visible,
   gap: 2px;
   aspect-ratio: 1 / 1;
   padding: 0;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
   background: var(--bg);
   transition: border-color 0.12s ease, background-color 0.12s ease, opacity 0.12s ease;
@@ -1665,7 +1665,7 @@ a:focus-visible,
 
 .month-grid__cell--selected .month-grid__badge,
 .month-grid__cell--today .month-grid__badge {
-  color: var(--on-dark);
+  color: var(--text);
 }
 
 .month-grid__cell:hover {
@@ -1686,7 +1686,7 @@ a:focus-visible,
 /* Rest days: a distinctly different grey — a parchment fill with a
  * legible muted number (no fade), so they read as real, inactive days. */
 .month-grid__cell--rest {
-  background: var(--bg-alt);
+  background: var(--surface);
 }
 
 .month-grid__cell--rest .month-grid__daynum {
@@ -1703,7 +1703,7 @@ a:focus-visible,
 }
 
 .month-grid__cell--today .month-grid__daynum {
-  color: var(--on-dark);
+  color: var(--text);
 }
 
 /* 1RM-test day: solid warning fill with dark text/icon (mockup .day.test) —
@@ -1726,7 +1726,7 @@ a:focus-visible,
 }
 
 .month-grid__cell--missed {
-  border-color: var(--warn);
+  border-color: var(--warning);
 }
 
 /* Selected day: solid fill so it stays distinct from other states. */
@@ -1737,13 +1737,13 @@ a:focus-visible,
 }
 
 .month-grid__cell--selected .month-grid__daynum {
-  color: var(--on-dark);
+  color: var(--text);
 }
 
 .month-grid__daynum {
   font-weight: 700;
   font-size: 13px;
-  color: var(--text-h);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1846,8 +1846,8 @@ a:focus-visible,
   font-family: var(--display);
   font-size: var(--fs-section);
   font-weight: 600;
-  letter-spacing: var(--tracking-tight);
-  color: var(--text-h);
+  letter-spacing: normal;
+  color: var(--text);
 }
 
 .day-detail__actions {
@@ -1869,9 +1869,9 @@ a:focus-visible,
 
 .check-in-section .daily-totals__protein {
   font-family: var(--sans);
-  font-size: var(--fs-card-h);
+  font-size: var(--fs-card-title);
   font-weight: 400;
-  letter-spacing: var(--tracking-caption);
+  letter-spacing: normal;
   line-height: 1.24;
 }
 
@@ -1907,24 +1907,24 @@ a:focus-visible,
 .schedule-day__shift-input {
   width: 48px;
   padding: 3px 6px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
-  color: var(--text-h);
+  color: var(--text);
 }
 
 .badge--completed {
-  background: var(--accent-bg);
+  background: var(--accent-muted-bg);
   color: var(--accent);
 }
 
 .badge--missed {
-  background: var(--warn-bg);
-  color: var(--warn);
+  background: var(--warning-bg);
+  color: var(--warning);
 }
 
 .badge--scheduled {
-  background: var(--bg-alt);
+  background: var(--surface);
   color: var(--text-muted);
 }
 
@@ -2106,7 +2106,7 @@ a:focus-visible,
 }
 
 .daily-totals {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   background: var(--surface);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
@@ -2117,15 +2117,15 @@ a:focus-visible,
 
 .daily-totals__protein {
   font-family: var(--display);
-  font-size: var(--fs-hero);
+  font-size: var(--fs-page-title);
   font-weight: 600;
-  letter-spacing: var(--tracking-tight);
-  color: var(--hero);
+  letter-spacing: normal;
+  color: var(--text);
   line-height: 1.05;
 }
 
 .daily-totals__protein--met {
-  color: var(--hero);
+  color: var(--text);
 }
 
 .daily-totals__row {
@@ -2159,7 +2159,7 @@ a:focus-visible,
 
 .food-log-row__name {
   font-weight: 600;
-  color: var(--text-h);
+  color: var(--text);
   flex: 1 1 160px;
 }
 
@@ -2209,7 +2209,7 @@ a:focus-visible,
   gap: 12px;
   flex-wrap: wrap;
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
   background: var(--surface);
   font-size: var(--fs-secondary);
@@ -2232,10 +2232,10 @@ a:focus-visible,
 .ingredient-row__amount input {
   width: 64px;
   padding: 4px 6px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
-  color: var(--text-h);
+  color: var(--text);
 }
 
 .ingredient-row__macros {
@@ -2262,10 +2262,10 @@ a:focus-visible,
 
 .food-search__key-input input {
   padding: 5px 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
-  color: var(--text-h);
+  color: var(--text);
   min-width: 220px;
 }
 
@@ -2297,10 +2297,10 @@ a:focus-visible,
 
 .food-search__confirm input {
   padding: 6px 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
-  color: var(--text-h);
+  color: var(--text);
   width: 100px;
 }
 
@@ -2311,10 +2311,10 @@ a:focus-visible,
 
 .food-search__unit-row select {
   padding: 6px 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
-  color: var(--text-h);
+  color: var(--text);
   font-size: var(--fs-secondary);
 }
 
@@ -2376,7 +2376,7 @@ a:focus-visible,
   padding: 0 18px;
   border-radius: var(--radius-pill);
   background: var(--accent);
-  color: var(--on-dark);
+  color: var(--text);
   font-weight: 700;
   font-size: 13.5px;
 }
@@ -2397,7 +2397,7 @@ a:focus-visible,
   padding: 12px;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
-  background: var(--bg-alt);
+  background: var(--surface);
 }
 
 .check-in-checklist__list {
@@ -2421,9 +2421,9 @@ a:focus-visible,
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
-  background: var(--bg-alt);
+  background: var(--surface);
 }
 
 .supplement-manager__add {
@@ -2434,10 +2434,10 @@ a:focus-visible,
 .supplement-manager__add input {
   flex: 1;
   padding: 6px 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
-  color: var(--text-h);
+  color: var(--text);
 }
 
 .supplement-manager__list {
@@ -2469,7 +2469,7 @@ a:focus-visible,
   flex-direction: column;
   gap: 12px;
   padding: 20px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
   background: var(--surface);
 }
@@ -2485,10 +2485,10 @@ a:focus-visible,
 .goals-view__edit input,
 .goals-view__edit select {
   padding: 6px 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
-  color: var(--text-h);
+  color: var(--text);
   width: 160px;
 }
 
@@ -2619,7 +2619,7 @@ a:focus-visible,
   flex-direction: column;
   gap: 10px;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
 }
@@ -2638,7 +2638,7 @@ a:focus-visible,
 }
 
 .line-chart__gridline {
-  stroke: var(--border);
+  stroke: var(--border-hairline);
   stroke-width: 1;
 }
 
@@ -2653,7 +2653,7 @@ a:focus-visible,
 }
 
 .line-chart__end-label {
-  fill: var(--text-h);
+  fill: var(--text);
   font-size: 11px;
   font-weight: 600;
 }
@@ -2666,7 +2666,7 @@ a:focus-visible,
 
 .line-chart__tooltip {
   align-self: flex-start;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: var(--shadow-raised);
@@ -2679,7 +2679,7 @@ a:focus-visible,
 
 .line-chart__tooltip-date {
   font-weight: 600;
-  color: var(--text-h);
+  color: var(--text);
   margin-bottom: 2px;
 }
 
@@ -2698,7 +2698,7 @@ a:focus-visible,
 
 .line-chart__tooltip-value {
   font-weight: 600;
-  color: var(--text-h);
+  color: var(--text);
 }
 
 .line-chart__legend {
@@ -2734,15 +2734,15 @@ a:focus-visible,
 
 .line-chart__table th,
 .line-chart__table td {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   padding: 4px 8px;
   text-align: left;
   white-space: nowrap;
 }
 
 .line-chart__table th {
-  color: var(--text-h);
-  background: var(--bg-alt);
+  color: var(--text);
+  background: var(--surface);
 }
 
 /* Workouts-per-week bar chart (ROLLOUT-PLAN.md Phase 12 §1 — the mockup's
