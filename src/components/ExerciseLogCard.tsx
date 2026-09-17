@@ -23,6 +23,7 @@ import { DEFAULT_REST_SECONDS, parseRestSeconds } from "../lib/restTimer";
 import { setTypePlaceholders, SET_TYPE_OPTIONS } from "../lib/setTypes";
 import { ProgressiveOverloadSheet } from "./ProgressiveOverloadSheet";
 import { ExerciseDetailSheet } from "./ExerciseDetailSheet";
+import { PlanStartingMaxForLift } from "./PlanStartingMaxForLift";
 import { RestDurationInput } from "./RestDurationInput";
 import { RestTimerBar } from "./RestTimerBar";
 import { IconTrends } from "./icons";
@@ -341,9 +342,15 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
               </p>
               <button type="button" onClick={() => void applyCalculatedMax()} disabled={maxApplied}>
                 {maxApplied
-                  ? "Logged — will suggest this for your next plan's starting max"
+                  ? "Logged"
                   : `Update ${LIFT_LABELS[lift]} training max to ${calculatedMax} lbs`}
               </button>
+              {maxApplied && (
+                <>
+                  <p className="muted">Apply this to a specific plan's starting max:</p>
+                  <PlanStartingMaxForLift lift={lift} />
+                </>
+              )}
             </>
           )}
         </div>

@@ -12,6 +12,7 @@ import {
 import type { CustomExerciseRecord, CustomWorkoutRecord, PerformedSetRecord } from "../lib/db/schema";
 import { CustomExerciseCard } from "./CustomExerciseCard";
 import { ElapsedClock } from "./ElapsedClock";
+import { IndependentOneRepMaxTests } from "./IndependentOneRepMaxTests";
 import { IconChevronLeft } from "./icons";
 
 interface Props {
@@ -38,6 +39,7 @@ export function CustomWorkoutView({ date, onBack, onOpenPlanDay }: Props) {
   const [scheduledPlanDayId, setScheduledPlanDayId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [show1RMTest, setShow1RMTest] = useState(false);
 
   async function loadExercises(workoutId: string) {
     const ex = await getCustomExercises(workoutId);
@@ -145,6 +147,16 @@ export function CustomWorkoutView({ date, onBack, onOpenPlanDay }: Props) {
       <p className="workout-log__date">
         {formatDateLong(date)} · built from scratch · <ElapsedClock startedAt={workout.createdAt} />
       </p>
+
+      <button
+        type="button"
+        className="btn-toggle btn-toggle--sm"
+        aria-pressed={show1RMTest}
+        onClick={() => setShow1RMTest((v) => !v)}
+      >
+        1RM test
+      </button>
+      {show1RMTest && <IndependentOneRepMaxTests />}
 
       {scheduledPlanDayId && (
         <button type="button" className="link-button" onClick={() => void handleSwitchToPlan()}>

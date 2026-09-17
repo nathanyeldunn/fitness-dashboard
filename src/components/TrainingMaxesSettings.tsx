@@ -1,46 +1,27 @@
-import { useEffect, useState } from "react";
-import { db } from "../lib/db/database";
-import type { PlanRecord } from "../lib/db/schema";
-import { IndependentOneRepMaxTests } from "./IndependentOneRepMaxTests";
-import { PlanStartingMaxes } from "./PlanStartingMaxes";
+import { CANONICAL_LIFTS } from "../lib/lifts";
+import { OneRepMaxTestRow } from "./OneRepMaxTestRow";
+import { PlanStartingMaxForLift } from "./PlanStartingMaxForLift";
 
 /**
- * Training maxes, reachable generally instead of only mid-schedule
- * (ROLLOUT-PLAN.md Phase 7). PlanStartingMaxes and IndependentOneRepMaxTests
- * are kept as two separate entries here on purpose — whether they should
- * consolidate into one flow is still pinned/undecided, so this just gives
- * both an always-reachable home rather than merging them.
+ * Training maxes, unified per lift (Phase D2) — one section per canonical
+ * lift: log a new value (test or manual, via OneRepMaxTestRow), then apply
+ * it to whichever imported plan(s) it should become the starting max for
+ * (PlanStartingMaxForLift). Replaces the old plan-major layout (one section
+ * per plan listing all 4 lifts), which stays intact elsewhere
+ * (PlanStartingMaxes.tsx) for contexts that are legitimately about one
+ * specific plan — scheduling it, or its row in Manage Imported Plans.
  */
 export function TrainingMaxesSettings() {
-  const [plans, setPlans] = useState<PlanRecord[]>([]);
-
-  useEffect(() => {
-    void db.plans
-      .orderBy("importedAt")
-      .reverse()
-      .toArray()
-      .then(setPlans);
-  }, []);
-
   return (
     <div className="training-maxes-settings">
-      <IndependentOneRepMaxTests />
-
-      <section className="check-in-section">
-        <h3>Plan starting maxes</h3>
-        {plans.length === 0 ? (
-          <p className="muted">No plans imported yet.</p>
-        ) : (
-          <div className="training-maxes-settings__plans">
-            {plans.map((p) => (
-              <div key={p.id} className="training-maxes-settings__plan">
-                <h4>{p.name}</h4>
-                <PlanStartingMaxes planId={p.id} />
-              </div>
-            ))}
+      {CANONICAL_LIFTS.map((lift) => (
+        <section className="check-in-section" key={lift}>
+          <div className="independent-tests__panel">
+            <OneRepMaxTestRow lift={lift} />
           </div>
-        )}
-      </section>
+          <PlanStartingMaxForLift lift={lift} />
+        </section>
+      ))}
     </div>
   );
 }
