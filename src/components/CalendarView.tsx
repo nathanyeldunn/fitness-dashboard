@@ -13,29 +13,32 @@ import {
   addManualRestDay,
   computeScheduleEndDate,
   findOverlappingSchedules,
+  findRippleCandidate,
   getCalendarDaysInRange,
   getCalendarDaysOnDate,
   getCalendarSettings,
   getManualRestDays,
-  getOneRepMaxTestDayIds,
   getPlanSchedules,
+  getScheduleActualRange,
   markDayStatus,
   moveCalendarDay,
   removeCalendarDay,
   removeManualRestDay,
+  rescheduleToStartDate,
   schedulePlan,
   shiftScheduleForward,
   updateScheduleRestWeekdays,
+  type RippleCandidate,
   type ScheduleOverlap,
 } from "../lib/db/calendar";
-import { getCustomWorkoutsInRange, getOneRepMaxTestWorkoutIds } from "../lib/db/customWorkouts";
+import { getCustomWorkoutsInRange } from "../lib/db/customWorkouts";
+import { getOneRepMaxTestOutcomes, type OneRepMaxTestOutcome } from "../lib/db/trainingMaxes";
 import { PlanStartingMaxes } from "./PlanStartingMaxes";
 import { NutritionView } from "./NutritionView";
 import { DailyCheckIn } from "./DailyCheckIn";
-import { IndependentOneRepMaxTests } from "./IndependentOneRepMaxTests";
 import { WeekdayPicker } from "./WeekdayPicker";
 import { WEEKDAY_LABELS } from "../lib/weekdays";
-import { IconDumbbell, IconMoon, IconTrophy } from "./icons";
+import { IconDumbbell, IconMoon, IconTrophy, IconX } from "./icons";
 import { PageHeader } from "./PageHeader";
 
 interface Props {
@@ -119,7 +122,7 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
   const [entriesByDate, setEntriesByDate] = useState<Map<string, GridEntry>>(new Map());
   const [customWorkoutsByDate, setCustomWorkoutsByDate] = useState<Map<string, CustomWorkoutRecord>>(new Map());
   const [manualRestDates, setManualRestDates] = useState<Set<string>>(new Set());
-  const [oneRepMaxTestDates, setOneRepMaxTestDates] = useState<Set<string>>(new Set());
+  const [oneRepMaxOutcomeByDate, setOneRepMaxOutcomeByDate] = useState<Map<string, OneRepMaxTestOutcome>>(new Map());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
   // Swipe-down-to-close on the sheet's drag handle: the sheet follows the
@@ -194,18 +197,20 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
     const weekIds = [...new Set(days.map((d) => d.weekId))];
     const weeks = weekIds.length > 0 ? await db.weeks.where("id").anyOf(weekIds).toArray() : [];
 
-    const [oneRmDayIds, oneRmWorkoutIds] = await Promise.all([
-      getOneRepMaxTestDayIds(dayIds),
-      getOneRepMaxTestWorkoutIds(customWorkouts.map((w) => w.id)),
-    ]);
-    const oneRmDates = new Set<string>();
+    const { byDayId: oneRmOutcomeByDayId, byCustomWorkoutId: oneRmOutcomeByWorkoutId } = await getOneRepMaxTestOutcomes(
+      dayIds,
+      customWorkouts.map((w) => w.id),
+    );
+    const oneRmOutcomeByDate = new Map<string, OneRepMaxTestOutcome>();
     for (const cd of calDays) {
-      if (oneRmDayIds.has(cd.dayId)) oneRmDates.add(cd.scheduledDate);
+      const outcome = oneRmOutcomeByDayId.get(cd.dayId);
+      if (outcome) oneRmOutcomeByDate.set(cd.scheduledDate, outcome);
     }
     for (const w of customWorkouts) {
-      if (oneRmWorkoutIds.has(w.id)) oneRmDates.add(w.date);
+      const outcome = oneRmOutcomeByWorkoutId.get(w.id);
+      if (outcome) oneRmOutcomeByDate.set(w.date, outcome);
     }
-    setOneRepMaxTestDates(oneRmDates);
+    setOneRepMaxOutcomeByDate(oneRmOutcomeByDate);
 
     const dayById = new Map(days.map((d) => [d.id, d]));
     const weekById = new Map(weeks.map((w) => [w.id, w]));
@@ -455,18 +460,17 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
               !entry && !customWorkout && !isManualRest && defaultRestWeekdays.includes(weekdayOfISO(dateISO));
             const isRest = inMonth && ((entry && entry.day.kind === "rest") || isManualRest || isDefaultRest);
             const isTrainingDay = inMonth && !isRest;
-            const isOneRepMaxTestDay = inMonth && oneRepMaxTestDates.has(dateISO);
+            const oneRmOutcome = inMonth ? oneRepMaxOutcomeByDate.get(dateISO) : undefined;
+            const isOneRepMaxTestDay = Boolean(oneRmOutcome);
             const isCompleted = customWorkout?.status === "completed" || entry?.calendarDay.status === "completed";
-            const statusClass = isCompleted
-              ? "month-grid__cell--completed"
-              : entry
-                ? `month-grid__cell--${entry.calendarDay.status}`
-                : "";
+            const statusClass = entry && entry.calendarDay.status !== "completed" ? `month-grid__cell--${entry.calendarDay.status}` : "";
             const classes = [
               "month-grid__cell",
               inMonth ? "" : "month-grid__cell--outside",
               isRest ? "month-grid__cell--rest" : "",
-              isOneRepMaxTestDay ? "month-grid__cell--1rm" : "",
+              isCompleted ? "month-grid__cell--logged" : "",
+              oneRmOutcome === "newMax" ? "month-grid__cell--1rm-new" : "",
+              oneRmOutcome === "noImprovement" ? "month-grid__cell--1rm-failed" : "",
               dateISO === today ? "month-grid__cell--today" : "",
               dateISO === selectedDate ? "month-grid__cell--selected" : "",
               statusClass,
@@ -606,11 +610,13 @@ function FromScratchControls({
 
 /**
  * Shell that always renders regardless of whether this date has a scheduled
- * workout — the header, the always-on Nutrition + daily check-in sections,
- * and the 1RM test toggle are all unconditional. All workout-specific
- * behavior (status, mark missed, shift/move/remove, rest-day editing,
- * training maxes) lives in DayWorkoutDetail below and only mounts when
- * entry exists.
+ * workout — the header and the always-on Nutrition + daily check-in sections
+ * are unconditional. All workout-specific behavior (status, mark missed,
+ * shift/move/remove, rest-day editing, training maxes) lives in
+ * DayWorkoutDetail below and only mounts when entry exists. The standalone
+ * "1RM test" toggle used to live here too (Phase D2) — it moved to
+ * CustomWorkoutView, since that's where an independent test day actually
+ * gets logged.
  */
 function DayDetail({
   dateISO,
@@ -625,12 +631,39 @@ function DayDetail({
   onScheduleHere,
   onNavigateToImport,
 }: DayDetailProps) {
-  const [show1RMTest, setShow1RMTest] = useState(false);
+  // Lives here, not in DayWorkoutDetail below, because "Shift from here" can
+  // move the shifted day off this date entirely (shifting today's own day
+  // forward), which unmounts DayWorkoutDetail before a ripple prompt set
+  // there would ever render. DayDetail stays mounted for as long as the
+  // day-sheet itself is open, so the prompt survives that transition.
+  const [rippleCandidate, setRippleCandidate] = useState<RippleCandidate | null>(null);
+  const [ripplePending, setRipplePending] = useState(false);
 
-  // Collapse the 1RM test panel whenever a different day is selected.
   useEffect(() => {
-    setShow1RMTest(false);
+    setRippleCandidate(null);
   }, [dateISO]);
+
+  async function handleShifted(scheduleId: string, oldEnd: string) {
+    setRippleCandidate(await findRippleCandidate(scheduleId, oldEnd));
+  }
+
+  async function handleAcceptRipple() {
+    if (!rippleCandidate) return;
+    setRipplePending(true);
+    try {
+      const { scheduleId, newStartDate } = rippleCandidate;
+      const oldRange = await getScheduleActualRange(scheduleId);
+      await rescheduleToStartDate(scheduleId, newStartDate);
+      await onChanged();
+      setRippleCandidate(oldRange ? await findRippleCandidate(scheduleId, oldRange.end) : null);
+    } finally {
+      setRipplePending(false);
+    }
+  }
+
+  function handleDeclineRipple() {
+    setRippleCandidate(null);
+  }
 
   return (
     <div className="day-detail">
@@ -642,23 +675,14 @@ function DayDetail({
               {[entry.week?.label, entry.day.label].filter(Boolean).join(" ")}
             </p>
           )}
-          <button
-            type="button"
-            className="btn-toggle btn-toggle--sm"
-            aria-pressed={show1RMTest}
-            onClick={() => setShow1RMTest((v) => !v)}
-          >
-            1RM test
-          </button>
         </div>
-        <button type="button" className="link-button" onClick={onClose}>
-          Close
+        <button type="button" className="page-header__menu-btn" aria-label="Close" onClick={onClose}>
+          <IconX width={18} height={18} />
         </button>
       </div>
 
       <div className="calendar-view__panel">
         <div className="daily-check-in">
-          {show1RMTest && <IndependentOneRepMaxTests />}
           <section className="check-in-section">
             <h3>Nutrition</h3>
             <NutritionView date={dateISO} />
@@ -666,6 +690,23 @@ function DayDetail({
           <DailyCheckIn date={dateISO} />
         </div>
       </div>
+
+      {rippleCandidate && (
+        <div className="overlap-warning">
+          <strong>
+            This pushes into {rippleCandidate.planName} — shift it back by {rippleCandidate.shiftDays}{" "}
+            {rippleCandidate.shiftDays === 1 ? "day" : "days"} too?
+          </strong>
+          <div className="schedule-day__shift">
+            <button type="button" className="link-button" disabled={ripplePending} onClick={() => void handleAcceptRipple()}>
+              Yes, shift it too
+            </button>
+            <button type="button" className="link-button" disabled={ripplePending} onClick={handleDeclineRipple}>
+              No, leave it
+            </button>
+          </div>
+        </div>
+      )}
 
       {entry && (
         <DayWorkoutDetail
@@ -677,6 +718,7 @@ function DayDetail({
           onBuildFromScratch={onBuildFromScratch}
           onChanged={onChanged}
           onClose={onClose}
+          onShifted={handleShifted}
         />
       )}
 
@@ -731,6 +773,8 @@ interface DayWorkoutDetailProps {
   onBuildFromScratch: (dateISO: string) => void;
   onChanged: () => Promise<void>;
   onClose: () => void;
+  /** Called after a successful "Shift from here" so the parent DayDetail (which survives this day moving off the viewed date) can check for a ripple into the next plan. */
+  onShifted: (scheduleId: string, oldEnd: string) => Promise<void>;
 }
 
 function DayWorkoutDetail({
@@ -742,6 +786,7 @@ function DayWorkoutDetail({
   onBuildFromScratch,
   onChanged,
   onClose,
+  onShifted,
 }: DayWorkoutDetailProps) {
   const { calendarDay, day, schedule, plan } = entry;
   const [editingRestDays, setEditingRestDays] = useState(false);
@@ -795,9 +840,11 @@ function DayWorkoutDetail({
     if (!schedule) return;
     const shiftDays = parseInt(shiftAmount, 10);
     if (!Number.isFinite(shiftDays) || shiftDays <= 0) return;
+    const oldRange = await getScheduleActualRange(schedule.id);
     await shiftScheduleForward(schedule.id, dateISO, shiftDays);
     setShifting(false);
     await onChanged();
+    if (oldRange) await onShifted(schedule.id, oldRange.end);
   }
 
   async function handleConfirmMove() {

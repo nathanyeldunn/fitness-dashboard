@@ -4,18 +4,36 @@ import { ConfirmationScreen } from "./ConfirmationScreen";
 import { ImportSummary } from "./ImportSummary";
 import { ManageImportedPlans } from "./ManageImportedPlans";
 import { ManageRestDays } from "./ManageRestDays";
+import { PlanSequenceSettings } from "./PlanSequenceSettings";
 import { SupplementManager } from "./SupplementManager";
 import { TdeeSettings } from "./TdeeSettings";
 import { TrainingMaxesSettings } from "./TrainingMaxesSettings";
 import type { ParsedWorkbook } from "../lib/parser/parseFile";
-import { IconCalendarTab, IconCapsule, IconChevronLeft, IconDumbbell, IconLink, IconMoon, IconTrends } from "./icons";
+import {
+  IconCalendarTab,
+  IconCapsule,
+  IconChevronLeft,
+  IconDumbbell,
+  IconLink,
+  IconMoon,
+  IconReorder,
+  IconTrends,
+} from "./icons";
 
 type ImportScreen =
   | { name: "upload" }
   | { name: "reviewing"; parsed: ParsedWorkbook }
   | { name: "imported"; planId: string; planName: string };
 
-type SettingsSection = "home" | "import" | "managePlans" | "supplements" | "trainingMaxes" | "tdee" | "restDays";
+type SettingsSection =
+  | "home"
+  | "import"
+  | "managePlans"
+  | "supplements"
+  | "trainingMaxes"
+  | "tdee"
+  | "restDays"
+  | "planSequence";
 
 const SECTION_TITLES: Record<Exclude<SettingsSection, "home">, string> = {
   import: "Import a Plan",
@@ -24,6 +42,7 @@ const SECTION_TITLES: Record<Exclude<SettingsSection, "home">, string> = {
   trainingMaxes: "Training Maxes",
   tdee: "TDEE Settings",
   restDays: "Manage Rest Days",
+  planSequence: "Plan Sequence",
 };
 
 export interface SettingsViewProps {
@@ -97,6 +116,13 @@ export function SettingsView({ onBack }: SettingsViewProps) {
               </span>
               <IconChevronLeft className="list-row__chev" width={15} height={15} />
             </button>
+            <button type="button" className="list-row" onClick={() => setSection("planSequence")}>
+              <span className="list-row__l">
+                <IconReorder width={17} height={17} />
+                <span>Plan Sequence</span>
+              </span>
+              <IconChevronLeft className="list-row__chev" width={15} height={15} />
+            </button>
           </div>
         </>
       )}
@@ -130,6 +156,8 @@ export function SettingsView({ onBack }: SettingsViewProps) {
       )}
 
       {section === "managePlans" && <ManageImportedPlans />}
+
+      {section === "planSequence" && <PlanSequenceSettings />}
 
       {section === "supplements" && <SupplementManager />}
     </div>

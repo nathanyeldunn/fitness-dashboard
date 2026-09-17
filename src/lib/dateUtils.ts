@@ -10,6 +10,12 @@ export function weekdayOfISO(dateISO: string): number {
   return new Date(`${dateISO}T00:00:00Z`).getUTCDay();
 }
 
+/** Whole days from `a` to `b` (positive if b is later) — UTC-based like addDaysISO, so it stays consistent with it. */
+export function diffDaysISO(a: string, b: string): number {
+  const msPerDay = 24 * 60 * 60 * 1000;
+  return Math.round((new Date(`${b}T00:00:00Z`).getTime() - new Date(`${a}T00:00:00Z`).getTime()) / msPerDay);
+}
+
 /** Local wall-clock date, not UTC — "today" means the date on the user's own device. */
 export function todayISO(): string {
   const d = new Date();

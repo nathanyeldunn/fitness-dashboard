@@ -1,5 +1,5 @@
 import { db } from "./database";
-import { addDaysISO, weekdayOfISO } from "../dateUtils";
+import { addDaysISO, diffDaysISO, todayISO, weekdayOfISO } from "../dateUtils";
 import { getCustomWorkoutsInRange } from "./customWorkouts";
 import type {
   CalendarDayRecord,
@@ -210,6 +210,172 @@ export async function schedulePlan(planId: string, startDate: string, restWeekda
   return scheduleId;
 }
 
+/** True if any set has ever been logged against any day this schedule placed — the guard for what counts as "not started yet" (Phase D3). */
+async function scheduleHasLoggedSets(planScheduleId: string): Promise<boolean> {
+  const calDays = await db.calendarDays.where("planScheduleId").equals(planScheduleId).toArray();
+  if (calDays.length === 0) return false;
+  const dayIds = calDays.map((c) => c.dayId);
+  const exercises = await db.exercises.where("dayId").anyOf(dayIds).toArray();
+  if (exercises.length === 0) return false;
+  const count = await db.performedSets.where("exerciseId").anyOf(exercises.map((e) => e.id)).count();
+  return count > 0;
+}
+
+/** A schedule's real placed date range, read from its actual calendarDays rather than computed from startDate — accounts for any individual days already shifted/moved within it. */
+export async function getScheduleActualRange(planScheduleId: string): Promise<{ start: string; end: string } | null> {
+  const rows = await db.calendarDays.where("planScheduleId").equals(planScheduleId).toArray();
+  if (rows.length === 0) return null;
+  let start = rows[0].scheduledDate;
+  let end = rows[0].scheduledDate;
+  for (const r of rows) {
+    if (r.scheduledDate < start) start = r.scheduledDate;
+    if (r.scheduledDate > end) end = r.scheduledDate;
+  }
+  return { start, end };
+}
+
+export interface ReorderableSchedule {
+  schedule: PlanScheduleRecord;
+  planName: string;
+  startDate: string;
+  endDate: string;
+}
+
+/**
+ * Every schedule eligible for Phase D3's reordering/chaining: its start date
+ * hasn't arrived yet, and nothing has been logged against it. A plan you're
+ * mid-way through (by date or by logged history) never has its dates
+ * rewritten out from under it.
+ */
+export async function getReorderableSchedules(): Promise<ReorderableSchedule[]> {
+  const [schedules, plans] = await Promise.all([getPlanSchedules(), db.plans.toArray()]);
+  const planById = new Map(plans.map((p) => [p.id, p]));
+  const today = todayISO();
+
+  const result: ReorderableSchedule[] = [];
+  for (const schedule of schedules) {
+    if (schedule.startDate <= today) continue;
+    const plan = planById.get(schedule.planId);
+    if (!plan) continue;
+    if (await scheduleHasLoggedSets(schedule.id)) continue;
+    const endDate = await computeScheduleEndDate(schedule.planId, schedule.startDate);
+    result.push({ schedule, planName: plan.name, startDate: schedule.startDate, endDate });
+  }
+  return result.sort((a, b) => a.schedule.order - b.schedule.order);
+}
+
+/** Persists a new relative order for exactly this set of (already-filtered eligible) schedules. */
+export async function setScheduleOrder(orderedScheduleIds: string[]): Promise<void> {
+  await db.transaction("rw", db.planSchedules, async () => {
+    for (let i = 0; i < orderedScheduleIds.length; i++) {
+      await db.planSchedules.update(orderedScheduleIds[i], { order: i });
+    }
+  });
+}
+
+/**
+ * Regenerates one schedule's calendar-day placement at a new start date,
+ * using its own stored rest-weekday pattern — the same placement logic
+ * schedulePlan uses for a brand-new schedule, just replacing an existing
+ * one's dates instead of creating fresh rows. Refuses a schedule with any
+ * logged sets (Phase D3's "unstarted plans only" rule enforced at the data
+ * layer, not just the UI).
+ */
+export async function rescheduleToStartDate(planScheduleId: string, newStartDate: string): Promise<void> {
+  const schedule = await db.planSchedules.get(planScheduleId);
+  if (!schedule) return;
+  if (await scheduleHasLoggedSets(planScheduleId)) {
+    throw new Error("Can't reschedule a plan that already has logged sets.");
+  }
+
+  const daysByWeek = await getDaysByWeek(schedule.planId);
+  const placement = computePlacement(daysByWeek, newStartDate, schedule.restWeekdays);
+  const newCalendarDays: CalendarDayRecord[] = placement.map((p) => ({
+    id: makeId("cald"),
+    planScheduleId,
+    dayId: p.dayId,
+    scheduledDate: p.scheduledDate,
+    status: "scheduled",
+    manuallyMoved: false,
+  }));
+
+  const existing = await db.calendarDays.where("planScheduleId").equals(planScheduleId).toArray();
+
+  await db.transaction("rw", db.planSchedules, db.calendarDays, async () => {
+    await db.calendarDays.bulkDelete(existing.map((c) => c.id));
+    await db.calendarDays.bulkAdd(newCalendarDays);
+    await db.planSchedules.update(planScheduleId, { startDate: newStartDate });
+  });
+}
+
+/**
+ * Walks an ordered list of eligible schedules and re-chains every one after
+ * the first to start the day after the previous one's end — the first
+ * schedule's date is the anchor and is never touched. Used both by the Plan
+ * Sequence view (Settings) after a manual reorder, and internally by the
+ * "Shift from here" ripple-confirmation flow (one schedule at a time).
+ */
+export async function recomputeChainedDates(orderedScheduleIds: string[]): Promise<void> {
+  const schedules = await getPlanSchedules();
+  const byId = new Map(schedules.map((s) => [s.id, s]));
+
+  let prevPlanId: string | null = null;
+  let prevStartDate: string | null = null;
+  for (const id of orderedScheduleIds) {
+    const schedule = byId.get(id);
+    if (!schedule) continue;
+    if (prevPlanId !== null && prevStartDate !== null) {
+      const prevEnd = await computeScheduleEndDate(prevPlanId, prevStartDate);
+      const newStart = addDaysISO(prevEnd, 1);
+      if (newStart !== schedule.startDate) {
+        await rescheduleToStartDate(id, newStart);
+      }
+      prevStartDate = newStart;
+    } else {
+      prevStartDate = schedule.startDate;
+    }
+    prevPlanId = schedule.planId;
+  }
+}
+
+export interface RippleCandidate {
+  scheduleId: string;
+  planName: string;
+  newStartDate: string;
+  shiftDays: number;
+}
+
+/**
+ * After a shift within one schedule pushes its actual end date into the next
+ * not-yet-started schedule chronologically, this is what that collision
+ * looks like and what shifting the neighbor back into place would take —
+ * powers the "Shift from here" ripple-confirmation prompt (Phase D3), which
+ * asks per boundary rather than shifting a neighbor silently. `oldEnd` is
+ * this schedule's actual end *before* the shift that just happened — "next"
+ * means whichever eligible schedule used to start after that, so a shift
+ * that leapfrogs a neighbor (lands past it, not just into it) is still
+ * caught, not just a shift that merely stretches into one right after it.
+ */
+export async function findRippleCandidate(afterScheduleId: string, oldEnd: string): Promise<RippleCandidate | null> {
+  const range = await getScheduleActualRange(afterScheduleId);
+  if (!range) return null;
+
+  const reorderable = await getReorderableSchedules();
+  const candidates = reorderable.filter((r) => r.schedule.id !== afterScheduleId && r.startDate > oldEnd);
+  if (candidates.length === 0) return null;
+
+  const next = candidates.reduce((best, r) => (r.startDate < best.startDate ? r : best));
+  if (next.startDate > range.end) return null; // no actual overlap created
+
+  const newStartDate = addDaysISO(range.end, 1);
+  return {
+    scheduleId: next.schedule.id,
+    planName: next.planName,
+    newStartDate,
+    shiftDays: diffDaysISO(next.startDate, newStartDate),
+  };
+}
+
 /**
  * Recomputes this schedule's dates against a new rest-weekday preference.
  * Completed days never move, and neither do days you've individually moved
@@ -388,14 +554,3 @@ export async function shiftScheduleForward(planScheduleId: string, fromDate: str
   });
 }
 
-/**
- * Of the given plan DayRecord ids, which ones have at least one exercise
- * marked as a 1RM test (`ExerciseRecord.isOneRepMaxTest`) — drives the
- * calendar grid's trophy badge. No separate day-level flag exists; this is
- * derived from the already-persisted per-exercise flag each time.
- */
-export async function getOneRepMaxTestDayIds(dayIds: string[]): Promise<Set<string>> {
-  if (dayIds.length === 0) return new Set();
-  const exercises = await db.exercises.where("dayId").anyOf(dayIds).toArray();
-  return new Set(exercises.filter((e) => e.isOneRepMaxTest).map((e) => e.dayId));
-}

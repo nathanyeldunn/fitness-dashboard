@@ -148,13 +148,3 @@ export async function deleteCustomExercise(id: string): Promise<void> {
   });
 }
 
-/**
- * Of the given CustomWorkoutRecord ids, which ones have at least one exercise
- * marked as a 1RM test — same derivation as `getOneRepMaxTestDayIds` but for
- * from-scratch workouts, whose exercises live in `customExercises` instead.
- */
-export async function getOneRepMaxTestWorkoutIds(customWorkoutIds: string[]): Promise<Set<string>> {
-  if (customWorkoutIds.length === 0) return new Set();
-  const exercises = await db.customExercises.where("customWorkoutId").anyOf(customWorkoutIds).toArray();
-  return new Set(exercises.filter((e) => e.isOneRepMaxTest).map((e) => e.customWorkoutId));
-}

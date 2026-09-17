@@ -878,6 +878,12 @@ a:focus-visible,
   font-size: var(--fs-secondary);
 }
 
+/* Plan-name labels (PlanStartingMaxForLift) run longer than lift names — flex instead of the fixed lift-label width. */
+.starting-maxes__label--wide {
+  width: auto;
+  flex: 1 1 140px;
+}
+
 .starting-maxes__input {
   width: 90px;
   padding: 5px 8px;
@@ -1784,13 +1790,22 @@ a:focus-visible,
   color: var(--accent);
 }
 
+/* 1RM-test badge always reads amber, whether or not the test's been done yet — the cell itself only picks up color once there's a result (see --1rm-new / --1rm-failed below). */
+.month-grid__badge--1rm {
+  color: var(--warning);
+}
+
 .month-grid__badge svg {
   width: 11px;
   height: 11px;
 }
 
+/* --today is an outline now, not a fill (see below), so it's deliberately
+ * left out here — the badge underneath keeps its normal training/rest/1rm
+ * color since the background it sits on hasn't changed. */
 .month-grid__cell--selected .month-grid__badge,
-.month-grid__cell--today .month-grid__badge {
+.month-grid__cell--logged .month-grid__badge,
+.month-grid__cell--1rm-failed .month-grid__badge {
   color: var(--text);
 }
 
@@ -1820,35 +1835,53 @@ a:focus-visible,
   font-weight: 400;
 }
 
-/* Today: solid accent fill, matching the mockup's .day.today treatment —
- * takes priority over the 1RM-test amber fill below (declared first, so the
- * more-specific "today" rule that follows wins on the rare day both apply). */
+/* Today: an outline, not a fill — the solid accent fill moved to --logged
+ * below, so the calendar's blue now tracks "did I train" instead of "which
+ * day is it." A darker blue than --logged's fill on purpose, so the ring
+ * stays visible as its own thing even on a day that's also logged (solid
+ * --accent fill + --accent outline would blend into one shape). Inset via a
+ * negative offset so it draws over the cell's own border rather than
+ * getting clipped by the grid gap, and survives alongside a --logged fill or
+ * a --1rm-new border on the same cell. */
 .month-grid__cell--today {
+  outline: 2px solid var(--accent-dim);
+  outline-offset: -2px;
+}
+
+/* A day a workout was actually logged against (plan day or from-scratch,
+ * either one) — solid accent fill, the "went to the gym" tracker. This is
+ * the fill --today used to own; moving it here is the whole point. */
+.month-grid__cell--logged {
   background: var(--accent);
   border-color: var(--accent);
 }
 
-.month-grid__cell--today .month-grid__daynum {
+.month-grid__cell--logged .month-grid__daynum {
   color: var(--text);
 }
 
-/* 1RM-test day: solid warning fill with dark text/icon (mockup .day.test) —
- * distinct from the warm-up badge's orange, per REDESIGN-strong.md §3
- * "Warning/attention state." */
-.month-grid__cell--1rm {
+/* 1RM test, new max: solid warning fill — declared after --logged so it wins
+ * the background on a day that's both logged and a successful test. */
+.month-grid__cell--1rm-new {
   background: var(--warning);
   border-color: var(--warning);
 }
 
-.month-grid__cell--1rm .month-grid__daynum,
-.month-grid__cell--1rm .month-grid__badge {
+.month-grid__cell--1rm-new .month-grid__daynum,
+.month-grid__cell--1rm-new .month-grid__badge {
   color: #1a1300;
 }
 
-/* Completed: dimmed rather than re-tinted, so a finished day still reads in
- * its original training/rest/test color family (mockup .day.done{opacity}). */
-.month-grid__cell--completed {
-  opacity: 0.45;
+/* 1RM test, no improvement: solid fill in the same red as the destructive
+ * "cancel workout" confirm button — declared after --logged so it wins the
+ * background on a day that's both logged and a failed test. */
+.month-grid__cell--1rm-failed {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+.month-grid__cell--1rm-failed .month-grid__daynum {
+  color: var(--text);
 }
 
 .month-grid__cell--missed {
@@ -2947,4 +2980,44 @@ a:focus-visible,
   gap: var(--space-3);
   color: var(--text-muted);
   font-size: var(--fs-secondary);
+}
+
+/* Plan Sequence settings (Phase D3) */
+.plan-sequence {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.plan-sequence__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.plan-sequence__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  background: var(--surface);
+}
+
+.plan-sequence__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.plan-sequence__name {
+  font-weight: 700;
+}
+
+.plan-sequence__controls {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
 }
