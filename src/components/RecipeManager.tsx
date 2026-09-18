@@ -136,7 +136,7 @@ export function RecipeManager() {
             setShowAdd((v) => !v);
           }}
         >
-          Add recipe
+          Quick recipe
         </button>
         <button
           type="button"

@@ -2345,6 +2345,68 @@ a:focus-visible,
   flex-shrink: 0;
 }
 
+/* Daily log — Supplements/Breakfast/Lunch/Dinner/Snacks/Water rows, each its
+ * own card (day-detail panel, replacing the old flat food-log list). */
+.daily-log {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.log-row-card {
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.log-row-card__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.log-row-card__icon {
+  display: flex;
+  color: var(--text-muted);
+  flex: none;
+}
+
+.log-row-card__label {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+  flex: 1;
+}
+
+.log-row-card__summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.water-row__clear {
+  font-size: 11.5px;
+}
+
+.water-row__presets {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.water-row__custom-input {
+  width: 64px;
+  height: 34px;
+  padding: 0 8px;
+}
+
 /* Recipe builder (Step 3: ingredient-based recipes) */
 
 .recipe-builder {
@@ -2483,13 +2545,7 @@ a:focus-visible,
   gap: 12px;
 }
 
-/* Daily check-in (body weight + supplements) */
-
-.daily-check-in {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
+/* Daily check-in (Nutrition section wrapper in the day-detail panel) */
 
 .check-in-section {
   border: 1px solid var(--border-hairline);
@@ -2698,6 +2754,138 @@ a:focus-visible,
   height: 100%;
   background: var(--accent);
   border-radius: var(--radius-pill);
+}
+
+/* Nutrition summary card (day-detail panel) — calorie ring + protein/carbs/
+ * fat/water bars for whichever date is open. Colors are scoped here rather
+ * than global: --nutrition-carbs/--nutrition-fat alias the existing global
+ * --chart-3/--chart-2 tokens, while --nutrition-protein/--nutrition-water
+ * duplicate the hex values .data-dashboard uses for --series-protein/
+ * --series-bodyweightAvg (those are scoped to .data-dashboard, not global)
+ * so this card's macro colors stay visually consistent with Trends. */
+.nutrition-summary {
+  --nutrition-protein: #fb923c;
+  --nutrition-carbs: var(--chart-3);
+  --nutrition-fat: var(--chart-2);
+  --nutrition-water: #14b8a6;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.nutrition-summary__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nutrition-summary__hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+/* Bodyweight — pinned to the summary card's top-right corner, deliberately
+ * small (this card's focus is calories/macros, not weight trend — that's
+ * Trends' job) with auto-save-on-blur instead of its own button/row. */
+.nutrition-summary__weight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex: none;
+}
+
+.nutrition-summary__weight-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.nutrition-summary__weight-input {
+  width: 56px;
+  height: 26px;
+  padding: 0 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.nutrition-summary__weight-avg {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.nutrition-summary__ring {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  flex: none;
+}
+
+.nutrition-summary__ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+
+.nutrition-summary__ring-value {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.nutrition-summary__ring-goal {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.nutrition-summary__hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nutrition-summary__hero-label {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.nutrition-summary__hero-value {
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.nutrition-summary__hero-unit {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.nutrition-summary__bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nutrition-summary__bar-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text);
 }
 
 /* Data dashboard */

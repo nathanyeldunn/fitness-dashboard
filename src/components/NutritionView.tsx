@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DailyFoodLog } from "./DailyFoodLog";
+import { DailyLog } from "./DailyLog";
 import { RecipeManager } from "./RecipeManager";
 
 type SubTab = "log" | "recipes";
@@ -31,7 +31,7 @@ export function NutritionView({ date, onChanged }: Props) {
         </button>
       </nav>
 
-      {subTab === "log" ? <DailyFoodLog date={date} onChanged={onChanged} /> : <RecipeManager />}
+      {subTab === "log" ? <DailyLog date={date} onChanged={onChanged} /> : <RecipeManager />}
     </div>
   );
 }

@@ -137,6 +137,44 @@ export function IconLink(props: IconProps) {
   );
 }
 
+export function IconSunrise(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M12 3v5" />
+      <path d="M5 12a7 7 0 0 1 14 0" />
+      <path d="M3 12h1.5M19.5 12H21" />
+      <path d="M5.5 6.5l1 1M17.5 6.5l-1 1" />
+      <path d="M3 17h18" />
+    </svg>
+  );
+}
+
+export function IconSun(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="12" cy="12" r="4.5" />
+      <path d="M12 2.5v2.5M12 19v2.5M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2.5 12H5M19 12h2.5M4.2 19.8L6 18M18 6l1.8-1.8" />
+    </svg>
+  );
+}
+
+export function IconDroplet(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M12 3s6.5 7.4 6.5 11.5A6.5 6.5 0 0 1 5.5 14.5C5.5 10.4 12 3 12 3Z" />
+    </svg>
+  );
+}
+
+export function IconLeaf(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M5 19c9 1 14-4 14-14-9 0-14 5-14 14Z" />
+      <path d="M5 19c2-4 5-7 9-9" />
+    </svg>
+  );
+}
+
 export function IconGear(props: IconProps) {
   return (
     <svg {...base} {...props}>

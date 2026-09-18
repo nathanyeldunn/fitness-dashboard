@@ -1,44 +1,27 @@
 import { useState } from "react";
 import { FileUpload } from "./FileUpload";
 import { ConfirmationScreen } from "./ConfirmationScreen";
+import { GoalSettingsForm } from "./GoalSettingsForm";
 import { ImportSummary } from "./ImportSummary";
 import { ManageImportedPlans } from "./ManageImportedPlans";
 import { ManageRestDays } from "./ManageRestDays";
 import { PlanSequenceSettings } from "./PlanSequenceSettings";
-import { SupplementManager } from "./SupplementManager";
 import { TdeeSettings } from "./TdeeSettings";
 import { TrainingMaxesSettings } from "./TrainingMaxesSettings";
 import type { ParsedWorkbook } from "../lib/parser/parseFile";
-import {
-  IconCalendarTab,
-  IconCapsule,
-  IconChevronLeft,
-  IconDumbbell,
-  IconLink,
-  IconMoon,
-  IconReorder,
-  IconTrends,
-} from "./icons";
+import { IconCalendarTab, IconChevronLeft, IconDumbbell, IconGoals, IconLink, IconMoon, IconReorder, IconTrends } from "./icons";
 
 type ImportScreen =
   | { name: "upload" }
   | { name: "reviewing"; parsed: ParsedWorkbook }
   | { name: "imported"; planId: string; planName: string };
 
-type SettingsSection =
-  | "home"
-  | "import"
-  | "managePlans"
-  | "supplements"
-  | "trainingMaxes"
-  | "tdee"
-  | "restDays"
-  | "planSequence";
+type SettingsSection = "home" | "import" | "managePlans" | "goals" | "trainingMaxes" | "tdee" | "restDays" | "planSequence";
 
 const SECTION_TITLES: Record<Exclude<SettingsSection, "home">, string> = {
   import: "Import a Plan",
   managePlans: "Manage Imported Plans",
-  supplements: "Manage Supplements",
+  goals: "Daily & Weekly Goals",
   trainingMaxes: "Training Maxes",
   tdee: "TDEE Settings",
   restDays: "Manage Rest Days",
@@ -70,6 +53,13 @@ export function SettingsView({ onBack }: SettingsViewProps) {
       {section === "home" && (
         <>
           <div className="settings-view__list">
+            <button type="button" className="list-row" onClick={() => setSection("goals")}>
+              <span className="list-row__l">
+                <IconGoals width={17} height={17} />
+                <span>Daily &amp; weekly goals</span>
+              </span>
+              <IconChevronLeft className="list-row__chev" width={15} height={15} />
+            </button>
             <button type="button" className="list-row" onClick={() => setSection("trainingMaxes")}>
               <span className="list-row__l">
                 <IconDumbbell width={17} height={17} />
@@ -81,13 +71,6 @@ export function SettingsView({ onBack }: SettingsViewProps) {
               <span className="list-row__l">
                 <IconTrends width={17} height={17} />
                 <span>TDEE settings</span>
-              </span>
-              <IconChevronLeft className="list-row__chev" width={15} height={15} />
-            </button>
-            <button type="button" className="list-row" onClick={() => setSection("supplements")}>
-              <span className="list-row__l">
-                <IconCapsule width={17} height={17} />
-                <span>Manage supplement list</span>
               </span>
               <IconChevronLeft className="list-row__chev" width={15} height={15} />
             </button>
@@ -127,6 +110,8 @@ export function SettingsView({ onBack }: SettingsViewProps) {
         </>
       )}
 
+      {section === "goals" && <GoalSettingsForm />}
+
       {section === "trainingMaxes" && <TrainingMaxesSettings />}
 
       {section === "tdee" && <TdeeSettings />}
@@ -158,8 +143,6 @@ export function SettingsView({ onBack }: SettingsViewProps) {
       {section === "managePlans" && <ManageImportedPlans />}
 
       {section === "planSequence" && <PlanSequenceSettings />}
-
-      {section === "supplements" && <SupplementManager />}
     </div>
   );
 }

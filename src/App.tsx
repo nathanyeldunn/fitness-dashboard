@@ -3,14 +3,13 @@ import "./App.css";
 import { CalendarView } from "./components/CalendarView";
 import { WorkoutLogView } from "./components/WorkoutLogView";
 import { CustomWorkoutView } from "./components/CustomWorkoutView";
-import { GoalsView } from "./components/GoalsView";
 import { DataDashboard } from "./components/DataDashboard";
 import { HistoryView } from "./components/HistoryView";
 import { WorkoutDetailView } from "./components/WorkoutDetailView";
 import { SettingsView } from "./components/SettingsView";
-import { IconCalendarTab, IconGoals, IconHistory, IconTrends } from "./components/icons";
+import { IconCalendarTab, IconHistory, IconTrends } from "./components/icons";
 
-type Tab = "goals" | "calendar" | "history" | "trends";
+type Tab = "calendar" | "history" | "trends";
 
 type ActiveWorkout = { type: "plan"; dayId: string } | { type: "custom"; date: string };
 
@@ -81,8 +80,6 @@ function App() {
         </>
       )}
 
-      {tab === "goals" && <GoalsView onOpenSettings={() => setSettingsOpen(true)} />}
-
       {tab === "history" && (
         <HistoryView onOpenSettings={() => setSettingsOpen(true)} onOpenWorkout={(entry) => setHistoryDetail(entry)} />
       )}
@@ -93,11 +90,11 @@ function App() {
         <nav className="bottom-tab-bar">
           <button
             type="button"
-            className={tab === "goals" ? "bottom-tab-bar__tab bottom-tab-bar__tab--active" : "bottom-tab-bar__tab"}
-            onClick={() => setTab("goals")}
+            className={tab === "history" ? "bottom-tab-bar__tab bottom-tab-bar__tab--active" : "bottom-tab-bar__tab"}
+            onClick={() => setTab("history")}
           >
-            <IconGoals className="bottom-tab-bar__icon" />
-            <span>Goals</span>
+            <IconHistory className="bottom-tab-bar__icon" />
+            <span>History</span>
           </button>
           <button
             type="button"
@@ -106,14 +103,6 @@ function App() {
             onClick={() => setTab("calendar")}
           >
             <IconCalendarTab className="bottom-tab-bar__center-icon" />
-          </button>
-          <button
-            type="button"
-            className={tab === "history" ? "bottom-tab-bar__tab bottom-tab-bar__tab--active" : "bottom-tab-bar__tab"}
-            onClick={() => setTab("history")}
-          >
-            <IconHistory className="bottom-tab-bar__icon" />
-            <span>History</span>
           </button>
           <button
             type="button"

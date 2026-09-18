@@ -5,6 +5,8 @@ const GOAL_SETTINGS_ID = "singleton";
 
 const DEFAULT_GOALS: Omit<GoalSettingsRecord, "id"> = {
   proteinGoalG: 175,
+  carbsGoalG: 200,
+  fatGoalG: 70,
   waterGoalGal: 1,
   workoutsPerWeekGoal: 5,
   tdeeDateOfBirth: null,

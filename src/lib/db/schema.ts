@@ -294,6 +294,14 @@ export interface ManualRecipeIngredientRecord extends RecipeIngredientBase {
 export type RecipeIngredientRecord = UsdaRecipeIngredientRecord | ManualRecipeIngredientRecord;
 
 /**
+ * Which meal an entry was logged under. "other" only ever appears on entries
+ * logged before this field existed — a real log action always picks one of
+ * the first four; it exists purely so old history still buckets somewhere
+ * instead of vanishing from a meal-grouped view.
+ */
+export type MealType = "breakfast" | "lunch" | "dinner" | "snack" | "other";
+
+/**
  * One logged food entry for a day. The macro fields are a snapshot of the
  * recipe's per-serving values at the moment it was logged — not a live
  * reference — so editing or deleting the source recipe later never changes
@@ -309,6 +317,7 @@ export interface FoodLogEntryRecord {
   carbsPerServing: number;
   fatPerServing: number;
   servings: number;
+  mealType: MealType;
   loggedDate: string;
   loggedAt: string;
 }
@@ -327,25 +336,34 @@ export interface BodyWeightEntryRecord {
   loggedAt: string;
 }
 
-/** One item in the user's editable supplement regimen. No training/rest split — a single list, taken the same every day. */
+/**
+ * One item in the user's editable, reusable supplement list — the
+ * "recipe" equivalent for supplements. doseLabel is a free-text default
+ * (e.g. "5g", "2 capsules") applied when quick-adding this item to a day's
+ * log; blank when there's no fixed dose worth pre-filling.
+ */
 export interface SupplementRecord {
   id: string;
   name: string;
+  doseLabel: string;
   order: number;
 }
 
 /**
- * One day's supplement log, id is the loggedDate (same date-keyed pattern as
- * BodyWeightEntryRecord). Stores which supplement names were skipped, not
- * which were taken — the checklist opens fully pre-checked, so logging is
- * about capturing exceptions, and an empty list means the full regimen was
- * taken. Names are snapshotted as text, not live supplement IDs, so a later
- * rename/delete on the master list never changes what a past log says.
+ * One logged supplement/dose for a day. Mirrors FoodLogEntryRecord: name and
+ * doseLabel are a snapshot taken at log time, so editing or deleting the
+ * source SupplementRecord later never changes an already-logged day.
+ * supplementId is null for a one-off dose logged without saving it to the
+ * reusable list. Multiple rows per day are normal (e.g. a morning and an
+ * evening creatine dose) — there's no per-entry time surfaced in the UI,
+ * loggedAt exists only to order same-day entries.
  */
-export interface SupplementLogRecord {
+export interface SupplementLogEntryRecord {
   id: string;
+  supplementId: string | null;
+  name: string;
+  doseLabel: string;
   loggedDate: string;
-  skippedSupplementNames: string[];
   loggedAt: string;
 }
 
@@ -361,6 +379,8 @@ export interface WaterLogEntryRecord {
 export interface GoalSettingsRecord {
   id: string;
   proteinGoalG: number;
+  carbsGoalG: number;
+  fatGoalG: number;
   waterGoalGal: number;
   workoutsPerWeekGoal: number;
   /**

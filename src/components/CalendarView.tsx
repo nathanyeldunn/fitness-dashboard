@@ -34,8 +34,8 @@ import {
 import { getCustomWorkoutsInRange } from "../lib/db/customWorkouts";
 import { getOneRepMaxTestOutcomes, type OneRepMaxTestOutcome } from "../lib/db/trainingMaxes";
 import { PlanStartingMaxes } from "./PlanStartingMaxes";
+import { NutritionSummary } from "./NutritionSummary";
 import { NutritionView } from "./NutritionView";
-import { DailyCheckIn } from "./DailyCheckIn";
 import { WeekdayPicker } from "./WeekdayPicker";
 import { WEEKDAY_LABELS } from "../lib/weekdays";
 import { IconDumbbell, IconMoon, IconTrophy, IconX } from "./icons";
@@ -281,6 +281,17 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshSignal]);
 
+  // The earliest/latest date actually covered by a real scheduled plan day —
+  // used to gate the "no explicit entry here, infer training/rest" fallback
+  // below so it only fills gaps *within* an active plan's span (e.g. a rest
+  // weekday the spreadsheet itself skipped) rather than inferring a day type
+  // for dates nothing was ever scheduled on.
+  const scheduledSpan = useMemo(() => {
+    const dates = [...entriesByDate.keys()];
+    if (dates.length === 0) return null;
+    return { min: dates.reduce((a, b) => (a < b ? a : b)), max: dates.reduce((a, b) => (a > b ? a : b)) };
+  }, [entriesByDate]);
+
   const today = todayISO();
   const todayEntry = entriesByDate.get(today);
   const todayDayIdForSummary = todayEntry?.day.kind === "training" ? todayEntry.day.id : null;
@@ -456,10 +467,15 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
             const entry = entriesByDate.get(dateISO);
             const customWorkout = customWorkoutsByDate.get(dateISO);
             const isManualRest = manualRestDates.has(dateISO);
+            const isWithinScheduledSpan = Boolean(scheduledSpan) && dateISO >= scheduledSpan!.min && dateISO <= scheduledSpan!.max;
             const isDefaultRest =
-              !entry && !customWorkout && !isManualRest && defaultRestWeekdays.includes(weekdayOfISO(dateISO));
+              !entry &&
+              !customWorkout &&
+              !isManualRest &&
+              isWithinScheduledSpan &&
+              defaultRestWeekdays.includes(weekdayOfISO(dateISO));
             const isRest = inMonth && ((entry && entry.day.kind === "rest") || isManualRest || isDefaultRest);
-            const isTrainingDay = inMonth && !isRest;
+            const isTrainingDay = inMonth && !isRest && (Boolean(entry) || Boolean(customWorkout) || isWithinScheduledSpan);
             const oneRmOutcome = inMonth ? oneRepMaxOutcomeByDate.get(dateISO) : undefined;
             const isOneRepMaxTestDay = Boolean(oneRmOutcome);
             const isCompleted = customWorkout?.status === "completed" || entry?.calendarDay.status === "completed";
@@ -638,6 +654,10 @@ function DayDetail({
   // day-sheet itself is open, so the prompt survives that transition.
   const [rippleCandidate, setRippleCandidate] = useState<RippleCandidate | null>(null);
   const [ripplePending, setRipplePending] = useState(false);
+  // Bumped whenever NutritionView logs something, so the NutritionSummary
+  // card above it (which has no other way to know its data changed) knows
+  // to refetch.
+  const [nutritionRefresh, setNutritionRefresh] = useState(0);
 
   useEffect(() => {
     setRippleCandidate(null);
@@ -681,15 +701,12 @@ function DayDetail({
         </button>
       </div>
 
-      <div className="calendar-view__panel">
-        <div className="daily-check-in">
-          <section className="check-in-section">
-            <h3>Nutrition</h3>
-            <NutritionView date={dateISO} />
-          </section>
-          <DailyCheckIn date={dateISO} />
-        </div>
-      </div>
+      <NutritionSummary date={dateISO} refreshSignal={nutritionRefresh} />
+
+      <section className="check-in-section">
+        <h3>Nutrition</h3>
+        <NutritionView date={dateISO} onChanged={() => setNutritionRefresh((n) => n + 1)} />
+      </section>
 
       {rippleCandidate && (
         <div className="overlap-warning">

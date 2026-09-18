@@ -1,18 +1,20 @@
 import { useEffect, useState } from "react";
 import type { SupplementRecord } from "../lib/db/schema";
-import { addSupplement, deleteSupplement, getSupplements, renameSupplement } from "../lib/db/supplements";
+import { addSupplement, deleteSupplement, getSupplements, updateSupplement } from "../lib/db/supplements";
 
 /**
- * Add/rename/delete which supplements exist — relocated here from
- * DailyCheckIn (ROLLOUT-PLAN.md Phase 5). The daily yes/no toggle and
- * expandable pre-checked checklist stay on the day view; only this CRUD
- * moved.
+ * Add/edit/delete the reusable supplement list — this app's "recipe manager"
+ * equivalent for supplements. Each item's doseLabel (e.g. "5g", "2 capsules")
+ * is what gets snapshotted onto a log entry when quick-added from the day
+ * view's Supplements row; logging itself happens there, not here.
  */
 export function SupplementManager() {
   const [supplements, setSupplements] = useState<SupplementRecord[]>([]);
   const [newName, setNewName] = useState("");
+  const [newDose, setNewDose] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
+  const [editDose, setEditDose] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   async function refresh() {
@@ -26,20 +28,22 @@ export function SupplementManager() {
   async function handleAddSupplement() {
     const trimmed = newName.trim();
     if (!trimmed) return;
-    await addSupplement(trimmed);
+    await addSupplement(trimmed, newDose.trim());
     setNewName("");
+    setNewDose("");
     await refresh();
   }
 
   function startEditSupplement(s: SupplementRecord) {
     setEditingId(s.id);
     setEditName(s.name);
+    setEditDose(s.doseLabel);
   }
 
-  async function handleSaveRename() {
+  async function handleSaveEdit() {
     const trimmed = editName.trim();
     if (!trimmed || !editingId) return;
-    await renameSupplement(editingId, trimmed);
+    await updateSupplement(editingId, trimmed, editDose.trim());
     setEditingId(null);
     await refresh();
   }
@@ -55,6 +59,7 @@ export function SupplementManager() {
       {supplements.length === 0 && <p className="muted">No supplements added yet.</p>}
       <div className="supplement-manager__add">
         <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="e.g. Creatine" />
+        <input value={newDose} onChange={(e) => setNewDose(e.target.value)} placeholder="e.g. 5g (optional)" />
         <button type="button" onClick={() => void handleAddSupplement()} disabled={!newName.trim()}>
           Add
         </button>
@@ -65,7 +70,8 @@ export function SupplementManager() {
             {editingId === s.id ? (
               <>
                 <input value={editName} onChange={(e) => setEditName(e.target.value)} />
-                <button type="button" onClick={() => void handleSaveRename()}>
+                <input value={editDose} onChange={(e) => setEditDose(e.target.value)} placeholder="Dose (optional)" />
+                <button type="button" onClick={() => void handleSaveEdit()}>
                   Save
                 </button>
                 <button type="button" className="link-button" onClick={() => setEditingId(null)}>
@@ -74,7 +80,10 @@ export function SupplementManager() {
               </>
             ) : (
               <>
-                <span>{s.name}</span>
+                <span>
+                  {s.name}
+                  {s.doseLabel && <span className="muted"> · {s.doseLabel}</span>}
+                </span>
                 <div className="recipe-row__actions">
                   <button type="button" className="link-button" onClick={() => startEditSupplement(s)}>
                     Edit

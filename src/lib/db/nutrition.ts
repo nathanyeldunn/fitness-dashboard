@@ -1,5 +1,5 @@
 import { db } from "./database";
-import type { FoodLogEntryRecord, RecipeIngredientRecord, RecipeRecord } from "./schema";
+import type { FoodLogEntryRecord, MealType, RecipeIngredientRecord, RecipeRecord } from "./schema";
 
 function makeId(prefix: string): string {
   return `${prefix}_${crypto.randomUUID()}`;
@@ -169,8 +169,17 @@ export async function saveRecipeWithIngredients(
   return id;
 }
 
-/** Snapshots the recipe's current per-serving macros onto a new log entry — later edits to the recipe won't change this. */
-export async function logFood(recipe: RecipeRecord, loggedDate: string, servings: number): Promise<void> {
+/**
+ * Snapshots the recipe's current per-serving macros onto a new log entry —
+ * later edits to the recipe won't change this. mealType defaults to "other"
+ * until the meal-grouped log UI lands and every caller passes a real one.
+ */
+export async function logFood(
+  recipe: RecipeRecord,
+  loggedDate: string,
+  servings: number,
+  mealType: MealType = "other",
+): Promise<void> {
   const entry: FoodLogEntryRecord = {
     id: makeId("foodlog"),
     recipeId: recipe.id,
@@ -180,17 +189,23 @@ export async function logFood(recipe: RecipeRecord, loggedDate: string, servings
     carbsPerServing: recipe.carbsPerServing,
     fatPerServing: recipe.fatPerServing,
     servings,
+    mealType,
     loggedDate,
     loggedAt: new Date().toISOString(),
   };
   await db.foodLogEntries.add(entry);
 }
 
-/** Logs a USDA/Open Food Facts match directly, not tied to any saved recipe. Macros are already scaled to the confirmed gram amount. */
+/**
+ * Logs a USDA/Open Food Facts match directly, not tied to any saved recipe.
+ * Macros are already scaled to the confirmed gram amount. mealType defaults
+ * to "other" until the meal-grouped log UI lands (see logFood).
+ */
 export async function logQuickFood(
   description: string,
   macros: { protein: number; calories: number; carbs: number; fat: number },
   loggedDate: string,
+  mealType: MealType = "other",
 ): Promise<void> {
   const entry: FoodLogEntryRecord = {
     id: makeId("foodlog"),
@@ -201,6 +216,7 @@ export async function logQuickFood(
     carbsPerServing: macros.carbs,
     fatPerServing: macros.fat,
     servings: 1,
+    mealType,
     loggedDate,
     loggedAt: new Date().toISOString(),
   };
@@ -226,17 +242,25 @@ export async function deleteLogEntry(entryId: string): Promise<void> {
   await db.foodLogEntries.delete(entryId);
 }
 
+/** mealType is defaulted here, not backfilled in the DB, so an entry logged before the field existed still reads as valid instead of needing a migration (same pattern as getGoalSettings). */
+function withMealTypeDefault(entry: FoodLogEntryRecord): FoodLogEntryRecord {
+  return entry.mealType ? entry : { ...entry, mealType: "other" };
+}
+
 export async function getLogEntriesForDate(loggedDate: string): Promise<FoodLogEntryRecord[]> {
-  return db.foodLogEntries.where("loggedDate").equals(loggedDate).sortBy("loggedAt");
+  const entries = await db.foodLogEntries.where("loggedDate").equals(loggedDate).sortBy("loggedAt");
+  return entries.map(withMealTypeDefault);
 }
 
 export async function getLogEntriesInRange(startISO: string, endISO: string): Promise<FoodLogEntryRecord[]> {
-  return db.foodLogEntries.where("loggedDate").between(startISO, endISO, true, true).toArray();
+  const entries = await db.foodLogEntries.where("loggedDate").between(startISO, endISO, true, true).toArray();
+  return entries.map(withMealTypeDefault);
 }
 
 /** Full logged history, unsorted — used by the Data Dashboard's daily-protein line, which groups by loggedDate itself. */
 export async function getAllFoodLogEntries(): Promise<FoodLogEntryRecord[]> {
-  return db.foodLogEntries.toArray();
+  const entries = await db.foodLogEntries.toArray();
+  return entries.map(withMealTypeDefault);
 }
 
 export interface DailyTotals {

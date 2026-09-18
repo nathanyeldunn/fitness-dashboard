@@ -17,7 +17,7 @@ import type {
   PlanStartingMaxRecord,
   RecipeIngredientRecord,
   RecipeRecord,
-  SupplementLogRecord,
+  SupplementLogEntryRecord,
   SupplementRecord,
   TrainingMaxRecord,
   WaterLogEntryRecord,
@@ -41,7 +41,7 @@ export class FitnessDashboardDB extends Dexie {
   nutritionSettings!: Table<NutritionSettingsRecord, string>;
   bodyWeightEntries!: Table<BodyWeightEntryRecord, string>;
   supplements!: Table<SupplementRecord, string>;
-  supplementLogs!: Table<SupplementLogRecord, string>;
+  supplementLogEntries!: Table<SupplementLogEntryRecord, string>;
   waterLogEntries!: Table<WaterLogEntryRecord, string>;
   goalSettings!: Table<GoalSettingsRecord, string>;
   manualRestDays!: Table<ManualRestDayRecord, string>;
@@ -206,6 +206,36 @@ export class FitnessDashboardDB extends Dexie {
       bodyWeightEntries: "id",
       supplements: "id, order",
       supplementLogs: "id",
+      waterLogEntries: "id",
+      goalSettings: "id",
+      manualRestDays: "id, date",
+      customWorkouts: "id, &date, status",
+      customExercises: "id, customWorkoutId, order",
+    });
+    // Supplements move from a single daily "took it / skipped these" record to
+    // an itemized log (one row per logged dose, mirroring foodLogEntries) so a
+    // day can hold several separate supplement entries the way meals can.
+    // supplementLogs never shipped with real user data, so it's dropped
+    // outright rather than migrated.
+    this.version(12).stores({
+      plans: "id, name, importedAt",
+      weeks: "id, planId, order",
+      days: "id, planId, weekId, order, kind",
+      exercises: "id, dayId, order",
+      performedSets: "id, exerciseId, &[exerciseId+setNumber]",
+      trainingMaxes: "id, lift, createdAt",
+      planStartingMaxes: "id, planId, &[planId+lift]",
+      planSchedules: "id, planId, order",
+      calendarDays: "id, planScheduleId, dayId, scheduledDate, status",
+      calendarSettings: "id",
+      recipes: "id, name, createdAt",
+      recipeIngredients: "id, recipeId, sortOrder",
+      foodLogEntries: "id, recipeId, loggedDate, loggedAt",
+      nutritionSettings: "id",
+      bodyWeightEntries: "id",
+      supplements: "id, order",
+      supplementLogs: null,
+      supplementLogEntries: "id, supplementId, loggedDate, loggedAt",
       waterLogEntries: "id",
       goalSettings: "id",
       manualRestDays: "id, date",
