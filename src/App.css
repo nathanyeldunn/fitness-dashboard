@@ -2095,6 +2095,7 @@ a:focus-visible,
   align-items: flex-end;
   justify-content: center;
   z-index: 50;
+  overscroll-behavior: none;
   animation: day-sheet-fade 0.18s ease;
 }
 
@@ -2103,6 +2104,7 @@ a:focus-visible,
   max-width: 640px;
   max-height: 88vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--surface);
   border: 1px solid var(--border-hairline);
   border-bottom: none;

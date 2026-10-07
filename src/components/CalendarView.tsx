@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { db } from "../lib/db/database";
 import { addDaysISO, todayISO, weekdayOfISO } from "../lib/dateUtils";
 import type {
@@ -40,6 +40,7 @@ import { WeekdayPicker } from "./WeekdayPicker";
 import { WEEKDAY_LABELS } from "../lib/weekdays";
 import { IconDumbbell, IconMoon, IconTrophy, IconX } from "./icons";
 import { PageHeader } from "./PageHeader";
+import { Sheet } from "./Sheet";
 
 interface Props {
   onSelectDay: (dayId: string) => void;
@@ -124,43 +125,6 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
   const [manualRestDates, setManualRestDates] = useState<Set<string>>(new Set());
   const [oneRepMaxOutcomeByDate, setOneRepMaxOutcomeByDate] = useState<Map<string, OneRepMaxTestOutcome>>(new Map());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-
-  // Swipe-down-to-close on the sheet's drag handle: the sheet follows the
-  // finger while dragging, then either closes (past the threshold) or snaps
-  // back, matching a native bottom-sheet feel. Only the handle is a drag
-  // target, so scrolling the sheet's own content is never hijacked. The live
-  // drag is applied directly to the DOM (not React state) — a re-render per
-  // pointermove is expensive enough to visibly stall the whole calendar tree.
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const sheetDragStartY = useRef<number | null>(null);
-
-  function handleSheetDragStart(e: React.PointerEvent<HTMLDivElement>) {
-    sheetDragStartY.current = e.clientY;
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // No-op: capture is a nice-to-have (keeps the drag tracking outside the
-      // handle's bounds) — pointermove/pointerup still fire without it.
-    }
-  }
-
-  function handleSheetDragMove(e: React.PointerEvent<HTMLDivElement>) {
-    if (sheetDragStartY.current === null || !sheetRef.current) return;
-    const delta = Math.max(0, e.clientY - sheetDragStartY.current);
-    sheetRef.current.style.transition = "none";
-    sheetRef.current.style.transform = delta ? `translateY(${delta}px)` : "";
-  }
-
-  function handleSheetDragEnd(e: React.PointerEvent<HTMLDivElement>) {
-    if (sheetDragStartY.current === null) return;
-    const delta = Math.max(0, e.clientY - sheetDragStartY.current);
-    sheetDragStartY.current = null;
-    if (sheetRef.current) {
-      sheetRef.current.style.transition = "";
-      sheetRef.current.style.transform = "";
-    }
-    if (delta > 90) setSelectedDate(null);
-  }
 
   const [showSchedule, setShowSchedule] = useState(false);
   const [pickPlanId, setPickPlanId] = useState("");
@@ -555,15 +519,7 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
       )}
 
       {selectedDate && (
-        <div className="day-sheet-backdrop" onClick={() => setSelectedDate(null)}>
-          <div className="day-sheet" ref={sheetRef} onClick={(e) => e.stopPropagation()}>
-            <div
-              className="day-sheet__handle"
-              onPointerDown={handleSheetDragStart}
-              onPointerMove={handleSheetDragMove}
-              onPointerUp={handleSheetDragEnd}
-              onPointerCancel={handleSheetDragEnd}
-            />
+        <Sheet onClose={() => setSelectedDate(null)}>
             <DayDetail
               dateISO={selectedDate}
               entry={selectedEntry}
@@ -577,8 +533,7 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
               onScheduleHere={handleScheduleHere}
               onNavigateToImport={onNavigateToImport}
             />
-          </div>
-        </div>
+        </Sheet>
       )}
     </div>
   );
