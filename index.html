@@ -16,5 +16,24 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <!-- Recovery for a stuck white screen: if the app hasn't rendered after 8s, offer to drop the
+         cached app files (service worker + Cache Storage). Never touches IndexedDB, where logged data lives. -->
+    <script>
+      setTimeout(function () {
+        var root = document.getElementById('root');
+        if (!root || root.childElementCount > 0) return;
+        root.innerHTML =
+          '<div style="font:16px -apple-system,system-ui,sans-serif;padding:32px 24px;text-align:center;color:#111">' +
+          '<p><strong>The app didn\u2019t start.</strong></p>' +
+          '<p>This is usually an out-of-date cached copy. Your logged data is not affected.</p>' +
+          '<button id="boot-reset" style="font:inherit;padding:12px 20px;border-radius:10px;border:0;background:#0a84ff;color:#fff">Reload app</button></div>';
+        document.getElementById('boot-reset').onclick = function () {
+          var jobs = [];
+          if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+          if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+          Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
+        };
+      }, 8000);
+    </script>
   </body>
 </html>
