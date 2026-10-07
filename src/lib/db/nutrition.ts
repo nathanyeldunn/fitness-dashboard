@@ -1,5 +1,7 @@
 import { db } from "./database";
-import type { FoodLogEntryRecord, MealType, RecipeIngredientRecord, RecipeRecord } from "./schema";
+import type { MicroAmounts } from "../micronutrients";
+import { computeRecipeMicros, recipeMicrosFromAmounts, recipeMicrosToLogMicros } from "./recipeMicros";
+import type { FoodLogEntryRecord, FoodLogMicrosRecord, MealType, RecipeIngredientRecord, RecipeRecord } from "./schema";
 
 function makeId(prefix: string): string {
   return `${prefix}_${crypto.randomUUID()}`;
@@ -15,6 +17,8 @@ export interface RecipeFields {
   caloriesPerServing: number;
   carbsPerServing: number;
   fatPerServing: number;
+  /** Optional per-serving micronutrients for a flat (no ingredients) recipe, in DRI units. */
+  micros?: MicroAmounts;
 }
 
 export async function getAllRecipes(): Promise<RecipeRecord[]> {
@@ -23,12 +27,22 @@ export async function getAllRecipes(): Promise<RecipeRecord[]> {
 
 export async function createRecipe(fields: RecipeFields): Promise<string> {
   const id = makeId("recipe");
-  await db.recipes.add({ id, ...fields, servings: null, createdAt: new Date().toISOString() });
+  const { micros, ...rest } = fields;
+  const recipeMicros = recipeMicrosFromAmounts(micros);
+  await db.recipes.add({
+    id,
+    ...rest,
+    servings: null,
+    createdAt: new Date().toISOString(),
+    ...(recipeMicros ? { micros: recipeMicros } : {}),
+  });
   return id;
 }
 
 export async function updateRecipe(recipeId: string, fields: RecipeFields): Promise<void> {
-  await db.recipes.update(recipeId, fields);
+  const { micros, ...rest } = fields;
+  // Explicit undefined makes Dexie drop the property, so clearing every nutrient really clears it.
+  await db.recipes.update(recipeId, { ...rest, micros: recipeMicrosFromAmounts(micros) });
 }
 
 /** Removes the recipe from future logging only — entries already logged from it keep their own snapshotted macros. */
@@ -60,6 +74,8 @@ export type RecipeIngredientFields =
       calories: number;
       carbs: number;
       fat: number;
+      /** Optional label values for the whole stated amount, in DRI units. */
+      micros?: MicroAmounts;
     };
 
 export interface IngredientMacros {
@@ -130,13 +146,14 @@ export async function saveRecipeWithIngredients(
     fatPerServing: round1(totals.fat / servings),
   };
 
+  const micros = await computeRecipeMicros(ingredients, servings);
   const id = recipeId ?? makeId("recipe");
   await db.transaction("rw", [db.recipes, db.recipeIngredients], async () => {
     if (recipeId) {
-      await db.recipes.update(recipeId, perServing);
+      await db.recipes.update(recipeId, { ...perServing, micros });
       await db.recipeIngredients.where("recipeId").equals(recipeId).delete();
     } else {
-      await db.recipes.add({ id, ...perServing, createdAt: new Date().toISOString() });
+      await db.recipes.add({ id, ...perServing, createdAt: new Date().toISOString(), ...(micros ? { micros } : {}) });
     }
     for (const [index, ing] of ingredients.entries()) {
       const base = { id: makeId("ingredient"), recipeId: id, sortOrder: index, description: ing.description };
@@ -162,6 +179,7 @@ export async function saveRecipeWithIngredients(
               calories: ing.calories,
               carbs: ing.carbs,
               fat: ing.fat,
+              ...(ing.micros && Object.keys(ing.micros).length > 0 ? { micros: ing.micros } : {}),
             };
       await db.recipeIngredients.add(row);
     }
@@ -182,6 +200,7 @@ export async function logFood(
 ): Promise<void> {
   const entry: FoodLogEntryRecord = {
     id: makeId("foodlog"),
+    ...(recipe.micros ? { micros: recipeMicrosToLogMicros(recipe.micros) } : {}),
     recipeId: recipe.id,
     recipeName: recipe.name,
     proteinPerServing: recipe.proteinPerServing,
@@ -206,9 +225,11 @@ export async function logQuickFood(
   macros: { protein: number; calories: number; carbs: number; fat: number },
   loggedDate: string,
   mealType: MealType = "other",
+  micros?: FoodLogMicrosRecord,
 ): Promise<void> {
   const entry: FoodLogEntryRecord = {
     id: makeId("foodlog"),
+    ...(micros ? { micros } : {}),
     recipeId: null,
     recipeName: description,
     proteinPerServing: macros.protein,

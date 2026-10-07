@@ -1,3 +1,4 @@
+import type { MicroAmounts, MicroValues } from "../micronutrients";
 // Confirmed data model — records here only ever get created through the
 // explicit "Confirm & Import" action, never during parsing/detection.
 
@@ -253,6 +254,16 @@ export interface RecipeRecord {
   /** Batch size this recipe's macros were divided from via the ingredient builder (see RecipeIngredientRecord). Null for recipes entered as flat per-serving macros, which have no batch concept. */
   servings: number | null;
   createdAt: string;
+  /** Per-serving micronutrients derived from the ingredients (see computeRecipeMicros). Absent until computed. */
+  micros?: RecipeMicrosRecord;
+}
+
+export interface RecipeMicrosRecord {
+  /** Per serving. A nutrient no ingredient had data for stays null. */
+  values: MicroValues;
+  ingredientsWithData: number;
+  ingredientCount: number;
+  computedAt: string;
 }
 
 interface RecipeIngredientBase {
@@ -289,6 +300,8 @@ export interface ManualRecipeIngredientRecord extends RecipeIngredientBase {
   calories: number;
   carbs: number;
   fat: number;
+  /** Optional label values for the whole stated amount (e.g. what one scoop contains), in DRI units. */
+  micros?: MicroAmounts;
 }
 
 export type RecipeIngredientRecord = UsdaRecipeIngredientRecord | ManualRecipeIngredientRecord;
@@ -309,6 +322,8 @@ export type MealType = "breakfast" | "lunch" | "dinner" | "snack" | "other";
  * logged directly (USDA/Open Food Facts) that wasn't saved as a recipe.
  */
 export interface FoodLogEntryRecord {
+  /** Micronutrient snapshot — absent on entries that have none (recipes, entries logged before this existed). Counts as unknown in rollups, never as zero. */
+  micros?: FoodLogMicrosRecord;
   id: string;
   recipeId: string | null;
   recipeName: string;
@@ -320,6 +335,41 @@ export interface FoodLogEntryRecord {
   mealType: MealType;
   loggedDate: string;
   loggedAt: string;
+}
+
+/**
+ * Micronutrients for one logged USDA food, scaled to the amount eaten and
+ * then divided by the entry's servings, so (like the macro fields) the value
+ * here is "per serving" and rollups multiply by `servings`. Null = unknown.
+ */
+export interface FoodLogMicrosRecord {
+  /** Null for entries derived from a saved recipe (dataType "Recipe"). */
+  fdcId: string | null;
+  dataType: string;
+  /** Null for recipe-derived entries, which are already per serving. */
+  gramsEaten: number | null;
+  /** Grams the cached nutrient values are expressed per (100 for every FDC data type). Null for recipe-derived entries. */
+  basisAmountG: number | null;
+  /** Recipe-derived only: how many of the recipe's ingredients contributed micronutrient data. */
+  coverage?: { withData: number; total: number };
+  /** True when grams eaten couldn't be established, so `values` is all null. */
+  incomplete: boolean;
+  values: MicroValues;
+}
+
+/** Full /food/{fdcId} profile cached by FDC id so repeat logs never refetch. Nutrient values are per 100 g. */
+export interface UsdaFoodCacheRecord {
+  id: string;
+  fdcId: string;
+  dataType: string;
+  description: string;
+  brand: string | null;
+  servingSize: number | null;
+  servingSizeUnit: string | null;
+  householdServingFullText: string | null;
+  foodPortions: { gramWeight?: number; amount?: number; modifier?: string; portionDescription?: string }[];
+  nutrientsPer100g: MicroValues;
+  fetchedAt: string;
 }
 
 /** Singleton (id: "singleton"). Local-only nutrition settings, e.g. the user's own USDA FoodData Central API key — never checked into source. */
@@ -347,6 +397,8 @@ export interface SupplementRecord {
   name: string;
   doseLabel: string;
   order: number;
+  /** What one dose contains, entered once from the label, in DRI units. Absent = nothing counted toward micronutrients. */
+  micros?: MicroAmounts;
 }
 
 /**
@@ -363,6 +415,8 @@ export interface SupplementLogEntryRecord {
   supplementId: string | null;
   name: string;
   doseLabel: string;
+  /** Snapshot of the supplement's micros at log time. */
+  micros?: MicroAmounts;
   loggedDate: string;
   loggedAt: string;
 }
@@ -394,4 +448,6 @@ export interface GoalSettingsRecord {
   tdeeSex: "male" | "female" | null;
   tdeeHeightIn: number | null;
   tdeeActivityMultiplier: number | null;
+  /** Used only for the micronutrient DRI lookup (vitamin C target +35 mg). */
+  smoker: boolean;
 }

@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import {
   GRAMS_PORTION,
-  getFoodPortions,
+  portionsFromDetail,
   searchUSDA,
   type FoodPortion,
   type FoodSearchResult,
   type UsdaConfirmedSource,
 } from "../lib/foodSearch";
 import { getUsdaApiKey, setUsdaApiKey } from "../lib/db/nutrition";
+import { buildMicrosSnapshot, getFoodDetail } from "../lib/db/usdaFoods";
+import { missingMicroLabels } from "../lib/micronutrients";
+import type { FoodLogMicrosRecord, UsdaFoodCacheRecord } from "../lib/db/schema";
 
 interface ScaledMacros {
   protein: number;
@@ -23,6 +26,7 @@ interface Props {
     grams: number,
     macros: ScaledMacros,
     source: UsdaConfirmedSource,
+    micros: FoodLogMicrosRecord | null,
   ) => void | Promise<void>;
 }
 
@@ -55,6 +59,7 @@ export function FoodSearch({ confirmLabel, onConfirm }: Props) {
   const [selected, setSelected] = useState<FoodSearchResult | null>(null);
   const [portions, setPortions] = useState<FoodPortion[]>([GRAMS_PORTION]);
   const [portionsLoading, setPortionsLoading] = useState(false);
+  const [detail, setDetail] = useState<UsdaFoodCacheRecord | null>(null);
   const [portionsError, setPortionsError] = useState<string | null>(null);
   const [unitLabel, setUnitLabel] = useState(GRAMS_PORTION.label);
   const [quantity, setQuantity] = useState("100");
@@ -103,10 +108,14 @@ export function FoodSearch({ confirmLabel, onConfirm }: Props) {
     setUnitLabel(GRAMS_PORTION.label);
     setQuantity("100");
     setPortionsError(null);
+    setDetail(null);
     if (!apiKey) return;
     setPortionsLoading(true);
-    getFoodPortions(r.id, apiKey)
-      .then((fetched) => setPortions(fetched))
+    getFoodDetail(r.id, apiKey)
+      .then((fetched) => {
+        setDetail(fetched);
+        setPortions(portionsFromDetail(fetched));
+      })
       .catch((e) => setPortionsError(e instanceof Error ? e.message : "Couldn't load extra units for this food."))
       .finally(() => setPortionsLoading(false));
   }
@@ -135,7 +144,7 @@ export function FoodSearch({ confirmLabel, onConfirm }: Props) {
         caloriesPer100g: selected.caloriesPer100g,
         carbsPer100g: selected.carbsPer100g,
         fatPer100g: selected.fatPer100g,
-      });
+      }, detail ? buildMicrosSnapshot(detail, grams) : null);
       setSelected(null);
       setQuery("");
       setResults([]);
@@ -177,6 +186,12 @@ export function FoodSearch({ confirmLabel, onConfirm }: Props) {
             </select>
           </label>
         </div>
+        {detail && missingMicroLabels(detail.nutrientsPer100g).length > 0 && (
+          <p className="food-search__flag food-search__flag--block">
+            Incomplete micronutrient data — no value for: {missingMicroLabels(detail.nutrientsPer100g).join(", ")}. Missing
+            values are tracked as unknown, not zero.
+          </p>
+        )}
         {portionsLoading && <p className="muted">Loading this food's real serving sizes…</p>}
         {portionsError && (
           <p className="muted">{portionsError} You can still enter grams directly.</p>
@@ -255,6 +270,11 @@ export function FoodSearch({ confirmLabel, onConfirm }: Props) {
                 <button type="button" className="picker__item" onClick={() => handleSelectResult(r)}>
                   {r.description}
                   {r.brand && <span className="muted"> · {r.brand}</span>}
+                  {r.microsMissing.length > 0 && (
+                    <span className="food-search__flag" title={`No data for: ${r.microsMissing.join(", ")}`}>
+                      {r.microsMissing.length === 21 ? "No micronutrient data" : `Missing ${r.microsMissing.length} of 21 micronutrients`}
+                    </span>
+                  )}
                 </button>
               </li>
             ))}

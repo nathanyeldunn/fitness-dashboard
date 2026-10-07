@@ -3231,3 +3231,94 @@ a:focus-visible,
   gap: 6px;
   flex-shrink: 0;
 }
+
+/* Micronutrient coverage flag on USDA search results and the confirm screen. */
+.food-search__flag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.food-search__flag--block {
+  display: block;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-lg);
+  white-space: normal;
+  line-height: 1.4;
+}
+
+/* Micronutrient list inside the nutrition summary card. */
+.micro-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.micro-list__group {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.micro-list__note {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.micro-list__over {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+/* Nutrient-amount editor (supplement doses, manual recipe ingredients). */
+.micro-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.micro-editor__row,
+.micro-editor__add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.micro-editor__label {
+  flex: 1;
+  font-size: 13px;
+}
+
+.micro-editor__row input {
+  width: 84px;
+}
+
+.micro-editor__unit {
+  width: 40px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.micro-editor__add select {
+  flex: 1;
+}
+
+.recipe-manager__micro-tools {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0;
+}

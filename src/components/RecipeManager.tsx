@@ -9,9 +9,26 @@ import {
   updateRecipe,
 } from "../lib/db/nutrition";
 import { FoodSearch } from "./FoodSearch";
+import { MicroAmountsEditor } from "./MicroAmountsEditor";
+import { MICRO_DEFS, type MicroAmounts } from "../lib/micronutrients";
+import {
+  backfillRecipeMicros,
+  countRecalculableRecipeLogs,
+  recalculatePastRecipeLogs,
+  recipeMicrosToAmounts,
+} from "../lib/db/recipeMicros";
+import { getUsdaApiKey } from "../lib/db/nutrition";
+import type { FoodLogMicrosRecord } from "../lib/db/schema";
 import { RecipeBuilder } from "./RecipeBuilder";
 
-const emptyForm = { name: "", proteinPerServing: "", caloriesPerServing: "", carbsPerServing: "", fatPerServing: "" };
+const emptyForm = {
+  name: "",
+  proteinPerServing: "",
+  caloriesPerServing: "",
+  carbsPerServing: "",
+  fatPerServing: "",
+  micros: {} as MicroAmounts,
+};
 
 type FormState = typeof emptyForm;
 
@@ -23,7 +40,7 @@ function parseFields(form: FormState): RecipeFields | null {
   const fat = parseFloat(form.fatPerServing);
   if (!name) return null;
   if (![protein, calories, carbs, fat].every((n) => Number.isFinite(n) && n >= 0)) return null;
-  return { name, proteinPerServing: protein, caloriesPerServing: calories, carbsPerServing: carbs, fatPerServing: fat };
+  return { name, proteinPerServing: protein, caloriesPerServing: calories, carbsPerServing: carbs, fatPerServing: fat, micros: form.micros };
 }
 
 interface BuilderState {
@@ -42,9 +59,48 @@ export function RecipeManager() {
   const [editForm, setEditForm] = useState<FormState>(emptyForm);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [builder, setBuilder] = useState<BuilderState | null>(null);
+  const [addFormKey, setAddFormKey] = useState(0);
+  const [recalculableCount, setRecalculableCount] = useState(0);
+  const [backfilling, setBackfilling] = useState(false);
+  const [recalculating, setRecalculating] = useState(false);
+  const [microStatus, setMicroStatus] = useState<string | null>(null);
 
   async function refresh() {
     setRecipes(await getAllRecipes());
+    setRecalculableCount(await countRecalculableRecipeLogs());
+  }
+
+  async function handleBackfill() {
+    const apiKey = await getUsdaApiKey();
+    if (!apiKey) {
+      setMicroStatus("Add your USDA API key first (in Quick lookup) — it's needed to fetch ingredient nutrient data.");
+      return;
+    }
+    setBackfilling(true);
+    setMicroStatus(null);
+    try {
+      const r = await backfillRecipeMicros(apiKey);
+      setMicroStatus(
+        `Updated ${r.recipesUpdated} recipe${r.recipesUpdated === 1 ? "" : "s"} · fetched ${r.foodsFetched} USDA food${r.foodsFetched === 1 ? "" : "s"}` +
+          (r.foodsFailed > 0 ? ` · ${r.foodsFailed} couldn't be fetched (counted as no data)` : ""),
+      );
+      await refresh();
+    } catch (e) {
+      setMicroStatus(e instanceof Error ? e.message : "Couldn't update recipes.");
+    } finally {
+      setBackfilling(false);
+    }
+  }
+
+  async function handleRecalculatePast() {
+    setRecalculating(true);
+    try {
+      const n = await recalculatePastRecipeLogs();
+      setMicroStatus(`Updated micronutrients on ${n} past log ${n === 1 ? "entry" : "entries"}. Their macros were not changed.`);
+      await refresh();
+    } finally {
+      setRecalculating(false);
+    }
   }
 
   useEffect(() => {
@@ -56,6 +112,7 @@ export function RecipeManager() {
     if (!fields) return;
     await createRecipe(fields);
     setAddForm(emptyForm);
+    setAddFormKey((k) => k + 1);
     setShowAdd(false);
     await refresh();
   }
@@ -64,13 +121,24 @@ export function RecipeManager() {
     description: string,
     _grams: number,
     macros: { protein: number; calories: number; carbs: number; fat: number },
+    _source: unknown,
+    micros: FoodLogMicrosRecord | null,
   ) {
+    const prefilled: MicroAmounts = {};
+    if (micros && !micros.incomplete) {
+      for (const def of MICRO_DEFS) {
+        const v = micros.values[def.key];
+        if (v !== null && def.key !== "folateTotal") prefilled[def.key] = v;
+      }
+    }
+    setAddFormKey((k) => k + 1);
     setAddForm({
       name: description,
       proteinPerServing: String(macros.protein),
       caloriesPerServing: String(macros.calories),
       carbsPerServing: String(macros.carbs),
       fatPerServing: String(macros.fat),
+      micros: prefilled,
     });
     setShowQuickLookup(false);
     setShowAdd(true);
@@ -89,6 +157,7 @@ export function RecipeManager() {
       caloriesPerServing: String(recipe.caloriesPerServing),
       carbsPerServing: String(recipe.carbsPerServing),
       fatPerServing: String(recipe.fatPerServing),
+      micros: recipeMicrosToAmounts(recipe.micros),
     });
   }
 
@@ -166,11 +235,31 @@ export function RecipeManager() {
       )}
 
       {showAdd && (
-        <RecipeForm form={addForm} onChange={setAddForm} onSubmit={() => void handleAdd()} submitLabel="Save recipe" />
+        <RecipeForm
+          key={addFormKey}
+          form={addForm}
+          onChange={setAddForm}
+          onSubmit={() => void handleAdd()}
+          submitLabel="Save recipe"
+        />
       )}
 
       {recipes.length === 0 && !showAdd && (
         <p className="muted">No recipes yet — add one with its per-serving macros to start logging food.</p>
+      )}
+
+      {recipes.length > 0 && (
+        <div className="recipe-manager__micro-tools">
+          <button type="button" onClick={() => void handleBackfill()} disabled={backfilling}>
+            {backfilling ? "Updating recipes…" : "Add micronutrients to my recipes"}
+          </button>
+          {recalculableCount > 0 && (
+            <button type="button" onClick={() => void handleRecalculatePast()} disabled={recalculating}>
+              {recalculating ? "Updating…" : `Update ${recalculableCount} past log ${recalculableCount === 1 ? "entry" : "entries"} from recipes`}
+            </button>
+          )}
+          {microStatus && <p className="muted">{microStatus}</p>}
+        </div>
       )}
 
       <ul className="recipe-manager__list">
@@ -185,6 +274,11 @@ export function RecipeManager() {
                   <span className="muted">
                     {recipe.proteinPerServing}g protein · {recipe.caloriesPerServing} cal · {recipe.carbsPerServing}g
                     carbs · {recipe.fatPerServing}g fat (per serving)
+                  </span>
+                  <span className="muted">
+                    {recipe.micros
+                      ? `Micronutrients: data for ${recipe.micros.ingredientsWithData} of ${recipe.micros.ingredientCount} ${recipe.micros.ingredientCount === 1 ? "entry" : "ingredients"}`
+                      : "No micronutrient data"}
                   </span>
                 </div>
                 <div className="recipe-row__actions">
@@ -225,6 +319,7 @@ interface RecipeFormProps {
 
 function RecipeForm({ form, onChange, onSubmit, submitLabel }: RecipeFormProps) {
   const valid = parseFields(form) !== null;
+  const [showMicros, setShowMicros] = useState(Object.keys(form.micros).length > 0);
   return (
     <div className="recipe-form">
       <label className="calendar-view__field">
@@ -274,6 +369,10 @@ function RecipeForm({ form, onChange, onSubmit, submitLabel }: RecipeFormProps) 
         </label>
       </div>
       <p className="muted">All values are per serving.</p>
+      <button type="button" className="link-button" onClick={() => setShowMicros((v) => !v)}>
+        {showMicros ? "Hide micronutrients" : "+ Micronutrients per serving (optional)"}
+      </button>
+      {showMicros && <MicroAmountsEditor value={form.micros} onChange={(micros) => onChange({ ...form, micros })} />}
       <button type="button" className="primary" onClick={onSubmit} disabled={!valid}>
         {submitLabel}
       </button>

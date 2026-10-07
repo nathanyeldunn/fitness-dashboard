@@ -8,6 +8,9 @@
  * packaged-food ground OFF would have, so this is USDA-only for now.
  */
 
+import { extractMicros, missingMicroLabelsFromSearch, type UsdaNutrientRow } from "./micronutrients";
+import type { UsdaFoodCacheRecord } from "./db/schema";
+
 export interface FoodSearchResult {
   source: "usda";
   id: string;
@@ -17,6 +20,8 @@ export interface FoodSearchResult {
   caloriesPer100g: number;
   carbsPer100g: number;
   fatPer100g: number;
+  /** Tracked micronutrients this search listing has no value for (the full record, fetched on selection, is authoritative). */
+  microsMissing: string[];
 }
 
 /** The confirmed USDA match plus quantity/unit, enough to recompute macros later if just the quantity changes (e.g. "3 eggs" -> "4 eggs") without a fresh search. */
@@ -32,6 +37,7 @@ export interface UsdaConfirmedSource {
 }
 
 interface UsdaNutrient {
+  nutrientId?: number;
   nutrientName?: string;
   value?: number;
   unitName?: string;
@@ -92,6 +98,12 @@ interface UsdaFoodPortionRaw {
 }
 
 interface UsdaFoodDetail {
+  fdcId?: number;
+  dataType?: string;
+  description?: string;
+  brandOwner?: string;
+  brandName?: string;
+  foodNutrients?: UsdaNutrientRow[];
   foodPortions?: UsdaFoodPortionRaw[];
   servingSize?: number;
   servingSizeUnit?: string;
@@ -123,21 +135,16 @@ function resolvePortionLabel(p: UsdaFoodPortionRaw): string | null {
 }
 
 /**
- * Fetches USDA's lab-measured household units for one food (e.g. "1 large" = 50g
- * for an egg), plus a mL option derived from that food's own "cup" portion when
- * present (gramWeight / 236.588 mL-per-cup = that food's real measured density,
- * not an assumed water density). Branded foods without a portions list fall back
- * to their package label's own gram serving size (using the label's own household
- * description, e.g. "1 EGG", when USDA provides one) — but only when that label
- * is itself gram-denominated; a label given in mL is skipped rather than guessed,
- * since branded foods carry no paired gram weight to derive a real density from.
+ * Fetches the full (non-abridged) FDC record for one food: portions, label
+ * serving size, and the tracked micronutrients. Callers should go through
+ * getFoodDetail (db/usdaFoods.ts), which caches this by FDC id.
  *
  * A small number of fdcIds returned by USDA's search endpoint 404 here — stale
  * search-index entries USDA's own detail store no longer serves. That's an
  * upstream data gap, not something we can resolve; the caller falls back to
  * manual grams entry when it happens.
  */
-export async function getFoodPortions(fdcId: string, apiKey: string): Promise<FoodPortion[]> {
+export async function fetchFoodDetail(fdcId: string, apiKey: string): Promise<UsdaFoodCacheRecord> {
   const url = `https://api.nal.usda.gov/fdc/v1/food/${encodeURIComponent(fdcId)}?api_key=${encodeURIComponent(apiKey)}`;
   const res = await fetch(url);
   if (!res.ok) {
@@ -148,9 +155,34 @@ export async function getFoodPortions(fdcId: string, apiKey: string): Promise<Fo
     throw new Error(`USDA food detail failed (${res.status})`);
   }
   const data: UsdaFoodDetail = await res.json();
+  return {
+    id: fdcId,
+    fdcId,
+    dataType: data.dataType ?? "Unknown",
+    description: data.description ?? "Unknown food",
+    brand: data.brandOwner ?? data.brandName ?? null,
+    servingSize: data.servingSize ?? null,
+    servingSizeUnit: data.servingSizeUnit ?? null,
+    householdServingFullText: data.householdServingFullText ?? null,
+    foodPortions: data.foodPortions ?? [],
+    nutrientsPer100g: extractMicros(data.foodNutrients),
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Turns a food's USDA detail into the units a food can be logged in (e.g. "1 large"
+ * = 50g for an egg), plus a mL option derived from that food's own "cup" portion
+ * when present (gramWeight / 236.588 mL-per-cup = that food's real measured
+ * density, not an assumed water density). Branded foods without a portions list
+ * fall back to their package label's own gram serving size — but only when that
+ * label is itself gram-denominated; a label given in mL is skipped rather than
+ * guessed, since branded foods carry no paired gram weight to derive a density from.
+ */
+export function portionsFromDetail(data: UsdaFoodCacheRecord): FoodPortion[] {
   const portions: FoodPortion[] = [GRAMS_PORTION];
 
-  const resolved = (data.foodPortions ?? [])
+  const resolved = data.foodPortions
     .filter((p) => !!p.gramWeight && p.gramWeight > 0)
     .map((p) => ({ label: resolvePortionLabel(p), gramWeight: p.gramWeight as number }))
     .filter((p): p is { label: string; gramWeight: number } => !!p.label);
@@ -202,6 +234,7 @@ export async function searchUSDA(query: string, apiKey: string): Promise<FoodSea
       caloriesPer100g: calories,
       carbsPer100g: carbs,
       fatPer100g: fat,
+      microsMissing: missingMicroLabelsFromSearch(nutrients),
     });
   }
   return results;

@@ -13,6 +13,7 @@ const DEFAULT_GOALS: Omit<GoalSettingsRecord, "id"> = {
   tdeeSex: null,
   tdeeHeightIn: null,
   tdeeActivityMultiplier: null,
+  smoker: false,
 };
 
 /** Defaults are spread first so a record saved before a given field existed still returns a usable value for it. */

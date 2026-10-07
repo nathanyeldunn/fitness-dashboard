@@ -2,10 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import type { BodyWeightEntryRecord, GoalSettingsRecord } from "../lib/db/schema";
 import { getGoalSettings } from "../lib/db/goals";
 import { computeDailyTotals, getLogEntriesForDate, type DailyTotals } from "../lib/db/nutrition";
+import { getSupplementLogEntriesForDate } from "../lib/db/supplements";
 import { getWaterEntry } from "../lib/db/water";
 import { getBodyWeightEntry, getRollingAverage, logBodyWeight } from "../lib/db/bodyWeight";
 import { calculateAge } from "../lib/dateUtils";
 import { calculateBMR, calculateTDEE } from "../lib/tdee";
+import { computeMicronutrientRollup, getDriProfile, type MicroRollupRow } from "../lib/db/micronutrientRollup";
+import { MicronutrientList } from "./MicronutrientList";
+import { IconChevronDown } from "./icons";
 
 function round1(n: number): number {
   return Math.round(n * 10) / 10;
@@ -105,17 +109,26 @@ export function NutritionSummary({ date, refreshSignal }: Props) {
   const [waterOz, setWaterOz] = useState(0);
   const [rollingWeightLbs, setRollingWeightLbs] = useState<number | null>(null);
   const [weightEntry, setWeightEntry] = useState<BodyWeightEntryRecord | undefined>(undefined);
+  const [microRows, setMicroRows] = useState<MicroRollupRow[]>([]);
+  const [microEntryCount, setMicroEntryCount] = useState(0);
+  const [hasDriProfile, setHasDriProfile] = useState(false);
+  const [microOpen, setMicroOpen] = useState(false);
 
   async function refresh() {
     const d = date;
-    const [g, entries, water, rollingWeight, weight] = await Promise.all([
+    const [g, entries, water, rollingWeight, weight, driProfile, supplementEntries] = await Promise.all([
       getGoalSettings(),
       getLogEntriesForDate(d),
       getWaterEntry(d),
       getRollingAverage(d, 7),
       getBodyWeightEntry(d),
+      getDriProfile(d),
+      getSupplementLogEntriesForDate(d),
     ]);
     if (dateRef.current !== d) return;
+    setMicroRows(computeMicronutrientRollup(entries, driProfile, supplementEntries));
+    setMicroEntryCount(entries.length);
+    setHasDriProfile(driProfile !== null);
     setGoals(g);
     setTotals(computeDailyTotals(entries));
     setWaterOz(water?.ounces ?? 0);
@@ -199,6 +212,21 @@ export function NutritionSummary({ date, refreshSignal }: Props) {
         <MacroBar label="Carbs" amount={totals.carbs} goal={goals.carbsGoalG} colorVar="--nutrition-carbs" />
         <MacroBar label="Fat" amount={totals.fat} goal={goals.fatGoalG} colorVar="--nutrition-fat" />
         <MacroBar label="Water (oz)" amount={waterOz} goal={waterGoalOz} colorVar="--nutrition-water" />
+      </div>
+
+      <div className="log-row-card">
+        <button
+          type="button"
+          className="log-row-card__header log-row-card__header--button"
+          aria-expanded={microOpen}
+          onClick={() => setMicroOpen((v) => !v)}
+        >
+          <span className="log-row-card__label">Micronutrients</span>
+          <span className={microOpen ? "log-row-card__chevron log-row-card__chevron--open" : "log-row-card__chevron"}>
+            <IconChevronDown width={16} height={16} />
+          </span>
+        </button>
+        {microOpen && <MicronutrientList rows={microRows} entryCount={microEntryCount} hasProfile={hasDriProfile} />}
       </div>
     </div>
   );

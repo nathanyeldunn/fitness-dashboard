@@ -1,0 +1,104 @@
+import { useState } from "react";
+import { MANUAL_MICRO_DEFS, VITAMIN_D_IU_PER_MCG, type MicroAmounts, type MicroKey } from "../lib/micronutrients";
+
+interface Props {
+  value: MicroAmounts;
+  onChange: (next: MicroAmounts) => void;
+}
+
+function toDraft(value: MicroAmounts): Record<string, string> {
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, String(v)]));
+}
+
+/**
+ * Editable list of nutrient amounts in each nutrient's DRI unit — used for what
+ * one supplement dose contains and for a manual recipe ingredient's label values.
+ * Vitamin D can be typed in IU (bottle labels) and is stored as mcg.
+ */
+export function MicroAmountsEditor({ value, onChange }: Props) {
+  const [drafts, setDrafts] = useState<Record<string, string>>(() => toDraft(value));
+  const [vitaminDInIu, setVitaminDInIu] = useState(false);
+  const [adding, setAdding] = useState<MicroKey | "">("");
+
+  const keys = Object.keys(drafts) as MicroKey[];
+  const available = MANUAL_MICRO_DEFS.filter((d) => !(d.key in drafts));
+
+  function commit(nextDrafts: Record<string, string>, iu = vitaminDInIu) {
+    setDrafts(nextDrafts);
+    const out: MicroAmounts = {};
+    for (const [k, raw] of Object.entries(nextDrafts)) {
+      const n = parseFloat(raw);
+      if (!Number.isFinite(n) || n < 0) continue;
+      out[k as MicroKey] = k === "vitaminD" && iu ? n / VITAMIN_D_IU_PER_MCG : n;
+    }
+    onChange(out);
+  }
+
+  function handleAdd() {
+    if (!adding) return;
+    commit({ ...drafts, [adding]: "" });
+    setAdding("");
+  }
+
+  function handleRemove(key: string) {
+    const next = { ...drafts };
+    delete next[key];
+    commit(next);
+  }
+
+  function handleUnitToggle(toIu: boolean) {
+    const raw = parseFloat(drafts.vitaminD ?? "");
+    // Convert what's already typed so the stored mcg amount doesn't change.
+    const converted = Number.isFinite(raw) ? String(Math.round((toIu ? raw * VITAMIN_D_IU_PER_MCG : raw / VITAMIN_D_IU_PER_MCG) * 100) / 100) : "";
+    setVitaminDInIu(toIu);
+    commit({ ...drafts, vitaminD: converted }, toIu);
+  }
+
+  return (
+    <div className="micro-editor">
+      {keys.map((key) => {
+        const def = MANUAL_MICRO_DEFS.find((d) => d.key === key);
+        if (!def) return null;
+        const isD = key === "vitaminD";
+        return (
+          <div key={key} className="micro-editor__row">
+            <span className="micro-editor__label">{key === "folateDfe" ? "Folate (DFE)" : def.label}</span>
+            <input
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="any"
+              value={drafts[key]}
+              onChange={(e) => commit({ ...drafts, [key]: e.target.value })}
+              aria-label={`${def.label} amount`}
+            />
+            {isD ? (
+              <select value={vitaminDInIu ? "IU" : "mcg"} onChange={(e) => handleUnitToggle(e.target.value === "IU")} aria-label="Vitamin D unit">
+                <option value="mcg">mcg</option>
+                <option value="IU">IU</option>
+              </select>
+            ) : (
+              <span className="micro-editor__unit">{def.unit}</span>
+            )}
+            <button type="button" className="link-button" onClick={() => handleRemove(key)}>
+              Remove
+            </button>
+          </div>
+        );
+      })}
+      <div className="micro-editor__add">
+        <select value={adding} onChange={(e) => setAdding(e.target.value as MicroKey | "")} aria-label="Nutrient to add">
+          <option value="">Add a nutrient…</option>
+          {available.map((d) => (
+            <option key={d.key} value={d.key}>
+              {d.key === "folateDfe" ? "Folate (DFE)" : d.label} ({d.unit})
+            </option>
+          ))}
+        </select>
+        <button type="button" onClick={handleAdd} disabled={!adding}>
+          Add
+        </button>
+      </div>
+    </div>
+  );
+}

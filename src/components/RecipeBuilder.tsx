@@ -7,6 +7,8 @@ import {
   type RecipeIngredientFields,
 } from "../lib/db/nutrition";
 import { FoodSearch } from "./FoodSearch";
+import { MicroAmountsEditor } from "./MicroAmountsEditor";
+import type { MicroAmounts } from "../lib/micronutrients";
 
 type WorkingIngredient = RecipeIngredientFields & { localId: string };
 
@@ -42,13 +44,14 @@ function toWorkingIngredient(record: RecipeIngredientRecord): WorkingIngredient 
         calories: record.calories,
         carbs: record.carbs,
         fat: record.fat,
+        ...(record.micros ? { micros: record.micros } : {}),
       };
 }
 
 const emptyManualForm = { description: "", amountLabel: "", protein: "", calories: "", carbs: "", fat: "" };
 type ManualForm = typeof emptyManualForm;
 
-function parseManualForm(form: ManualForm): WorkingIngredient | null {
+function parseManualForm(form: ManualForm, micros: MicroAmounts): WorkingIngredient | null {
   const description = form.description.trim();
   const amountLabel = form.amountLabel.trim();
   const protein = parseFloat(form.protein);
@@ -57,7 +60,17 @@ function parseManualForm(form: ManualForm): WorkingIngredient | null {
   const fat = parseFloat(form.fat);
   if (!description || !amountLabel) return null;
   if (![protein, calories, carbs, fat].every((n) => Number.isFinite(n) && n >= 0)) return null;
-  return { localId: makeLocalId(), source: "manual", description, amountLabel, protein, calories, carbs, fat };
+  return {
+    localId: makeLocalId(),
+    source: "manual",
+    description,
+    amountLabel,
+    protein,
+    calories,
+    carbs,
+    fat,
+    ...(Object.keys(micros).length > 0 ? { micros } : {}),
+  };
 }
 
 interface Props {
@@ -76,6 +89,9 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
   const [showSearch, setShowSearch] = useState(false);
   const [showManualForm, setShowManualForm] = useState(false);
   const [manualForm, setManualForm] = useState<ManualForm>(emptyManualForm);
+  const [manualMicros, setManualMicros] = useState<MicroAmounts>({});
+  const [showManualMicros, setShowManualMicros] = useState(false);
+  const [manualMicrosKey, setManualMicrosKey] = useState(0);
   const [saving, setSaving] = useState(false);
 
   function handleAddUsdaIngredient(
@@ -103,10 +119,13 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
   }
 
   function handleAddManual() {
-    const ing = parseManualForm(manualForm);
+    const ing = parseManualForm(manualForm, manualMicros);
     if (!ing) return;
     setIngredients((prev) => [...prev, ing]);
     setManualForm(emptyManualForm);
+    setManualMicros({});
+    setShowManualMicros(false);
+    setManualMicrosKey((k) => k + 1);
     setShowManualForm(false);
   }
 
@@ -283,7 +302,11 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
             </label>
           </div>
           <p className="muted">Macros are for the amount above, not per 100g.</p>
-          <button type="button" className="primary" onClick={handleAddManual} disabled={!parseManualForm(manualForm)}>
+          <button type="button" className="link-button" onClick={() => setShowManualMicros((v) => !v)}>
+            {showManualMicros ? "Hide micronutrients" : "+ Micronutrients (optional)"}
+          </button>
+          {showManualMicros && <MicroAmountsEditor key={manualMicrosKey} value={manualMicros} onChange={setManualMicros} />}
+          <button type="button" className="primary" onClick={handleAddManual} disabled={!parseManualForm(manualForm, manualMicros)}>
             Add ingredient
           </button>
         </div>

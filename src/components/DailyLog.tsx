@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { FoodLogEntryRecord, MealType, RecipeRecord, SupplementLogEntryRecord, SupplementRecord } from "../lib/db/schema";
+import type { FoodLogEntryRecord, FoodLogMicrosRecord, MealType, RecipeRecord, SupplementLogEntryRecord, SupplementRecord } from "../lib/db/schema";
 import {
   computeDailyTotals,
   deleteLogEntry,
@@ -12,6 +12,9 @@ import {
 import { deleteWaterEntry, getWaterEntry, logWater } from "../lib/db/water";
 import { addAndLogSupplement, deleteSupplementLogEntry, getSupplementLogEntriesForDate, getSupplements, logSupplement } from "../lib/db/supplements";
 import { FoodSearch } from "./FoodSearch";
+import { MicroAmountsEditor } from "./MicroAmountsEditor";
+import { SupplementManager } from "./SupplementManager";
+import type { MicroAmounts } from "../lib/micronutrients";
 import { IconCapsule, IconChevronDown, IconDroplet, IconLeaf, IconMoon, IconSun, IconSunrise } from "./icons";
 
 function round1(n: number): number {
@@ -110,8 +113,9 @@ export function DailyLog({ date, onChanged }: Props) {
     mealType: MealType,
     description: string,
     macros: { protein: number; calories: number; carbs: number; fat: number },
+    micros: FoodLogMicrosRecord | null,
   ) {
-    await logQuickFood(description, macros, date, mealType);
+    await logQuickFood(description, macros, date, mealType, micros ?? undefined);
     await refresh();
   }
 
@@ -142,8 +146,8 @@ export function DailyLog({ date, onChanged }: Props) {
     await refresh();
   }
 
-  async function handleAddNewSupplement(name: string, doseLabel: string) {
-    await addAndLogSupplement(name, doseLabel, date);
+  async function handleAddNewSupplement(name: string, doseLabel: string, micros: MicroAmounts) {
+    await addAndLogSupplement(name, doseLabel, date, micros);
     await refresh();
   }
 
@@ -160,7 +164,8 @@ export function DailyLog({ date, onChanged }: Props) {
         entries={supplementEntries}
         saved={savedSupplements}
         onLogSaved={(s) => void handleLogSavedSupplement(s)}
-        onAddNew={(name, dose) => void handleAddNewSupplement(name, dose)}
+        onAddNew={(name, dose, micros) => void handleAddNewSupplement(name, dose, micros)}
+        onSavedChanged={() => void refresh()}
         onRemove={(id) => void handleRemoveSupplementEntry(id)}
       />
 
@@ -174,7 +179,7 @@ export function DailyLog({ date, onChanged }: Props) {
           open={openRow === type}
           onToggle={() => toggleRow(type)}
           onLogRecipe={(recipe) => void handleLogRecipe(type, recipe)}
-          onLogQuick={(description, macros) => void handleLogQuick(type, description, macros)}
+          onLogQuick={(description, macros, micros) => void handleLogQuick(type, description, macros, micros)}
           onServingsChange={(id, value) => void handleServingsChange(id, value)}
           onRemove={(id) => void handleRemoveEntry(id)}
         />
@@ -241,7 +246,11 @@ interface MealTypeRowProps {
   open: boolean;
   onToggle: () => void;
   onLogRecipe: (recipe: RecipeRecord) => void;
-  onLogQuick: (description: string, macros: { protein: number; calories: number; carbs: number; fat: number }) => void;
+  onLogQuick: (
+    description: string,
+    macros: { protein: number; calories: number; carbs: number; fat: number },
+    micros: FoodLogMicrosRecord | null,
+  ) => void;
   onServingsChange: (entryId: string, value: string) => void;
   onRemove: (entryId: string) => void;
 }
@@ -305,8 +314,8 @@ function MealTypeRow({ label, Icon, entries, recipes, open, onToggle, onLogRecip
         <div className="calendar-view__panel">
           <FoodSearch
             confirmLabel={`Log to ${label}`}
-            onConfirm={(description, _grams, macros) => {
-              onLogQuick(description, macros);
+            onConfirm={(description, _grams, macros, _source, micros) => {
+              onLogQuick(description, macros, micros);
               setShowQuickLookup(false);
             }}
           />
@@ -351,22 +360,28 @@ interface SupplementRowProps {
   entries: SupplementLogEntryRecord[];
   saved: SupplementRecord[];
   onLogSaved: (supplement: SupplementRecord) => void;
-  onAddNew: (name: string, doseLabel: string) => void;
+  onAddNew: (name: string, doseLabel: string, micros: MicroAmounts) => void;
+  onSavedChanged: () => void;
   onRemove: (entryId: string) => void;
 }
 
-function SupplementRow({ entries, saved, onLogSaved, onAddNew, onRemove }: SupplementRowProps) {
+function SupplementRow({ entries, saved, onLogSaved, onAddNew, onSavedChanged, onRemove }: SupplementRowProps) {
   const [showPicker, setShowPicker] = useState(false);
   const [showNewForm, setShowNewForm] = useState(false);
   const [newName, setNewName] = useState("");
   const [newDose, setNewDose] = useState("");
+  const [newMicros, setNewMicros] = useState<MicroAmounts>({});
+  const [showNewMicros, setShowNewMicros] = useState(false);
+  const [showManage, setShowManage] = useState(false);
 
   function submitNew() {
     const trimmed = newName.trim();
     if (!trimmed) return;
-    onAddNew(trimmed, newDose.trim());
+    onAddNew(trimmed, newDose.trim(), newMicros);
     setNewName("");
     setNewDose("");
+    setNewMicros({});
+    setShowNewMicros(false);
     setShowNewForm(false);
     setShowPicker(false);
   }
@@ -404,7 +419,16 @@ function SupplementRow({ entries, saved, onLogSaved, onAddNew, onRemove }: Suppl
         >
           Add supplement
         </button>
+        <button type="button" className="btn-toggle btn-toggle--sm" aria-pressed={showManage} onClick={() => setShowManage((v) => !v)}>
+          Manage
+        </button>
       </div>
+
+      {showManage && (
+        <div className="calendar-view__panel">
+          <SupplementManager onChanged={onSavedChanged} />
+        </div>
+      )}
 
       {showPicker && (
         <div className="calendar-view__panel">
@@ -438,6 +462,10 @@ function SupplementRow({ entries, saved, onLogSaved, onAddNew, onRemove }: Suppl
                 Dose (optional)
                 <input value={newDose} onChange={(e) => setNewDose(e.target.value)} placeholder="e.g. 5g" />
               </label>
+              <button type="button" className="link-button" onClick={() => setShowNewMicros((v) => !v)}>
+                {showNewMicros ? "Hide nutrients" : "+ Nutrients in one dose (optional)"}
+              </button>
+              {showNewMicros && <MicroAmountsEditor value={newMicros} onChange={setNewMicros} />}
               <button type="button" className="primary" onClick={submitNew} disabled={!newName.trim()}>
                 Save &amp; log
               </button>
