@@ -164,7 +164,7 @@ export function FoodSearch({ confirmLabel, onConfirm }: Props) {
         <div className="food-search__unit-row">
           <label className="calendar-view__field">
             Amount
-            <input type="number" min="0" step="any" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+            <input type="number" inputMode="decimal" min="0" step="any" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
           </label>
           <label className="calendar-view__field">
             Unit

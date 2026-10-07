@@ -437,6 +437,7 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
                     className="field"
                     placeholder={setTypePlaceholders(setType).weight}
                     value={row.weight}
+                    inputMode="decimal"
                     onChange={(e) => updateRow(row.setNumber, "weight", e.target.value)}
                     onBlur={(e) => void commitRow(row.setNumber, "weight", e.target.value)}
                   />
@@ -446,6 +447,7 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
                     className="field"
                     placeholder={setTypePlaceholders(setType).reps}
                     value={row.reps}
+                    inputMode="numeric"
                     onChange={(e) => updateRow(row.setNumber, "reps", e.target.value)}
                     onBlur={(e) => void commitRow(row.setNumber, "reps", e.target.value)}
                   />
@@ -455,6 +457,7 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
                     className="field field--rpe"
                     placeholder="–"
                     value={row.rpe}
+                    inputMode="decimal"
                     onChange={(e) => updateRow(row.setNumber, "rpe", e.target.value)}
                     onBlur={(e) => void commitRow(row.setNumber, "rpe", e.target.value)}
                   />

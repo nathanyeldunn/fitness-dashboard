@@ -81,6 +81,7 @@ export function PlanStartingMaxes({ planId }: Props) {
                 <input
                   className="starting-maxes__input"
                   type="number"
+                  inputMode="decimal"
                   step="2.5"
                   value={row.inputValue}
                   onChange={(e) => updateInput(row.lift, e.target.value)}

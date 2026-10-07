@@ -951,6 +951,7 @@ function DayWorkoutDetail({
               <input
                 className="schedule-day__shift-input"
                 type="number"
+                inputMode="numeric"
                 min={1}
                 value={shiftAmount}
                 onChange={(e) => setShiftAmount(e.target.value)}

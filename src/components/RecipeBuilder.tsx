@@ -140,7 +140,7 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
     if (!canSave) return;
     setSaving(true);
     try {
-      const fields: RecipeIngredientFields[] = ingredients.map(({ localId, ...rest }) => rest);
+      const fields: RecipeIngredientFields[] = ingredients.map(({ localId: _localId, ...rest }) => rest);
       await saveRecipeWithIngredients(recipeId, name.trim(), servingsNum, fields);
       onSaved();
     } finally {
@@ -156,7 +156,7 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
       </label>
       <label className="calendar-view__field">
         This batch makes how many servings?
-        <input type="number" min="1" step="any" value={servingsInput} onChange={(e) => setServingsInput(e.target.value)} />
+        <input type="number" inputMode="decimal" min="1" step="any" value={servingsInput} onChange={(e) => setServingsInput(e.target.value)} />
       </label>
 
       {ingredients.length === 0 ? (
@@ -173,6 +173,7 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
                     <span className="ingredient-row__amount">
                       <input
                         type="number"
+                        inputMode="decimal"
                         min="0"
                         step="any"
                         defaultValue={ing.quantity}
@@ -244,6 +245,7 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
               Protein (g)
               <input
                 type="number"
+                inputMode="decimal"
                 min="0"
                 value={manualForm.protein}
                 onChange={(e) => setManualForm({ ...manualForm, protein: e.target.value })}
@@ -253,6 +255,7 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
               Calories
               <input
                 type="number"
+                inputMode="decimal"
                 min="0"
                 value={manualForm.calories}
                 onChange={(e) => setManualForm({ ...manualForm, calories: e.target.value })}
@@ -262,6 +265,7 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
               Carbs (g)
               <input
                 type="number"
+                inputMode="decimal"
                 min="0"
                 value={manualForm.carbs}
                 onChange={(e) => setManualForm({ ...manualForm, carbs: e.target.value })}
@@ -271,6 +275,7 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
               Fat (g)
               <input
                 type="number"
+                inputMode="decimal"
                 min="0"
                 value={manualForm.fat}
                 onChange={(e) => setManualForm({ ...manualForm, fat: e.target.value })}

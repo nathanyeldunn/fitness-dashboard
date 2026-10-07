@@ -71,6 +71,7 @@ export function PlanStartingMaxForLift({ lift }: Props) {
             <input
               className="starting-maxes__input"
               type="number"
+              inputMode="decimal"
               step="2.5"
               value={row.inputValue}
               onChange={(e) => updateInput(row.plan.id, e.target.value)}

@@ -54,23 +54,23 @@ export function GoalSettingsForm() {
     <div className="goals-view__edit">
       <label>
         Protein goal (g/day)
-        <input type="number" min="0" step="1" value={proteinInput} onChange={(e) => setProteinInput(e.target.value)} />
+        <input type="number" inputMode="numeric" min="0" step="1" value={proteinInput} onChange={(e) => setProteinInput(e.target.value)} />
       </label>
       <label>
         Carbs goal (g/day)
-        <input type="number" min="0" step="1" value={carbsInput} onChange={(e) => setCarbsInput(e.target.value)} />
+        <input type="number" inputMode="numeric" min="0" step="1" value={carbsInput} onChange={(e) => setCarbsInput(e.target.value)} />
       </label>
       <label>
         Fat goal (g/day)
-        <input type="number" min="0" step="1" value={fatInput} onChange={(e) => setFatInput(e.target.value)} />
+        <input type="number" inputMode="numeric" min="0" step="1" value={fatInput} onChange={(e) => setFatInput(e.target.value)} />
       </label>
       <label>
         Water goal (gal/day)
-        <input type="number" min="0" step="0.25" value={waterInput} onChange={(e) => setWaterInput(e.target.value)} />
+        <input type="number" inputMode="decimal" min="0" step="0.25" value={waterInput} onChange={(e) => setWaterInput(e.target.value)} />
       </label>
       <label>
         Workouts goal (per week)
-        <input type="number" min="0" step="1" value={workoutsInput} onChange={(e) => setWorkoutsInput(e.target.value)} />
+        <input type="number" inputMode="numeric" min="0" step="1" value={workoutsInput} onChange={(e) => setWorkoutsInput(e.target.value)} />
       </label>
       <button type="button" className="primary" onClick={() => void handleSave()} disabled={!valid}>
         {justSaved ? "Saved" : "Save targets"}

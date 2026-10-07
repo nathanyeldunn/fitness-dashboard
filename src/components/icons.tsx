@@ -111,6 +111,14 @@ export function IconChevronLeft(props: IconProps) {
   );
 }
 
+export function IconChevronDown(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <polyline points="6,9 12,15 18,9" />
+    </svg>
+  );
+}
+
 export function IconCapsule(props: IconProps) {
   return (
     <svg {...base} {...props}>

@@ -384,6 +384,7 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
             <input
               className="v-input"
               value={prescribed.warmupSets}
+              inputMode="numeric"
               onChange={(e) => setPrescribed((p) => ({ ...p, warmupSets: e.target.value }))}
               onBlur={(e) => commitPrescribed("warmupSets", e.target.value)}
             />
@@ -393,6 +394,7 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
             <input
               className="v-input"
               value={prescribed.workingSets}
+              inputMode="numeric"
               onChange={(e) => setPrescribed((p) => ({ ...p, workingSets: e.target.value }))}
               onBlur={(e) => commitPrescribed("workingSets", e.target.value)}
             />
@@ -411,6 +413,7 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
             <input
               className="v-input"
               value={prescribed.load}
+              inputMode="decimal"
               onChange={(e) => setPrescribed((p) => ({ ...p, load: e.target.value }))}
               onBlur={(e) => commitPrescribed("load", e.target.value)}
             />
@@ -486,6 +489,7 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
                     className="field"
                     placeholder={placeholders.weight}
                     value={row.weight}
+                    inputMode="decimal"
                     onChange={(e) => updateRow(row.setNumber, "weight", e.target.value)}
                     onBlur={(e) => commitRow(row.setNumber, "weight", e.target.value)}
                   />
@@ -495,6 +499,7 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
                     className="field"
                     placeholder={placeholders.reps}
                     value={row.reps}
+                    inputMode="numeric"
                     onChange={(e) => updateRow(row.setNumber, "reps", e.target.value)}
                     onBlur={(e) => commitRow(row.setNumber, "reps", e.target.value)}
                   />
@@ -504,6 +509,7 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
                     className="field field--rpe"
                     placeholder="–"
                     value={row.rpe}
+                    inputMode="decimal"
                     onChange={(e) => updateRow(row.setNumber, "rpe", e.target.value)}
                     onBlur={(e) => commitRow(row.setNumber, "rpe", e.target.value)}
                   />

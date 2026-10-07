@@ -236,6 +236,7 @@ function RecipeForm({ form, onChange, onSubmit, submitLabel }: RecipeFormProps) 
           Protein (g)
           <input
             type="number"
+            inputMode="decimal"
             min="0"
             value={form.proteinPerServing}
             onChange={(e) => onChange({ ...form, proteinPerServing: e.target.value })}
@@ -245,6 +246,7 @@ function RecipeForm({ form, onChange, onSubmit, submitLabel }: RecipeFormProps) 
           Calories
           <input
             type="number"
+            inputMode="decimal"
             min="0"
             value={form.caloriesPerServing}
             onChange={(e) => onChange({ ...form, caloriesPerServing: e.target.value })}
@@ -254,6 +256,7 @@ function RecipeForm({ form, onChange, onSubmit, submitLabel }: RecipeFormProps) 
           Carbs (g)
           <input
             type="number"
+            inputMode="decimal"
             min="0"
             value={form.carbsPerServing}
             onChange={(e) => onChange({ ...form, carbsPerServing: e.target.value })}
@@ -263,6 +266,7 @@ function RecipeForm({ form, onChange, onSubmit, submitLabel }: RecipeFormProps) 
           Fat (g)
           <input
             type="number"
+            inputMode="decimal"
             min="0"
             value={form.fatPerServing}
             onChange={(e) => onChange({ ...form, fatPerServing: e.target.value })}

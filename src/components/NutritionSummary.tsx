@@ -64,6 +64,7 @@ function WeightWidget({ weightEntry, rollingAverageLbs, onSave }: WeightWidgetPr
       <span className="nutrition-summary__weight-label">Weight</span>
       <input
         type="number"
+        inputMode="decimal"
         min="0"
         step="0.1"
         value={input}

@@ -63,6 +63,7 @@ export function OneRepMaxTestRow({ lift }: Props) {
           className="independent-tests__input"
           placeholder="weight"
           value={weight}
+          inputMode="decimal"
           onChange={(e) => {
             setWeight(e.target.value);
             setJustLogged(null);
@@ -72,6 +73,7 @@ export function OneRepMaxTestRow({ lift }: Props) {
           className="independent-tests__input"
           placeholder="reps"
           value={reps}
+          inputMode="numeric"
           onChange={(e) => {
             setReps(e.target.value);
             setJustLogged(null);
@@ -94,6 +96,7 @@ export function OneRepMaxTestRow({ lift }: Props) {
         <input
           className="independent-tests__input"
           type="number"
+          inputMode="decimal"
           step="2.5"
           placeholder="value"
           value={manualValue}

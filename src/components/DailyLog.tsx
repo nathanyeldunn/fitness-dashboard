@@ -12,7 +12,7 @@ import {
 import { deleteWaterEntry, getWaterEntry, logWater } from "../lib/db/water";
 import { addAndLogSupplement, deleteSupplementLogEntry, getSupplementLogEntriesForDate, getSupplements, logSupplement } from "../lib/db/supplements";
 import { FoodSearch } from "./FoodSearch";
-import { IconCapsule, IconDroplet, IconLeaf, IconMoon, IconSun, IconSunrise } from "./icons";
+import { IconCapsule, IconChevronDown, IconDroplet, IconLeaf, IconMoon, IconSun, IconSunrise } from "./icons";
 
 function round1(n: number): number {
   return Math.round(n * 10) / 10;
@@ -26,6 +26,33 @@ const MEAL_TYPES: { type: MealType; label: string; icon: (props: { width: number
 ];
 
 const WATER_PRESETS_OZ = [8, 16, 32];
+
+interface AccordionHeaderProps {
+  Icon: (props: { width: number; height: number }) => React.JSX.Element;
+  label: string;
+  summary: string;
+  open: boolean;
+  onToggle: () => void;
+}
+
+function AccordionHeader({ Icon, label, summary, open, onToggle }: AccordionHeaderProps) {
+  return (
+    <button type="button" className="log-row-card__header log-row-card__header--button" aria-expanded={open} onClick={onToggle}>
+      <span className="log-row-card__icon">
+        <Icon width={18} height={18} />
+      </span>
+      <span className="log-row-card__label">{label}</span>
+      <span className="log-row-card__summary">{summary}</span>
+      <span className={open ? "log-row-card__chevron log-row-card__chevron--open" : "log-row-card__chevron"}>
+        <IconChevronDown width={16} height={16} />
+      </span>
+    </button>
+  );
+}
+
+function formatMacroSummary(totals: { protein: number; calories: number; carbs: number; fat: number }): string {
+  return `${round1(totals.calories)} cal · ${round1(totals.protein)}P · ${round1(totals.carbs)}C · ${round1(totals.fat)}F`;
+}
 
 interface Props {
   date: string;
@@ -44,6 +71,12 @@ export function DailyLog({ date, onChanged }: Props) {
   const [waterOz, setWaterOz] = useState(0);
   const [supplementEntries, setSupplementEntries] = useState<SupplementLogEntryRecord[]>([]);
   const [savedSupplements, setSavedSupplements] = useState<SupplementRecord[]>([]);
+  // Accordion: at most one meal/water row is expanded at a time; null = all collapsed.
+  const [openRow, setOpenRow] = useState<MealType | "water" | null>(null);
+
+  function toggleRow(row: MealType | "water") {
+    setOpenRow((current) => (current === row ? null : row));
+  }
 
   async function refresh() {
     const d = dateRef.current;
@@ -138,6 +171,8 @@ export function DailyLog({ date, onChanged }: Props) {
           Icon={icon}
           entries={entries.filter((e) => e.mealType === type)}
           recipes={recipes}
+          open={openRow === type}
+          onToggle={() => toggleRow(type)}
           onLogRecipe={(recipe) => void handleLogRecipe(type, recipe)}
           onLogQuick={(description, macros) => void handleLogQuick(type, description, macros)}
           onServingsChange={(id, value) => void handleServingsChange(id, value)}
@@ -145,7 +180,12 @@ export function DailyLog({ date, onChanged }: Props) {
         />
       ))}
 
-      <WaterRow ounces={waterOz} onAdd={(amount) => void handleAddWater(amount)} onClear={() => void handleClearWater()} />
+      <WaterRow
+        ounces={waterOz}
+        open={openRow === "water"}
+        onToggle={() => toggleRow("water")}
+        onAdd={(amount) => void handleAddWater(amount)} onClear={() => void handleClearWater()}
+      />
 
       {otherEntries.length > 0 && (
         <div className="log-row-card">
@@ -180,7 +220,7 @@ function FoodEntryRow({ entry, onServingsChange, onRemove }: FoodEntryRowProps) 
     <li className="food-log-row">
       <span className="food-log-row__name">{entry.recipeName}</span>
       <label className="food-log-row__servings">
-        <input type="number" min="0.25" step="0.25" defaultValue={entry.servings} onBlur={(e) => onServingsChange(e.target.value)} />
+        <input type="number" inputMode="decimal" min="0.25" step="0.25" defaultValue={entry.servings} onBlur={(e) => onServingsChange(e.target.value)} />
         serving{entry.servings === 1 ? "" : "s"}
       </label>
       <span className="muted food-log-row__macros">
@@ -198,27 +238,31 @@ interface MealTypeRowProps {
   Icon: (props: { width: number; height: number }) => React.JSX.Element;
   entries: FoodLogEntryRecord[];
   recipes: RecipeRecord[];
+  open: boolean;
+  onToggle: () => void;
   onLogRecipe: (recipe: RecipeRecord) => void;
   onLogQuick: (description: string, macros: { protein: number; calories: number; carbs: number; fat: number }) => void;
   onServingsChange: (entryId: string, value: string) => void;
   onRemove: (entryId: string) => void;
 }
 
-function MealTypeRow({ label, Icon, entries, recipes, onLogRecipe, onLogQuick, onServingsChange, onRemove }: MealTypeRowProps) {
+function MealTypeRow({ label, Icon, entries, recipes, open, onToggle, onLogRecipe, onLogQuick, onServingsChange, onRemove }: MealTypeRowProps) {
   const [showPicker, setShowPicker] = useState(false);
   const [showQuickLookup, setShowQuickLookup] = useState(false);
   const totals = computeDailyTotals(entries);
 
   return (
     <div className="log-row-card">
-      <div className="log-row-card__header">
-        <span className="log-row-card__icon">
-          <Icon width={18} height={18} />
-        </span>
-        <span className="log-row-card__label">{label}</span>
-        <span className="log-row-card__summary">{entries.length > 0 ? `${round1(totals.calories)} cal` : "Not logged yet"}</span>
-      </div>
+      <AccordionHeader
+        Icon={Icon}
+        label={label}
+        summary={entries.length > 0 ? formatMacroSummary(totals) : "Not logged yet"}
+        open={open}
+        onToggle={onToggle}
+      />
 
+      {open && (
+        <>
       {entries.length > 0 && (
         <ul className="food-log__entries">
           {entries.map((entry) => (
@@ -296,6 +340,8 @@ function MealTypeRow({ label, Icon, entries, recipes, onLogRecipe, onLogQuick, o
             </ul>
           )}
         </div>
+      )}
+        </>
       )}
     </div>
   );
@@ -409,11 +455,13 @@ function SupplementRow({ entries, saved, onLogSaved, onAddNew, onRemove }: Suppl
 
 interface WaterRowProps {
   ounces: number;
+  open: boolean;
+  onToggle: () => void;
   onAdd: (amount: number) => void;
   onClear: () => void;
 }
 
-function WaterRow({ ounces, onAdd, onClear }: WaterRowProps) {
+function WaterRow({ ounces, open, onToggle, onAdd, onClear }: WaterRowProps) {
   const [customInput, setCustomInput] = useState("");
 
   function submitCustom() {
@@ -425,21 +473,15 @@ function WaterRow({ ounces, onAdd, onClear }: WaterRowProps) {
 
   return (
     <div className="log-row-card">
-      <div className="log-row-card__header">
-        <span className="log-row-card__icon">
-          <IconDroplet width={18} height={18} />
-        </span>
-        <span className="log-row-card__label">Water</span>
-        <span className="log-row-card__summary">
-          {ounces > 0 ? `${round1(ounces)} oz today` : "Not logged yet"}
-          {ounces > 0 && (
-            <button type="button" className="link-button water-row__clear" onClick={onClear}>
-              Clear
-            </button>
-          )}
-        </span>
-      </div>
+      <AccordionHeader
+        Icon={IconDroplet}
+        label="Water"
+        summary={ounces > 0 ? `${round1(ounces)} oz today` : "Not logged yet"}
+        open={open}
+        onToggle={onToggle}
+      />
 
+      {open && (
       <div className="water-row__presets">
         {WATER_PRESETS_OZ.map((amount) => (
           <button type="button" key={amount} className="btn-toggle btn-toggle--sm" onClick={() => onAdd(amount)}>
@@ -448,6 +490,7 @@ function WaterRow({ ounces, onAdd, onClear }: WaterRowProps) {
         ))}
         <input
           type="number"
+          inputMode="numeric"
           min="0"
           step="1"
           value={customInput}
@@ -458,7 +501,13 @@ function WaterRow({ ounces, onAdd, onClear }: WaterRowProps) {
         <button type="button" className="btn-toggle btn-toggle--sm" onClick={submitCustom} disabled={!customInput.trim()}>
           Add
         </button>
+        {ounces > 0 && (
+          <button type="button" className="link-button water-row__clear" onClick={onClear}>
+            Clear
+          </button>
+        )}
       </div>
+      )}
     </div>
   );
 }
