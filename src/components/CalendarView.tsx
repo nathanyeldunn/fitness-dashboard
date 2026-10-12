@@ -40,6 +40,7 @@ import { WeekdayPicker } from "./WeekdayPicker";
 import { WEEKDAY_LABELS } from "../lib/weekdays";
 import { IconDumbbell, IconMoon, IconTrophy, IconX } from "./icons";
 import { PageHeader } from "./PageHeader";
+import { LogWorkoutSheet } from "./LogWorkoutSheet";
 import { Sheet } from "./Sheet";
 
 interface Props {
@@ -125,6 +126,7 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
   const [manualRestDates, setManualRestDates] = useState<Set<string>>(new Set());
   const [oneRepMaxOutcomeByDate, setOneRepMaxOutcomeByDate] = useState<Map<string, OneRepMaxTestOutcome>>(new Map());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [showLogSheet, setShowLogSheet] = useState(false);
 
   const [showSchedule, setShowSchedule] = useState(false);
   const [pickPlanId, setPickPlanId] = useState("");
@@ -497,6 +499,14 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
         </div>
       </div>
 
+      {schedules.length > 0 && (
+        <div className="today-card">
+          <button type="button" className="primary" onClick={() => setShowLogSheet(true)}>
+            Log Workout
+          </button>
+        </div>
+      )}
+
       {todayEntry && todayEntry.day.kind === "training" && (
         <div className="today-card">
           <div className="goal-row">
@@ -516,6 +526,15 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
             </button>
           )}
         </div>
+      )}
+
+      {showLogSheet && (
+        <LogWorkoutSheet
+          onClose={() => setShowLogSheet(false)}
+          onSelectDay={onSelectDay}
+          onBuildFromScratch={onBuildFromScratch}
+          onChanged={refreshAll}
+        />
       )}
 
       {selectedDate && (

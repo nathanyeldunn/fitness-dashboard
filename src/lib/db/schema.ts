@@ -166,7 +166,7 @@ export interface CalendarDayRecord {
   planScheduleId: string;
   dayId: string;
   scheduledDate: string;
-  status: "scheduled" | "completed" | "missed";
+  status: "scheduled" | "completed" | "missed" | "skipped";
   /** True once this specific day's date was set by hand (see moveCalendarDay) — a later rest-day recompute leaves it alone rather than silently overwriting the manual placement. */
   manuallyMoved: boolean;
   /**

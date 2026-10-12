@@ -1888,6 +1888,11 @@ a:focus-visible,
   border-color: var(--warning);
 }
 
+.month-grid__cell--skipped {
+  border-style: dashed;
+  opacity: 0.7;
+}
+
 /* Selected day: solid fill so it stays distinct from other states. */
 .month-grid__cell--selected {
   background: var(--accent);
@@ -2080,6 +2085,12 @@ a:focus-visible,
 .badge--missed {
   background: var(--warning-bg);
   color: var(--warning);
+}
+
+.badge--skipped {
+  background: var(--surface);
+  color: var(--text-muted);
+  text-decoration: line-through;
 }
 
 .badge--scheduled {

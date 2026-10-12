@@ -513,9 +513,12 @@ export async function markDayCompletedByDayId(dayId: string): Promise<void> {
   const rows = await db.calendarDays.where("dayId").equals(dayId).toArray();
   if (rows.length === 0) return;
   const endedAt = new Date().toISOString();
+  const today = todayISO();
   await db.transaction("rw", db.calendarDays, async () => {
     for (const r of rows) {
-      await db.calendarDays.update(r.id, { status: "completed", endedAt });
+      // A day finished ahead of its projected date happened today, not later.
+      const scheduledDate = r.scheduledDate > today ? today : r.scheduledDate;
+      await db.calendarDays.update(r.id, { status: "completed", endedAt, scheduledDate });
     }
   });
 }
