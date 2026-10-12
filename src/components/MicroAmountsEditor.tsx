@@ -69,12 +69,20 @@ export function MicroAmountsEditor({ value, onChange }: Props) {
     commit(next);
   }
 
-  function handleUnitToggle(toIu: boolean) {
-    const raw = parseFloat(drafts.vitaminD ?? "");
+  function convertD(raw: string | undefined, toIu: boolean): string {
+    const n = parseFloat(raw ?? "");
+    if (!Number.isFinite(n)) return raw ?? "";
     // Convert what's already typed so the stored mcg amount doesn't change.
-    const converted = Number.isFinite(raw) ? String(Math.round((toIu ? raw * VITAMIN_D_IU_PER_MCG : raw / VITAMIN_D_IU_PER_MCG) * 100) / 100) : "";
+    return String(Math.round((toIu ? n * VITAMIN_D_IU_PER_MCG : n / VITAMIN_D_IU_PER_MCG) * 100) / 100);
+  }
+
+  function handleUnitToggle(toIu: boolean) {
+    const nextDrafts = "vitaminD" in drafts ? { ...drafts, vitaminD: convertD(drafts.vitaminD, toIu) } : drafts;
+    const nextAmount = adding === "vitaminD" ? convertD(addingAmount, toIu) : addingAmount;
     setVitaminDInIu(toIu);
-    commit({ ...drafts, vitaminD: converted }, toIu);
+    setDrafts(nextDrafts);
+    setAddingAmount(nextAmount);
+    emit(nextDrafts, toIu, adding, nextAmount);
   }
 
   return (
@@ -130,7 +138,14 @@ export function MicroAmountsEditor({ value, onChange }: Props) {
           disabled={!adding}
           aria-label="Amount of nutrient to add"
         />
-        <span className="micro-editor__unit">{addingDef?.unit ?? ""}</span>
+        {adding === "vitaminD" ? (
+          <select value={vitaminDInIu ? "IU" : "mcg"} onChange={(e) => handleUnitToggle(e.target.value === "IU")} aria-label="Vitamin D unit">
+            <option value="mcg">mcg</option>
+            <option value="IU">IU</option>
+          </select>
+        ) : (
+          <span className="micro-editor__unit">{addingDef?.unit ?? ""}</span>
+        )}
         <button type="button" onClick={handleAdd} disabled={!adding}>
           Add
         </button>
