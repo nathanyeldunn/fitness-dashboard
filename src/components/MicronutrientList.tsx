@@ -9,6 +9,7 @@ const MINERALS: MicroKey[] = ["calcium", "copper", "iron", "magnesium", "phospho
 
 function fmt(n: number): string {
   if (n >= 100) return String(Math.round(n));
+  if (n < 1) return String(Math.round(n * 100) / 100);
   return String(Math.round(n * 10) / 10);
 }
 

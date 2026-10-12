@@ -72,7 +72,7 @@ export function getDriTargets(profile: DriProfile): Partial<Record<MicroKey, Dri
       "RDA",
       older ? 2000 : 2500,
     ),
-    copper: t(900, "RDA", 10000),
+    copper: t(0.9, "RDA", 10), // mg (adults 19+: RDA 0.9 mg = 900 mcg, UL 10 mg)
     iron: t(m || older ? 8 : 18, "RDA", 45),
     // UL is for magnesium from supplements/pharmacologic agents, not food.
     magnesium: t(m ? (early ? 400 : 420) : early ? 310 : 320, "RDA", 350, true),
