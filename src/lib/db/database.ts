@@ -19,10 +19,12 @@ import type {
   RecipeRecord,
   SupplementLogEntryRecord,
   SupplementRecord,
+  TemplateExerciseRecord,
   TrainingMaxRecord,
   UsdaFoodCacheRecord,
   WaterLogEntryRecord,
   WeekRecord,
+  WorkoutTemplateRecord,
 } from "./schema";
 
 export class FitnessDashboardDB extends Dexie {
@@ -49,6 +51,8 @@ export class FitnessDashboardDB extends Dexie {
   customWorkouts!: Table<CustomWorkoutRecord, string>;
   customExercises!: Table<CustomExerciseRecord, string>;
   usdaFoods!: Table<UsdaFoodCacheRecord, string>;
+  workoutTemplates!: Table<WorkoutTemplateRecord, string>;
+  templateExercises!: Table<TemplateExerciseRecord, string>;
 
   constructor() {
     super("fitness-dashboard");
@@ -247,6 +251,11 @@ export class FitnessDashboardDB extends Dexie {
     // Adds the USDA full-detail cache (keyed by FDC id). Purely additive.
     this.version(13).stores({
       usdaFoods: "id, fetchedAt",
+    });
+    // Saved workout templates. Purely additive.
+    this.version(14).stores({
+      workoutTemplates: "id, createdAt",
+      templateExercises: "id, templateId, order",
     });
   }
 }

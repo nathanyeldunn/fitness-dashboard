@@ -71,7 +71,7 @@ async function getExerciseIdsByDate(exerciseName: string): Promise<Map<string, s
   return byDate;
 }
 
-function rollupSession(date: string, sets: PerformedSetRecord[]): SessionRollup | null {
+export function rollupSession(date: string, sets: PerformedSetRecord[]): SessionRollup | null {
   let sessionVolumeLoad = 0;
   let sessionHardSets = 0;
   let sessionE1RM: number | null = null;

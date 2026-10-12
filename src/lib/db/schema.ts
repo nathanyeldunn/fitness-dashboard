@@ -213,6 +213,13 @@ export interface CustomWorkoutRecord {
   createdAt: string;
   /** Same "last Finish tap" timestamp as CalendarDayRecord.endedAt, paired with createdAt as this workout's session start for the History feed's duration. Cleared back to null if toggled back to "in_progress". */
   endedAt?: string | null;
+  /** Set when this workout was created from a saved template. Absent/null = built from scratch. The name is a snapshot, so renaming or deleting the template never changes it. */
+  templateId?: string | null;
+  templateName?: string | null;
+  /** True from the moment a template is assigned to a date until the workout is first opened, so createdAt (the session start for the elapsed clock and History duration) is reset to the real start instead of the assignment time. */
+  fromTemplateUnopened?: boolean;
+  /** When true, finishing this workout does NOT also mark the date's scheduled plan day complete — the user chose to keep both. */
+  keepPlanDay?: boolean;
 }
 
 /**
@@ -450,4 +457,36 @@ export interface GoalSettingsRecord {
   tdeeActivityMultiplier: number | null;
   /** Used only for the micronutrient DRI lookup (vitamin C target +35 mg). */
   smoker: boolean;
+}
+
+/**
+ * A reusable workout blueprint — structure only (no logged weights). Saved as
+ * an independent copy: later edits never touch the plan day or workout it was
+ * saved from, and vice versa. Starting one creates a CustomWorkoutRecord.
+ */
+export interface WorkoutTemplateRecord {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One prescribed exercise inside a template — same fields as CustomExerciseRecord minus the workout link. */
+export interface TemplateExerciseRecord {
+  id: string;
+  templateId: string;
+  order: number;
+  name: string;
+  variation: string | null;
+  setType: ExerciseSetType;
+  isOneRepMaxTest: boolean;
+  canonicalLift: CanonicalLift | null;
+  notes: string | null;
+  warmupSets: string | null;
+  workingSets: string | null;
+  reps: string | null;
+  load: string | null;
+  percent1RM: string | null;
+  rpe: string | null;
+  rest: string | null;
 }

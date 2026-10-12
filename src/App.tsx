@@ -4,12 +4,12 @@ import { CalendarView } from "./components/CalendarView";
 import { WorkoutLogView } from "./components/WorkoutLogView";
 import { CustomWorkoutView } from "./components/CustomWorkoutView";
 import { DataDashboard } from "./components/DataDashboard";
-import { HistoryView } from "./components/HistoryView";
+import { WorkoutsView } from "./components/WorkoutsView";
 import { WorkoutDetailView } from "./components/WorkoutDetailView";
 import { SettingsView } from "./components/SettingsView";
-import { IconCalendarTab, IconHistory, IconTrends } from "./components/icons";
+import { IconCalendarTab, IconDumbbell, IconTrends } from "./components/icons";
 
-type Tab = "calendar" | "history" | "trends";
+type Tab = "calendar" | "workouts" | "trends";
 
 type ActiveWorkout = { type: "plan"; dayId: string } | { type: "custom"; date: string };
 
@@ -80,8 +80,15 @@ function App() {
         </>
       )}
 
-      {tab === "history" && (
-        <HistoryView onOpenSettings={() => setSettingsOpen(true)} onOpenWorkout={(entry) => setHistoryDetail(entry)} />
+      {tab === "workouts" && (
+        <WorkoutsView
+          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenWorkout={(entry) => setHistoryDetail(entry)}
+          onStartCustomWorkout={(date) => {
+            setTab("calendar");
+            setActiveWorkout({ type: "custom", date });
+          }}
+        />
       )}
 
       {tab === "trends" && <DataDashboard onOpenSettings={() => setSettingsOpen(true)} />}
@@ -90,11 +97,11 @@ function App() {
         <nav className="bottom-tab-bar">
           <button
             type="button"
-            className={tab === "history" ? "bottom-tab-bar__tab bottom-tab-bar__tab--active" : "bottom-tab-bar__tab"}
-            onClick={() => setTab("history")}
+            className={tab === "workouts" ? "bottom-tab-bar__tab bottom-tab-bar__tab--active" : "bottom-tab-bar__tab"}
+            onClick={() => setTab("workouts")}
           >
-            <IconHistory className="bottom-tab-bar__icon" />
-            <span>History</span>
+            <IconDumbbell className="bottom-tab-bar__icon bottom-tab-bar__icon--barbell" />
+            <span>Workouts</span>
           </button>
           <button
             type="button"

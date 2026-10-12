@@ -12,6 +12,8 @@ export interface WorkoutHistoryEntry {
   durationMs: number | null;
   volumeLoad: number;
   prCount: number;
+  /** Name of the template this workout was started from; null for plan days and from-scratch workouts. */
+  templateName: string | null;
 }
 
 interface DatedSet {
@@ -172,6 +174,7 @@ export async function getWorkoutHistory(): Promise<WorkoutHistoryEntry[]> {
       durationMs: durationBetween(earliestUpdatedAt(rawSets), calDay.endedAt),
       volumeLoad: datedSets.reduce((sum, s) => sum + (singleSetVolume(s) ?? 0), 0),
       prCount: countPRs(allDatedSets, calDay.scheduledDate, datedSets),
+      templateName: null,
     });
   }
 
@@ -194,6 +197,7 @@ export async function getWorkoutHistory(): Promise<WorkoutHistoryEntry[]> {
       durationMs: durationBetween(workout.createdAt, workout.endedAt),
       volumeLoad: datedSets.reduce((sum, s) => sum + (singleSetVolume(s) ?? 0), 0),
       prCount: countPRs(allDatedSets, workout.date, datedSets),
+      templateName: workout.templateName ?? null,
     });
   }
 

@@ -3,6 +3,7 @@ import { db } from "../lib/db/database";
 import type { ExerciseSetType, PerformedSetRecord, PerformedSetRole } from "../lib/db/schema";
 import { setTypePlaceholders } from "../lib/setTypes";
 import { IconChevronLeft } from "./icons";
+import { SaveTemplateSheet } from "./SaveTemplateSheet";
 
 /** Structural subset shared by ExerciseRecord and CustomExerciseRecord — everything this read-only view needs to render either one identically. */
 interface ExerciseLike {
@@ -65,6 +66,7 @@ export function WorkoutDetailView({ dayId, customWorkoutId, onBack }: Props) {
   const [performedByExercise, setPerformedByExercise] = useState<Map<string, PerformedSetRecord[]>>(new Map());
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [savingTemplate, setSavingTemplate] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -150,6 +152,14 @@ export function WorkoutDetailView({ dayId, customWorkoutId, onBack }: Props) {
         </button>
       </div>
       <h1>{title}</h1>
+      {exercises.length > 0 && (
+        <button type="button" className="link-button" onClick={() => setSavingTemplate(true)}>
+          Save as template
+        </button>
+      )}
+      {savingTemplate && (
+        <SaveTemplateSheet source={dayId ? { dayId } : { customWorkoutId }} defaultName={title} onClose={() => setSavingTemplate(false)} />
+      )}
       {date && (
         <p className="workout-log__date">
           {formatDateLong(date)} · {formatDuration(durationMs)}

@@ -14,6 +14,7 @@ import { CustomExerciseCard } from "./CustomExerciseCard";
 import { ElapsedClock } from "./ElapsedClock";
 import { IndependentOneRepMaxTests } from "./IndependentOneRepMaxTests";
 import { IconChevronLeft } from "./icons";
+import { SaveTemplateSheet } from "./SaveTemplateSheet";
 
 interface Props {
   date: string;
@@ -40,6 +41,7 @@ export function CustomWorkoutView({ date, onBack, onOpenPlanDay }: Props) {
   const [loading, setLoading] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [show1RMTest, setShow1RMTest] = useState(false);
+  const [savingTemplate, setSavingTemplate] = useState(false);
 
   async function loadExercises(workoutId: string) {
     const ex = await getCustomExercises(workoutId);
@@ -60,7 +62,13 @@ export function CustomWorkoutView({ date, onBack, onOpenPlanDay }: Props) {
     let cancelled = false;
     setLoading(true);
     void (async () => {
-      const wk = await getOrCreateCustomWorkout(date);
+      let wk = await getOrCreateCustomWorkout(date);
+      // A template assigned ahead of time: the session really starts now, not when it was assigned.
+      if (wk.fromTemplateUnopened) {
+        const createdAt = new Date().toISOString();
+        await db.customWorkouts.update(wk.id, { createdAt, fromTemplateUnopened: false });
+        wk = { ...wk, createdAt, fromTemplateUnopened: false };
+      }
       const calDays = await db.calendarDays.where("scheduledDate").equals(date).toArray();
       let planDayId: string | null = null;
       for (const cd of calDays) {
@@ -92,7 +100,7 @@ export function CustomWorkoutView({ date, onBack, onOpenPlanDay }: Props) {
     if (!workout) return;
     const next = workout.status === "completed" ? "in_progress" : "completed";
     await setCustomWorkoutStatus(workout.id, next);
-    if (next === "completed" && scheduledPlanDayId) {
+    if (next === "completed" && scheduledPlanDayId && !workout.keepPlanDay) {
       await markDayCompletedByDayId(scheduledPlanDayId);
     }
     setWorkout({ ...workout, status: next });
@@ -145,7 +153,7 @@ export function CustomWorkoutView({ date, onBack, onOpenPlanDay }: Props) {
         onBlur={(e) => void updateCustomWorkoutTitle(workout.id, e.target.value.trim() || "From-scratch workout")}
       />
       <p className="workout-log__date">
-        {formatDateLong(date)} · built from scratch · <ElapsedClock startedAt={workout.createdAt} />
+        {formatDateLong(date)} · {workout.templateName ? `from template “${workout.templateName}”` : "built from scratch"} · <ElapsedClock startedAt={workout.createdAt} />
       </p>
 
       <button
@@ -179,6 +187,15 @@ export function CustomWorkoutView({ date, onBack, onOpenPlanDay }: Props) {
           + Add exercise
         </button>
       </div>
+
+      {exercises.length > 0 && (
+        <button type="button" className="link-button" onClick={() => setSavingTemplate(true)}>
+          Save as template
+        </button>
+      )}
+      {savingTemplate && (
+        <SaveTemplateSheet source={{ customWorkoutId: workout.id }} defaultName={title || "From-scratch workout"} onClose={() => setSavingTemplate(false)} />
+      )}
 
       <div className="custom-workout-view__delete">
         {confirmDelete ? (

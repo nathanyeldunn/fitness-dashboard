@@ -2,7 +2,7 @@
   max-width: 640px;
   margin: 0 auto;
   padding: calc(var(--space-5) + env(safe-area-inset-top)) calc(var(--space-5) + env(safe-area-inset-right))
-    calc(108px + env(safe-area-inset-bottom)) calc(var(--space-5) + env(safe-area-inset-left));
+    calc(100px + env(safe-area-inset-bottom) * 0.5) calc(var(--space-5) + env(safe-area-inset-left));
   min-height: 100svh;
 }
 
@@ -63,7 +63,7 @@
   justify-content: space-around;
   background: var(--surface);
   border-top: 1px solid var(--border-hairline);
-  padding: 6px calc(var(--space-4) + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom))
+  padding: 6px calc(var(--space-4) + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom) * 0.5)
     calc(var(--space-4) + env(safe-area-inset-left));
   z-index: 40;
 }
@@ -3303,8 +3303,10 @@ a:focus-visible,
   font-size: 13px;
 }
 
-.micro-editor__row input {
+.micro-editor__row input,
+.micro-editor__add input {
   width: 84px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.25));
 }
 
 .micro-editor__unit {
@@ -3323,4 +3325,155 @@ a:focus-visible,
   align-items: flex-start;
   gap: 8px;
   margin: 12px 0;
+}
+
+.workouts-view__tabs,
+.history-view__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.exercise-history__search {
+  width: 100%;
+  margin-bottom: var(--space-4);
+}
+
+.exercise-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+}
+
+.exercise-stats__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--surface-raised);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+}
+
+.exercise-stats__tile strong {
+  font-size: 24px;
+}
+
+.exercise-stats__tile small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.exercise-sessions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.exercise-sessions__item {
+  border-top: 1px solid var(--border-hairline);
+}
+
+.exercise-sessions__head {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  background: transparent;
+  border: none;
+  padding: var(--space-3) 0;
+  color: var(--text);
+  text-align: left;
+}
+
+.exercise-sessions__sets {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-5);
+}
+
+.exercise-detail-sheet {
+  --series-e1rm: var(--accent);
+  --series-volume: var(--chart-3);
+}
+
+.templates-tab__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.template-row {
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.template-row__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.template-row__rename {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.template-row__rename input {
+  flex: 1;
+}
+
+.template-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.template-sheet__check,
+.template-sheet__choices label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-secondary);
+}
+
+.template-sheet__choices {
+  border: none;
+  padding: 0;
+  margin: var(--space-3) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.template-sheet__exercise {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.template-sheet__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+/* The filled barbell glyph is short and wide, so it needs a larger box than the outlined icons to carry the same visual weight; negative margin keeps the label baseline aligned. */
+.bottom-tab-bar__icon--barbell {
+  width: 30px;
+  height: 30px;
+  margin: -3px 0;
 }

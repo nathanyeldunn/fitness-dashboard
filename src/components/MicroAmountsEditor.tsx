@@ -19,8 +19,10 @@ export function MicroAmountsEditor({ value, onChange }: Props) {
   const [drafts, setDrafts] = useState<Record<string, string>>(() => toDraft(value));
   const [vitaminDInIu, setVitaminDInIu] = useState(false);
   const [adding, setAdding] = useState<MicroKey | "">("");
+  const [addingAmount, setAddingAmount] = useState("");
 
   const keys = Object.keys(drafts) as MicroKey[];
+  const addingDef = MANUAL_MICRO_DEFS.find((d) => d.key === adding);
   const available = MANUAL_MICRO_DEFS.filter((d) => !(d.key in drafts));
 
   function commit(nextDrafts: Record<string, string>, iu = vitaminDInIu) {
@@ -36,8 +38,9 @@ export function MicroAmountsEditor({ value, onChange }: Props) {
 
   function handleAdd() {
     if (!adding) return;
-    commit({ ...drafts, [adding]: "" });
+    commit({ ...drafts, [adding]: addingAmount });
     setAdding("");
+    setAddingAmount("");
   }
 
   function handleRemove(key: string) {
@@ -70,6 +73,7 @@ export function MicroAmountsEditor({ value, onChange }: Props) {
               step="any"
               value={drafts[key]}
               onChange={(e) => commit({ ...drafts, [key]: e.target.value })}
+              placeholder="Amount"
               aria-label={`${def.label} amount`}
             />
             {isD ? (
@@ -95,6 +99,18 @@ export function MicroAmountsEditor({ value, onChange }: Props) {
             </option>
           ))}
         </select>
+        <input
+          type="number"
+          inputMode="decimal"
+          min="0"
+          step="any"
+          value={addingAmount}
+          onChange={(e) => setAddingAmount(e.target.value)}
+          placeholder="Amount"
+          disabled={!adding}
+          aria-label="Amount of nutrient to add"
+        />
+        <span className="micro-editor__unit">{addingDef?.unit ?? ""}</span>
         <button type="button" onClick={handleAdd} disabled={!adding}>
           Add
         </button>

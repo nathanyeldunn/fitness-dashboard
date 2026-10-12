@@ -5,6 +5,7 @@ import type { CalendarDayRecord, DayRecord, ExerciseRecord, PerformedSetRecord, 
 import { ElapsedClock } from "./ElapsedClock";
 import { ExerciseLogCard } from "./ExerciseLogCard";
 import { IconChevronLeft } from "./icons";
+import { SaveTemplateSheet } from "./SaveTemplateSheet";
 
 /** How often to re-check for the day's earliest logged set, to catch the session's actual start once the first set lands (ExerciseLogCard logs sets locally and doesn't call back up to here). */
 const SESSION_START_POLL_MS = 5000;
@@ -39,6 +40,7 @@ export function WorkoutLogView({ dayId, onBack, onBuildFromScratch }: Props) {
   const [sessionStartedAt, setSessionStartedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [savingTemplate, setSavingTemplate] = useState(false);
 
   async function refreshCalendarDay() {
     const calDay = await db.calendarDays.where("dayId").equals(dayId).first();
@@ -117,8 +119,11 @@ export function WorkoutLogView({ dayId, onBack, onBuildFromScratch }: Props) {
   if (loading) return <p className="muted">Loading…</p>;
   if (!day) return <p className="error">Couldn't find that day.</p>;
 
+  const templateName = [week?.label, day.label].filter(Boolean).join(" ") || day.displayId;
+
   return (
     <div className="workout-log">
+      {savingTemplate && <SaveTemplateSheet source={{ dayId }} defaultName={templateName} onClose={() => setSavingTemplate(false)} />}
       <div className="workout-log__header">
         <button type="button" className="page-header__menu-btn" aria-label="Back" onClick={onBack}>
           <IconChevronLeft width={20} height={20} />
@@ -158,6 +163,11 @@ export function WorkoutLogView({ dayId, onBack, onBuildFromScratch }: Props) {
       )}
 
       <div className="workout-log__footer">
+        {day.kind === "training" && exercises.length > 0 && (
+          <button type="button" className="link-button" onClick={() => setSavingTemplate(true)}>
+            Save as template
+          </button>
+        )}
         {calendarDay && (
           <button type="button" className="link-button" onClick={() => onBuildFromScratch(calendarDay.scheduledDate)}>
             {day.kind === "rest" ? "Build a workout from scratch" : "Log a from-scratch workout instead"}
