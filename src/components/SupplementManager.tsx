@@ -11,6 +11,32 @@ import {
 import { MANUAL_MICRO_DEFS, type MicroAmounts } from "../lib/micronutrients";
 import { MicroAmountsEditor } from "./MicroAmountsEditor";
 
+/**
+ * Button props that run `action` on touch release instead of waiting for the
+ * click. On iOS, tapping a button while a number field is focused first blurs
+ * the field and collapses the keyboard; the layout shifts under the finger and
+ * the click never lands on the button. Pointer-up fires before that shift.
+ * Mouse and keyboard still use the normal click, and a touch release suppresses
+ * the click that follows it so the action never runs twice.
+ */
+function tapProps(action: () => void) {
+  let handledByTouch = false;
+  return {
+    onPointerUp: (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (e.pointerType === "mouse") return;
+      handledByTouch = true;
+      action();
+    },
+    onClick: () => {
+      if (handledByTouch) {
+        handledByTouch = false;
+        return;
+      }
+      action();
+    },
+  };
+}
+
 function describeMicros(micros: MicroAmounts | undefined): string {
   if (!micros) return "";
   return MANUAL_MICRO_DEFS.filter((d) => micros[d.key] !== undefined)
@@ -43,6 +69,8 @@ export function SupplementManager({ onChanged }: ManagerProps) {
   const [newEditorKey, setNewEditorKey] = useState(0);
   const [editMicros, setEditMicros] = useState<MicroAmounts>({});
   const [pastLogCount, setPastLogCount] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   async function refresh() {
@@ -68,6 +96,7 @@ export function SupplementManager({ onChanged }: ManagerProps) {
 
   function startEditSupplement(s: SupplementRecord) {
     setEditingId(s.id);
+    setSaveError(null);
     setEditName(s.name);
     setEditDose(s.doseLabel);
     setEditMicros(s.micros ?? {});
@@ -76,11 +105,19 @@ export function SupplementManager({ onChanged }: ManagerProps) {
 
   async function handleSaveEdit(applyToPast: boolean) {
     const trimmed = editName.trim();
-    if (!trimmed || !editingId) return;
-    await updateSupplement(editingId, trimmed, editDose.trim(), editMicros);
-    if (applyToPast) await applySupplementMicrosToPastLogs(editingId);
-    setEditingId(null);
-    await refresh();
+    if (!trimmed || !editingId || saving) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await updateSupplement(editingId, trimmed, editDose.trim(), editMicros);
+      if (applyToPast) await applySupplementMicrosToPastLogs(editingId);
+      setEditingId(null);
+      await refresh();
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : "Couldn't save this supplement.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function handleDeleteSupplement(id: string) {
@@ -112,17 +149,18 @@ export function SupplementManager({ onChanged }: ManagerProps) {
                 <input value={editDose} onChange={(e) => setEditDose(e.target.value)} placeholder="Dose (optional)" />
                 <p className="muted">Nutrients in one dose</p>
                 <MicroAmountsEditor key={editingId} value={editMicros} onChange={setEditMicros} />
-                <button type="button" onClick={() => void handleSaveEdit(false)}>
+                <button type="button" disabled={saving} {...tapProps(() => void handleSaveEdit(false))}>
                   Save
                 </button>
                 {pastLogCount > 0 && (
-                  <button type="button" onClick={() => void handleSaveEdit(true)}>
+                  <button type="button" disabled={saving} {...tapProps(() => void handleSaveEdit(true))}>
                     Save &amp; update {pastLogCount} past {pastLogCount === 1 ? "entry" : "entries"}
                   </button>
                 )}
                 <button type="button" className="link-button" onClick={() => setEditingId(null)}>
                   Cancel
                 </button>
+                {saveError && <p className="muted" role="alert">Couldn't save: {saveError}</p>}
               </>
             ) : (
               <>
