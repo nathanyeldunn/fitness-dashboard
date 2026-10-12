@@ -99,7 +99,7 @@ export function ManageImportedPlans() {
 
   return (
     <div className="calendar-view__panel">
-      <h4>Imported plans</h4>
+      <h4>Plans</h4>
       {plans.map((p) => {
         const schedule = schedules.find((s) => s.planId === p.id);
         return (
@@ -107,7 +107,9 @@ export function ManageImportedPlans() {
             <div className="scheduled-plan-row">
               <span>
                 <strong>{p.name}</strong>{" "}
-                <span className="muted">· imported {new Date(p.importedAt).toLocaleDateString()}</span>
+                <span className="muted">
+                  · {p.sourceFileName === "Custom plan" ? "custom" : "imported"} {new Date(p.importedAt).toLocaleDateString()}
+                </span>
               </span>
 
               {schedule ? (

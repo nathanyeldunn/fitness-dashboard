@@ -20,6 +20,7 @@ import type {
   SupplementLogEntryRecord,
   SupplementRecord,
   TemplateExerciseRecord,
+  CustomPlanRecord,
   TrainingMaxRecord,
   UsdaFoodCacheRecord,
   WaterLogEntryRecord,
@@ -53,6 +54,7 @@ export class FitnessDashboardDB extends Dexie {
   usdaFoods!: Table<UsdaFoodCacheRecord, string>;
   workoutTemplates!: Table<WorkoutTemplateRecord, string>;
   templateExercises!: Table<TemplateExerciseRecord, string>;
+  customPlans!: Table<CustomPlanRecord, string>;
 
   constructor() {
     super("fitness-dashboard");
@@ -256,6 +258,10 @@ export class FitnessDashboardDB extends Dexie {
     this.version(14).stores({
       workoutTemplates: "id, createdAt",
       templateExercises: "id, templateId, order",
+    });
+    // User-built plan blueprints (the plan itself lives in plans/weeks/days/exercises). Purely additive.
+    this.version(15).stores({
+      customPlans: "id, planId, updatedAt",
     });
   }
 }

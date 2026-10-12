@@ -13,7 +13,7 @@ function makeId(prefix: string): string {
 }
 
 /** The fields a template exercise and a custom/plan exercise have in common. */
-type Prescription = Omit<TemplateExerciseRecord, "id" | "templateId" | "order">;
+export type Prescription = Omit<TemplateExerciseRecord, "id" | "templateId" | "order">;
 
 export interface SaveTemplateSource {
   /** Exactly one of these is set. */
@@ -21,7 +21,7 @@ export interface SaveTemplateSource {
   customWorkoutId?: string | null;
 }
 
-async function prescriptionsFromSource(source: SaveTemplateSource, keepOneRepMaxFlag: boolean): Promise<Prescription[]> {
+export async function prescriptionsFromSource(source: SaveTemplateSource, keepOneRepMaxFlag: boolean): Promise<Prescription[]> {
   const out: Prescription[] = [];
   if (source.dayId) {
     const exercises = await db.exercises.where("dayId").equals(source.dayId).sortBy("order");

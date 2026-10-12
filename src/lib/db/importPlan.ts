@@ -103,8 +103,9 @@ export async function deletePlan(planId: string): Promise<void> {
 
   await db.transaction(
     "rw",
-    [db.plans, db.weeks, db.days, db.exercises, db.performedSets, db.planStartingMaxes, db.planSchedules, db.calendarDays],
+    [db.plans, db.weeks, db.days, db.exercises, db.performedSets, db.planStartingMaxes, db.planSchedules, db.calendarDays, db.customPlans],
     async () => {
+      await db.customPlans.where("planId").equals(planId).delete();
       await db.calendarDays.bulkDelete(calendarDays.map((c) => c.id));
       await db.planSchedules.bulkDelete(scheduleIds);
       await db.performedSets.bulkDelete(performedSets.map((p) => p.id));

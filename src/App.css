@@ -3477,3 +3477,12 @@ a:focus-visible,
   height: 30px;
   margin: -3px 0;
 }
+
+/* Custom plan builder */
+.custom-plan { display: flex; flex-direction: column; gap: 12px; }
+.custom-plan__block { display: flex; flex-direction: column; gap: 8px; }
+.custom-plan__block-name { font-weight: 600; font-size: 1rem; }
+.custom-plan__row { display: flex; align-items: center; justify-content: space-between; }
+.custom-plan__stepper { display: inline-flex; align-items: center; gap: 12px; }
+.custom-plan__stepper button { min-width: 36px; min-height: 36px; }
+.custom-plan details summary { cursor: pointer; padding: 8px 0; }

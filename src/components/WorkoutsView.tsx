@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { PageHeader } from "./PageHeader";
 import { ExerciseHistoryTab } from "./ExerciseHistoryTab";
+import { PlansTab } from "./PlansTab";
 import { TemplatesTab } from "./TemplatesTab";
 import { WorkoutHistoryTab } from "./WorkoutHistoryTab";
 
@@ -11,15 +12,16 @@ interface Props {
   onStartCustomWorkout: (date: string) => void;
 }
 
-type WorkoutsTab = "exercises" | "workouts" | "templates";
+type WorkoutsTab = "exercises" | "workouts" | "templates" | "plans";
 
 const TABS: { key: WorkoutsTab; label: string }[] = [
   { key: "exercises", label: "Exercises" },
   { key: "workouts", label: "Workouts" },
   { key: "templates", label: "Templates" },
+  { key: "plans", label: "Plans" },
 ];
 
-/** Home of the bottom bar's Workouts tab: per-exercise history, finished-workout history, and saved templates. */
+/** Home of the bottom bar's Workouts tab: per-exercise history, finished-workout history, and saved templates, and plans. */
 export function WorkoutsView({ onOpenSettings, onOpenWorkout, onStartCustomWorkout }: Props) {
   const [tab, setTab] = useState<WorkoutsTab>("workouts");
 
@@ -44,6 +46,7 @@ export function WorkoutsView({ onOpenSettings, onOpenWorkout, onStartCustomWorko
 
       {tab === "exercises" && <ExerciseHistoryTab />}
       {tab === "workouts" && <WorkoutHistoryTab onOpenWorkout={onOpenWorkout} />}
+      {tab === "plans" && <PlansTab />}
       {tab === "templates" && <TemplatesTab onStartWorkout={onStartCustomWorkout} />}
     </div>
   );

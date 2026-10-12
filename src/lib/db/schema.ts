@@ -490,3 +490,35 @@ export interface TemplateExerciseRecord {
   rpe: string | null;
   rest: string | null;
 }
+
+/** One day slot in a custom plan block. Workouts are snapshot copies of the template / imported day they were picked from. */
+export type CustomPlanSlot =
+  | { kind: "rest" }
+  | {
+      kind: "workout";
+      label: string;
+      source: "template" | "imported";
+      exercises: Omit<TemplateExerciseRecord, "id" | "templateId" | "order">[];
+    };
+
+/** A run of one or more weeks (7 day slots each) that repeats `repeat` times. */
+export interface CustomPlanBlock {
+  id: string;
+  name: string;
+  repeat: number;
+  weeks: CustomPlanSlot[][];
+}
+
+/**
+ * The editable blueprint behind a user-built plan. Saving it materializes a
+ * regular PlanRecord (weeks/days/exercises) with id `planId`, so the calendar,
+ * logger and history treat it exactly like an imported plan.
+ */
+export interface CustomPlanRecord {
+  id: string;
+  planId: string;
+  name: string;
+  blocks: CustomPlanBlock[];
+  createdAt: string;
+  updatedAt: string;
+}
