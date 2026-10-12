@@ -25,10 +25,13 @@ export function MicroAmountsEditor({ value, onChange }: Props) {
   const addingDef = MANUAL_MICRO_DEFS.find((d) => d.key === adding);
   const available = MANUAL_MICRO_DEFS.filter((d) => !(d.key in drafts));
 
-  function commit(nextDrafts: Record<string, string>, iu = vitaminDInIu) {
-    setDrafts(nextDrafts);
+  // The nutrient being added counts toward the parent's value as soon as it has a
+  // valid amount, so pressing the form's Save without first pressing this row's
+  // own "Add" doesn't silently drop it.
+  function emit(nextDrafts: Record<string, string>, iu: boolean, pendingKey: MicroKey | "", pendingAmount: string) {
+    const all = pendingKey ? { ...nextDrafts, [pendingKey]: pendingAmount } : nextDrafts;
     const out: MicroAmounts = {};
-    for (const [k, raw] of Object.entries(nextDrafts)) {
+    for (const [k, raw] of Object.entries(all)) {
       const n = parseFloat(raw);
       if (!Number.isFinite(n) || n < 0) continue;
       out[k as MicroKey] = k === "vitaminD" && iu ? n / VITAMIN_D_IU_PER_MCG : n;
@@ -36,11 +39,28 @@ export function MicroAmountsEditor({ value, onChange }: Props) {
     onChange(out);
   }
 
+  function commit(nextDrafts: Record<string, string>, iu = vitaminDInIu) {
+    setDrafts(nextDrafts);
+    emit(nextDrafts, iu, adding, addingAmount);
+  }
+
   function handleAdd() {
     if (!adding) return;
-    commit({ ...drafts, [adding]: addingAmount });
+    const next = { ...drafts, [adding]: addingAmount };
+    setDrafts(next);
     setAdding("");
     setAddingAmount("");
+    emit(next, vitaminDInIu, "", "");
+  }
+
+  function handlePendingKey(key: MicroKey | "") {
+    setAdding(key);
+    emit(drafts, vitaminDInIu, key, addingAmount);
+  }
+
+  function handlePendingAmount(amount: string) {
+    setAddingAmount(amount);
+    emit(drafts, vitaminDInIu, adding, amount);
   }
 
   function handleRemove(key: string) {
@@ -91,7 +111,7 @@ export function MicroAmountsEditor({ value, onChange }: Props) {
         );
       })}
       <div className="micro-editor__add">
-        <select value={adding} onChange={(e) => setAdding(e.target.value as MicroKey | "")} aria-label="Nutrient to add">
+        <select value={adding} onChange={(e) => handlePendingKey(e.target.value as MicroKey | "")} aria-label="Nutrient to add">
           <option value="">Add a nutrient…</option>
           {available.map((d) => (
             <option key={d.key} value={d.key}>
@@ -105,7 +125,7 @@ export function MicroAmountsEditor({ value, onChange }: Props) {
           min="0"
           step="any"
           value={addingAmount}
-          onChange={(e) => setAddingAmount(e.target.value)}
+          onChange={(e) => handlePendingAmount(e.target.value)}
           placeholder="Amount"
           disabled={!adding}
           aria-label="Amount of nutrient to add"
