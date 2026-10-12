@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BackupSettings } from "./BackupSettings";
 import { FileUpload } from "./FileUpload";
 import { ConfirmationScreen } from "./ConfirmationScreen";
 import { GoalSettingsForm } from "./GoalSettingsForm";
@@ -16,7 +17,7 @@ type ImportScreen =
   | { name: "reviewing"; parsed: ParsedWorkbook }
   | { name: "imported"; planId: string; planName: string };
 
-type SettingsSection = "home" | "import" | "managePlans" | "goals" | "trainingMaxes" | "tdee" | "restDays" | "planSequence";
+type SettingsSection = "home" | "import" | "managePlans" | "goals" | "trainingMaxes" | "tdee" | "restDays" | "planSequence" | "backup";
 
 const SECTION_TITLES: Record<Exclude<SettingsSection, "home">, string> = {
   import: "Import a Plan",
@@ -26,6 +27,7 @@ const SECTION_TITLES: Record<Exclude<SettingsSection, "home">, string> = {
   tdee: "TDEE Settings",
   restDays: "Manage Rest Days",
   planSequence: "Plan Sequence",
+  backup: "Backup & Restore",
 };
 
 export interface SettingsViewProps {
@@ -107,8 +109,21 @@ export function SettingsView({ onBack }: SettingsViewProps) {
               <IconChevronLeft className="list-row__chev" width={15} height={15} />
             </button>
           </div>
+
+          <p className="settings-view__section-label">Data</p>
+          <div className="settings-view__list">
+            <button type="button" className="list-row" onClick={() => setSection("backup")}>
+              <span className="list-row__l">
+                <IconLink width={17} height={17} />
+                <span>Backup &amp; Restore</span>
+              </span>
+              <IconChevronLeft className="list-row__chev" width={15} height={15} />
+            </button>
+          </div>
         </>
       )}
+
+      {section === "backup" && <BackupSettings />}
 
       {section === "goals" && <GoalSettingsForm />}
 
