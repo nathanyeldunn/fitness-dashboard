@@ -2666,12 +2666,17 @@ a:focus-visible,
 }
 
 .supplement-manager__add {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
 }
 
+.supplement-manager__add input:first-child {
+  grid-column: 1 / -1;
+}
+
 .supplement-manager__add input {
-  flex: 1;
+  min-width: 0;
   padding: 6px 8px;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
@@ -3291,32 +3296,41 @@ a:focus-visible,
   gap: 8px;
 }
 
-.micro-editor__row,
+.micro-editor__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+
 .micro-editor__add {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 8px;
 }
 
 .micro-editor__label {
-  flex: 1;
+  grid-column: 1 / -1;
   font-size: 13px;
+}
+
+.micro-editor__add select {
+  grid-column: 1 / -1;
 }
 
 .micro-editor__row input,
 .micro-editor__add input {
-  width: 84px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   border: 1px solid var(--border, rgba(255, 255, 255, 0.25));
 }
 
 .micro-editor__unit {
-  width: 40px;
+  min-width: 28px;
   font-size: 12.5px;
   color: var(--text-muted);
-}
-
-.micro-editor__add select {
-  flex: 1;
 }
 
 .recipe-manager__micro-tools {
@@ -3486,3 +3500,47 @@ a:focus-visible,
 .custom-plan__stepper { display: inline-flex; align-items: center; gap: 12px; }
 .custom-plan__stepper button { min-width: 36px; min-height: 36px; }
 .custom-plan details summary { cursor: pointer; padding: 8px 0; }
+
+/* Nested-card flattening: only the outermost card keeps its border. Anything
+   inside another card drops border/background and is separated by spacing and
+   a hairline divider between sibling rows instead. */
+:is(
+    .day-sheet,
+    .check-in-section,
+    .log-row-card,
+    .week-card,
+    .calendar-view__panel,
+    .recipe-form,
+    .supplement-manager,
+    .check-in-checklist,
+    .daily-totals,
+    .nutrition-summary,
+    .goal-card
+  )
+  :is(
+    .log-row-card,
+    .recipe-form,
+    .recipe-row,
+    .supplement-manager,
+    .check-in-checklist,
+    .food-log-row,
+    .ingredient-row,
+    .day-card,
+    .daily-totals
+  ) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:is(.log-row-card, .check-in-section, .week-card, .calendar-view__panel)
+  :is(.supplement-manager, .check-in-checklist, .recipe-form) {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+:is(.check-in-section, .day-sheet) .log-row-card + .log-row-card,
+:is(.log-row-card, .check-in-section, .week-card) :is(.recipe-row, .food-log-row, .ingredient-row, .day-card) + :is(.recipe-row, .food-log-row, .ingredient-row, .day-card) {
+  border-top: 1px solid var(--border-hairline);
+}
