@@ -499,7 +499,7 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
         </div>
       </div>
 
-      {schedules.length > 0 && (
+      {schedules.length > 0 && !(todayEntry && todayEntry.day.kind === "training") && (
         <div className="today-card">
           <button type="button" className="primary" onClick={() => setShowLogSheet(true)}>
             Log Workout
@@ -521,7 +521,7 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
               Workout complete
             </button>
           ) : (
-            <button type="button" className="primary" onClick={() => onSelectDay(todayEntry.day.id)}>
+            <button type="button" className="primary" onClick={() => setShowLogSheet(true)}>
               Start Workout
             </button>
           )}

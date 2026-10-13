@@ -107,7 +107,7 @@ export function LogWorkoutSheet({ onClose, onSelectDay, onBuildFromScratch, onCh
             onClick={() => (data.overdue.length > 0 ? setStep("behind") : void run(() => logNextWorkout(dateISO, false), true))}
           >
             Next workout in plan
-            <span className="muted"> — {data.next.weekLabel} · {data.next.label}</span>
+            <span style={{ opacity: 0.85 }}> — {data.next.weekLabel} · {data.next.label}</span>
           </button>
           <button type="button" className="btn-toggle" disabled={busy} onClick={() => void run(() => skipNextDay(dateISO))}>
             Skip this day ({data.next.label})
