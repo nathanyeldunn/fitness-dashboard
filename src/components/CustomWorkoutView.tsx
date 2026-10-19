@@ -69,7 +69,7 @@ export function CustomWorkoutView({ date, onBack, onOpenPlanDay }: Props) {
         await db.customWorkouts.update(wk.id, { createdAt, fromTemplateUnopened: false });
         wk = { ...wk, createdAt, fromTemplateUnopened: false };
       }
-      const calDays = await db.calendarDays.where("scheduledDate").equals(date).toArray();
+      const calDays = (await db.calendarDays.where("scheduledDate").equals(date).toArray()).filter((c) => c.manuallyMoved && c.status !== "skipped");
       let planDayId: string | null = null;
       for (const cd of calDays) {
         const d = await db.days.get(cd.dayId);

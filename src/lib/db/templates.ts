@@ -174,7 +174,7 @@ export async function getDateConflicts(date: string): Promise<DateConflicts> {
   const calDays = await db.calendarDays.where("scheduledDate").equals(date).toArray();
   let pendingPlanDayId: string | null = null;
   for (const cd of calDays) {
-    if (cd.status === "completed") continue;
+    if (cd.status === "completed" || cd.status === "skipped" || !cd.manuallyMoved) continue;
     const d = await db.days.get(cd.dayId);
     if (d?.kind === "training") {
       pendingPlanDayId = d.id;

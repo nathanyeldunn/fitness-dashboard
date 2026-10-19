@@ -22,11 +22,12 @@ export function ManageRestDays() {
   return (
     <div className="calendar-view__panel">
       <p className="muted">
-        Default rest days apply to any newly scheduled plan that doesn't pin its own rest days.
+        Your rest weekdays show greyed out with a moon on the calendar. They don't affect which workout is next —
+        you can still log on one if you train anyway.
       </p>
       <WeekdayPicker value={restWeekdays} onChange={setRestWeekdaysState} />
       <button type="button" onClick={() => void handleSave()}>
-        Save default
+        Save rest days
       </button>
     </div>
   );

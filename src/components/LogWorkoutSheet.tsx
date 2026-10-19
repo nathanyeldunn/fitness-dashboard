@@ -17,7 +17,7 @@ interface Props {
   onChanged: () => Promise<void>;
 }
 
-type Step = "menu" | "behind" | "pick" | "confirmWeek";
+type Step = "menu" | "pick" | "confirmWeek";
 
 function formatShort(dateISO: string): string {
   return new Date(`${dateISO}T00:00:00Z`).toLocaleDateString(undefined, {
@@ -28,7 +28,7 @@ function formatShort(dateISO: string): string {
   });
 }
 
-/** "Log Workout" menu: choose the date you trained, then log the next plan day, skip, jump a week, or pick another day. */
+/** "Log Workout" menu: choose the date you trained, then log the next workout in the queue, skip it, jump a week, or pick another day. */
 export function LogWorkoutSheet({ onClose, onSelectDay, onBuildFromScratch, onChanged }: Props) {
   const today = todayISO();
   const [dateISO, setDateISO] = useState(today);
@@ -38,13 +38,13 @@ export function LogWorkoutSheet({ onClose, onSelectDay, onBuildFromScratch, onCh
 
   useEffect(() => {
     let cancelled = false;
-    void getLogMenuData(dateISO).then((d) => {
+    void getLogMenuData().then((d) => {
       if (!cancelled) setData(d);
     });
     return () => {
       cancelled = true;
     };
-  }, [dateISO]);
+  }, []);
 
   async function run(action: () => Promise<string | null | void | number>, openAfter = false) {
     if (busy) return;
@@ -95,7 +95,7 @@ export function LogWorkoutSheet({ onClose, onSelectDay, onBuildFromScratch, onCh
 
       {data === undefined && <p className="muted">Loading…</p>}
       {data === null && (
-        <p className="muted">No unfinished plan days. Schedule a plan from the calendar, or build a workout from scratch.</p>
+        <p className="muted">No unfinished plan days. Add a plan to your workout queue under Workouts → Plans, or build a workout from scratch.</p>
       )}
 
       {data && step === "menu" && (
@@ -104,12 +104,12 @@ export function LogWorkoutSheet({ onClose, onSelectDay, onBuildFromScratch, onCh
             type="button"
             className="primary"
             disabled={busy}
-            onClick={() => (data.overdue.length > 0 ? setStep("behind") : void run(() => logNextWorkout(dateISO, false), true))}
+            onClick={() => void run(() => logNextWorkout(dateISO), true)}
           >
             Next workout in plan
             <span style={{ opacity: 0.85 }}> — {data.next.weekLabel} · {data.next.label}</span>
           </button>
-          <button type="button" className="btn-toggle" disabled={busy} onClick={() => void run(() => skipNextDay(dateISO))}>
+          <button type="button" className="btn-toggle" disabled={busy} onClick={() => void run(() => skipNextDay())}>
             Skip this day ({data.next.label})
           </button>
           <button type="button" className="btn-toggle" disabled={busy} onClick={() => setStep("confirmWeek")}>
@@ -132,31 +132,13 @@ export function LogWorkoutSheet({ onClose, onSelectDay, onBuildFromScratch, onCh
         </div>
       )}
 
-      {data && step === "behind" && (
-        <div className="day-detail__actions">
-          <p>
-            You're behind: {data.overdue.length} planned {data.overdue.length === 1 ? "day was" : "days were"} scheduled before{" "}
-            {formatShort(dateISO)} and never logged.
-          </p>
-          <button type="button" className="primary" disabled={busy} onClick={() => void run(() => logNextWorkout(dateISO, false), true)}>
-            Do {data.next.label} now — plan slides later
-          </button>
-          <button type="button" className="btn-toggle" disabled={busy} onClick={() => void run(() => logNextWorkout(dateISO, true), true)}>
-            Skip the missed {data.overdue.length === 1 ? "day" : `${data.overdue.length} days`} and do the next one
-          </button>
-          <button type="button" className="link-button" onClick={() => setStep("menu")}>
-            Back
-          </button>
-        </div>
-      )}
-
       {data && step === "confirmWeek" && (
         <div className="day-detail__actions">
           <p>
             Skip {data.weekRemaining.length} remaining {data.weekRemaining.length === 1 ? "day" : "days"} in{" "}
-            {data.next.weekLabel} and start the next week tomorrow? Days already completed stay as logged.
+            {data.next.weekLabel} and move on to the next week? Days already completed stay as logged.
           </p>
-          <button type="button" className="destructive" disabled={busy} onClick={() => void run(() => skipToNextWeek(dateISO))}>
+          <button type="button" className="destructive" disabled={busy} onClick={() => void run(() => skipToNextWeek())}>
             Skip to next week
           </button>
           <button type="button" className="link-button" onClick={() => setStep("menu")}>

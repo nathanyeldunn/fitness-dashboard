@@ -1,22 +1,10 @@
 import { useEffect, useState } from "react";
-import { getReorderableSchedules, recomputeChainedDates, setScheduleOrder, type ReorderableSchedule } from "../lib/db/calendar";
-
-function formatDateShort(dateISO: string): string {
-  return new Date(`${dateISO}T00:00:00Z`).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
+import { getReorderableSchedules, setScheduleOrder, type ReorderableSchedule } from "../lib/db/calendar";
 
 /**
- * Reorder not-yet-started, unlogged plans and re-chain their dates back to
- * back (Phase D3) — the "lightweight" option: this just rewrites each
- * plan's stored startDate once per reorder, it doesn't make dates an
- * ongoing derived value. The first plan in the list keeps whatever start
- * date it already had; everything after it is recomputed to start the day
- * after the previous plan's end.
+ * Reorder queued plans that haven't been started. The first plan in the list
+ * is the one whose days come up next; each plan starts once the one before it
+ * is finished.
  */
 export function PlanSequenceSettings() {
   const [items, setItems] = useState<ReorderableSchedule[] | null>(null);
@@ -42,7 +30,6 @@ export function PlanSequenceSettings() {
     try {
       const ids = next.map((r) => r.schedule.id);
       await setScheduleOrder(ids);
-      await recomputeChainedDates(ids);
     } finally {
       await refresh();
       setSaving(false);
@@ -54,11 +41,11 @@ export function PlanSequenceSettings() {
   return (
     <div className="plan-sequence">
       <p className="muted">
-        Only plans that haven't started yet (no logged sets, start date still ahead) show up here. The first plan's
-        date is yours to set — reordering rewrites every plan after it to start right after the previous one ends.
+        Only plans that haven't been started (no logged sets) show up here. Plans run in this order — the top one
+        supplies your next workouts, and the next starts when it's finished.
       </p>
       {items.length < 2 ? (
-        <p className="muted">Need at least two upcoming, not-yet-started plans to reorder.</p>
+        <p className="muted">Need at least two queued, not-yet-started plans to reorder.</p>
       ) : (
         <div className="plan-sequence__list">
           {items.map((item, index) => (
@@ -66,7 +53,7 @@ export function PlanSequenceSettings() {
               <div className="plan-sequence__info">
                 <span className="plan-sequence__name">{item.planName}</span>
                 <span className="muted">
-                  {formatDateShort(item.startDate)} – {formatDateShort(item.endDate)}
+                  {item.dayCount} training {item.dayCount === 1 ? "day" : "days"}
                 </span>
               </div>
               <div className="plan-sequence__controls">
