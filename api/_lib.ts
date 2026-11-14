@@ -81,19 +81,24 @@ function toGeminiSchema(node: unknown): unknown {
 const GEMINI_FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL ?? "gemini-flash-lite-latest";
 
 async function geminiRequest(model: string, apiKey: string, body: string): Promise<Response> {
-  // 503 = model overloaded (common on free tiers): retry briefly before giving up on this model.
-  let res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-    body,
-  });
-  for (let attempt = 0; attempt < 2 && res.status === 503; attempt++) {
-    await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-      body,
-    });
+  const send = async (): Promise<Response> => {
+    try {
+      return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+        body,
+        signal: AbortSignal.timeout(12_000),
+      });
+    } catch {
+      // Timed out or network error: surface as a 503 so the caller falls back to the other model.
+      return new Response(JSON.stringify({ error: { message: `${model} did not respond in time.` } }), { status: 503 });
+    }
+  };
+  // 503 = model overloaded (common on free tiers): one quick retry before giving up on this model.
+  let res = await send();
+  if (res.status === 503) {
+    await new Promise((r) => setTimeout(r, 800));
+    res = await send();
   }
   return res;
 }
@@ -109,6 +114,7 @@ async function callGemini<T>(opts: ToolOpts): Promise<T> {
       responseSchema: toGeminiSchema(opts.schema),
       maxOutputTokens: Math.max(opts.maxTokens ?? 1024, 1024),
       temperature: 0,
+      thinkingConfig: { thinkingBudget: 0 },
     },
   });
   let res = await geminiRequest(GEMINI_MODEL, apiKey, body);

@@ -44,6 +44,9 @@ async function post<T>(path: string, body: unknown): Promise<T> {
     method: "POST",
     headers: { "content-type": "application/json", "x-app-secret": secret },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(45_000),
+  }).catch((e: unknown) => {
+    throw new Error(e instanceof DOMException && e.name === "TimeoutError" ? "The server took too long to respond — try again." : "Couldn't reach the server.");
   });
   if (!res.ok) {
     const msg = ((await res.json().catch(() => null)) as { error?: string } | null)?.error;
