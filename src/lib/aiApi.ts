@@ -66,3 +66,7 @@ export function lookupFood(query: string, original: string): Promise<{ foods: Us
 export function proxyFoodDetail(fdcId: string): Promise<UsdaFoodDetail> {
   return post("food", { fdcId });
 }
+
+export async function proxySearch(query: string): Promise<UsdaFood[]> {
+  return (await post<{ foods: UsdaFood[] }>("search", { query })).foods;
+}

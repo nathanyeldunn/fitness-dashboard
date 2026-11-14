@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import {
   GRAMS_PORTION,
+  parseSearchFoods,
   portionsFromDetail,
-  searchUSDA,
   type FoodPortion,
   type FoodSearchResult,
   type UsdaConfirmedSource,
 } from "../lib/foodSearch";
-import { getUsdaApiKey, setUsdaApiKey } from "../lib/db/nutrition";
-import { buildMicrosSnapshot, getFoodDetail } from "../lib/db/usdaFoods";
+import { getAppSecret, proxySearch, setAppSecret } from "../lib/aiApi";
+import { buildMicrosSnapshot, getFoodDetailViaProxy } from "../lib/db/usdaFoods";
 import { missingMicroLabels } from "../lib/micronutrients";
 import type { FoodLogMicrosRecord, UsdaFoodCacheRecord } from "../lib/db/schema";
 
@@ -46,7 +46,7 @@ function scaleByGrams(result: FoodSearchResult, grams: number): ScaledMacros {
 
 export function FoodSearch({ confirmLabel, onConfirm }: Props) {
   const [online, setOnline] = useState(navigator.onLine);
-  const [apiKey, setApiKey] = useState<string | null>(null);
+  const [apiKey, setApiKey] = useState<string | null>(getAppSecret());
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [editingKey, setEditingKey] = useState(false);
 
@@ -66,7 +66,6 @@ export function FoodSearch({ confirmLabel, onConfirm }: Props) {
   const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
-    void getUsdaApiKey().then(setApiKey);
     const goOnline = () => setOnline(true);
     const goOffline = () => setOnline(false);
     window.addEventListener("online", goOnline);
@@ -79,7 +78,7 @@ export function FoodSearch({ confirmLabel, onConfirm }: Props) {
 
   async function handleSaveKey() {
     const trimmed = apiKeyInput.trim();
-    await setUsdaApiKey(trimmed || null);
+    setAppSecret(trimmed || null);
     setApiKey(trimmed || null);
     setEditingKey(false);
     setApiKeyInput("");
@@ -93,7 +92,7 @@ export function FoodSearch({ confirmLabel, onConfirm }: Props) {
     setSelected(null);
     setSearchError(null);
     try {
-      setResults(await searchUSDA(q, apiKey));
+      setResults(parseSearchFoods(await proxySearch(q)));
     } catch (e) {
       setResults([]);
       setSearchError(e instanceof Error ? e.message : "USDA search failed.");
@@ -111,7 +110,7 @@ export function FoodSearch({ confirmLabel, onConfirm }: Props) {
     setDetail(null);
     if (!apiKey) return;
     setPortionsLoading(true);
-    getFoodDetail(r.id, apiKey)
+    getFoodDetailViaProxy(r.id)
       .then((fetched) => {
         setDetail(fetched);
         setPortions(portionsFromDetail(fetched));
@@ -219,12 +218,11 @@ export function FoodSearch({ confirmLabel, onConfirm }: Props) {
     <div className="food-search">
       <div className="food-search__key-row">
         {apiKey ? (
-          <span className="muted">USDA API key set.</span>
+          <span className="muted">App secret set.</span>
         ) : editingKey ? (
           <span className="food-search__key-input">
             <input
-              type="text"
-              placeholder="USDA FoodData Central API key"
+              type="password" placeholder="App secret"
               value={apiKeyInput}
               onChange={(e) => setApiKeyInput(e.target.value)}
             />
@@ -237,9 +235,9 @@ export function FoodSearch({ confirmLabel, onConfirm }: Props) {
           </span>
         ) : (
           <span className="muted">
-            Add your free USDA FoodData Central API key to search.{" "}
+            Enter your app secret to search.{" "}
             <button type="button" className="link-button" onClick={() => setEditingKey(true)}>
-              Add USDA key
+              Add app secret
             </button>
           </span>
         )}

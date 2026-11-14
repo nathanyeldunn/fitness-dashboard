@@ -17,7 +17,7 @@ import {
   recalculatePastRecipeLogs,
   recipeMicrosToAmounts,
 } from "../lib/db/recipeMicros";
-import { getUsdaApiKey } from "../lib/db/nutrition";
+import { getAppSecret } from "../lib/aiApi";
 import type { FoodLogMicrosRecord } from "../lib/db/schema";
 import { RecipeBuilder } from "./RecipeBuilder";
 
@@ -71,15 +71,14 @@ export function RecipeManager() {
   }
 
   async function handleBackfill() {
-    const apiKey = await getUsdaApiKey();
-    if (!apiKey) {
-      setMicroStatus("Add your USDA API key first (in Quick lookup) — it's needed to fetch ingredient nutrient data.");
+    if (!getAppSecret()) {
+      setMicroStatus("Enter your app secret first (in Quick lookup) — it's needed to fetch ingredient nutrient data.");
       return;
     }
     setBackfilling(true);
     setMicroStatus(null);
     try {
-      const r = await backfillRecipeMicros(apiKey);
+      const r = await backfillRecipeMicros();
       setMicroStatus(
         `Updated ${r.recipesUpdated} recipe${r.recipesUpdated === 1 ? "" : "s"} · fetched ${r.foodsFetched} USDA food${r.foodsFetched === 1 ? "" : "s"}` +
           (r.foodsFailed > 0 ? ` · ${r.foodsFailed} couldn't be fetched (counted as no data)` : ""),

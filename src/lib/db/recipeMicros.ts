@@ -1,5 +1,5 @@
 import { db } from "./database";
-import { buildNullMicros, getFoodDetail } from "./usdaFoods";
+import { buildNullMicros, getFoodDetailViaProxy } from "./usdaFoods";
 import { MICRO_DEFS, scaleMicros, type MicroAmounts, type MicroValues } from "../micronutrients";
 import type { FoodLogMicrosRecord, RecipeIngredientRecord, RecipeMicrosRecord } from "./schema";
 import type { RecipeIngredientFields } from "./nutrition";
@@ -99,7 +99,7 @@ export interface BackfillResult {
  * ingredient-built recipe. Flat per-serving recipes have no ingredients and are
  * left as-is. A failed fetch leaves that ingredient counted as "no data".
  */
-export async function backfillRecipeMicros(apiKey: string): Promise<BackfillResult> {
+export async function backfillRecipeMicros(): Promise<BackfillResult> {
   const result: BackfillResult = { recipesUpdated: 0, foodsFetched: 0, foodsFailed: 0 };
   const recipes = await db.recipes.toArray();
   for (const recipe of recipes) {
@@ -108,7 +108,7 @@ export async function backfillRecipeMicros(apiKey: string): Promise<BackfillResu
     for (const ing of ingredients) {
       if (ing.source !== "usda" || (await db.usdaFoods.get(ing.fdcId))) continue;
       try {
-        await getFoodDetail(ing.fdcId, apiKey);
+        await getFoodDetailViaProxy(ing.fdcId);
         result.foodsFetched += 1;
       } catch {
         result.foodsFailed += 1;
