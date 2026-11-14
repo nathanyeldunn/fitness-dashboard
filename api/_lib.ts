@@ -87,7 +87,7 @@ async function geminiRequest(model: string, apiKey: string, body: string): Promi
         method: "POST",
         headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
         body,
-        signal: AbortSignal.timeout(12_000),
+        signal: AbortSignal.timeout(15_000),
       });
     } catch {
       // Timed out or network error: surface as a 503 so the caller falls back to the other model.
@@ -106,7 +106,7 @@ async function geminiRequest(model: string, apiKey: string, body: string): Promi
 async function callGemini<T>(opts: ToolOpts): Promise<T> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("Server is missing GEMINI_API_KEY.");
-  const body = JSON.stringify({
+  const buildBody = (withThinkingOff: boolean) => JSON.stringify({
     systemInstruction: { parts: [{ text: opts.system }] },
     contents: [{ role: "user", parts: [{ text: opts.user }] }],
     generationConfig: {
@@ -114,14 +114,19 @@ async function callGemini<T>(opts: ToolOpts): Promise<T> {
       responseSchema: toGeminiSchema(opts.schema),
       maxOutputTokens: Math.max(opts.maxTokens ?? 1024, 1024),
       temperature: 0,
-      thinkingConfig: { thinkingBudget: 0 },
+      ...(withThinkingOff ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
     },
   });
+  const body = buildBody(true);
   let res = await geminiRequest(GEMINI_MODEL, apiKey, body);
   let usedModel = GEMINI_MODEL;
   if ((res.status === 503 || res.status === 404) && GEMINI_FALLBACK_MODEL !== GEMINI_MODEL) {
     res = await geminiRequest(GEMINI_FALLBACK_MODEL, apiKey, body);
     usedModel = GEMINI_FALLBACK_MODEL;
+  }
+  if (res.status === 400) {
+    // Some models reject thinkingBudget: retry the same model without it.
+    res = await geminiRequest(usedModel, apiKey, buildBody(false));
   }
   if (!res.ok) {
     const detail = ((await res.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message;
