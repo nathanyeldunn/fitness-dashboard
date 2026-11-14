@@ -1,5 +1,6 @@
 import { db } from "./database";
-import { fetchFoodDetail } from "../foodSearch";
+import { fetchFoodDetail, parseFoodDetail } from "../foodSearch";
+import { proxyFoodDetail } from "../aiApi";
 import { emptyMicroValues, scaleMicros, type MicroValues } from "../micronutrients";
 import type { FoodLogMicrosRecord, UsdaFoodCacheRecord } from "./schema";
 
@@ -8,6 +9,15 @@ export async function getFoodDetail(fdcId: string, apiKey: string): Promise<Usda
   const cached = await db.usdaFoods.get(fdcId);
   if (cached) return cached;
   const fresh = await fetchFoodDetail(fdcId, apiKey);
+  await db.usdaFoods.put(fresh);
+  return fresh;
+}
+
+/** Same cache as getFoodDetail, but fetched through the server proxy (no client-side USDA key). */
+export async function getFoodDetailViaProxy(fdcId: string): Promise<UsdaFoodCacheRecord> {
+  const cached = await db.usdaFoods.get(fdcId);
+  if (cached) return cached;
+  const fresh = parseFoodDetail(fdcId, await proxyFoodDetail(fdcId));
   await db.usdaFoods.put(fresh);
   return fresh;
 }

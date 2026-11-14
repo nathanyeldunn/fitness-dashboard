@@ -11,6 +11,7 @@ import {
 } from "../lib/db/nutrition";
 import { deleteWaterEntry, getWaterEntry, logWater } from "../lib/db/water";
 import { addAndLogSupplement, deleteSupplementLogEntry, getSupplementLogEntriesForDate, getSupplements, logSupplement } from "../lib/db/supplements";
+import { AiFoodLog } from "./AiFoodLog";
 import { FoodSearch } from "./FoodSearch";
 import { MicroAmountsEditor } from "./MicroAmountsEditor";
 import { SupplementManager } from "./SupplementManager";
@@ -250,7 +251,7 @@ interface MealTypeRowProps {
     description: string,
     macros: { protein: number; calories: number; carbs: number; fat: number },
     micros: FoodLogMicrosRecord | null,
-  ) => void;
+  ) => void | Promise<void>;
   onServingsChange: (entryId: string, value: string) => void;
   onRemove: (entryId: string) => void;
 }
@@ -258,6 +259,7 @@ interface MealTypeRowProps {
 function MealTypeRow({ label, Icon, entries, recipes, open, onToggle, onLogRecipe, onLogQuick, onServingsChange, onRemove }: MealTypeRowProps) {
   const [showPicker, setShowPicker] = useState(false);
   const [showQuickLookup, setShowQuickLookup] = useState(false);
+  const [showAi, setShowAi] = useState(false);
   const totals = computeDailyTotals(entries);
 
   return (
@@ -293,6 +295,7 @@ function MealTypeRow({ label, Icon, entries, recipes, open, onToggle, onLogRecip
           onClick={() => {
             setShowPicker((v) => !v);
             setShowQuickLookup(false);
+            setShowAi(false);
           }}
         >
           Log recipe
@@ -304,9 +307,22 @@ function MealTypeRow({ label, Icon, entries, recipes, open, onToggle, onLogRecip
           onClick={() => {
             setShowQuickLookup((v) => !v);
             setShowPicker(false);
+            setShowAi(false);
           }}
         >
           Quick lookup
+        </button>
+        <button
+          type="button"
+          className="btn-toggle btn-toggle--sm"
+          aria-pressed={showAi}
+          onClick={() => {
+            setShowAi((v) => !v);
+            setShowPicker(false);
+            setShowQuickLookup(false);
+          }}
+        >
+          Describe meal
         </button>
       </div>
 
@@ -319,6 +335,12 @@ function MealTypeRow({ label, Icon, entries, recipes, open, onToggle, onLogRecip
               setShowQuickLookup(false);
             }}
           />
+        </div>
+      )}
+
+      {showAi && (
+        <div className="calendar-view__panel">
+          <AiFoodLog confirmLabel={`Log to ${label}`} onLog={onLogQuick} onDone={() => setShowAi(false)} />
         </div>
       )}
 

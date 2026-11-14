@@ -1,0 +1,65 @@
+import type { UsdaFood, UsdaFoodDetail } from "./foodSearch";
+
+/**
+ * Client for the serverless proxy in /api. The shared secret lives only in this
+ * device's localStorage (never in source); the Anthropic and USDA keys live only
+ * in the server's environment.
+ */
+
+const SECRET_KEY = "fitness-dashboard:appSecret";
+
+export function getAppSecret(): string | null {
+  try {
+    return localStorage.getItem(SECRET_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAppSecret(secret: string | null): void {
+  try {
+    if (secret) localStorage.setItem(SECRET_KEY, secret);
+    else localStorage.removeItem(SECRET_KEY);
+  } catch {
+    // Storage unavailable (private mode); the secret just won't persist.
+  }
+}
+
+export type FoodState = "raw" | "cooked" | "not_applicable" | "unspecified";
+
+export interface ParsedFoodItem {
+  name: string;
+  search_query: string;
+  quantity: number | null;
+  unit: string | null;
+  state: FoodState;
+  confidence: "high" | "medium" | "low";
+  needs_input: string | null;
+}
+
+async function post<T>(path: string, body: unknown): Promise<T> {
+  const secret = getAppSecret();
+  if (!secret) throw new Error("Add your app secret first.");
+  const res = await fetch(`/api/${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-app-secret": secret },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const msg = ((await res.json().catch(() => null)) as { error?: string } | null)?.error;
+    throw new Error(res.status === 401 ? "App secret was rejected." : (msg ?? `Request failed (${res.status})`));
+  }
+  return (await res.json()) as T;
+}
+
+export async function parseFoodText(text: string): Promise<ParsedFoodItem[]> {
+  return (await post<{ items: ParsedFoodItem[] }>("parse", { text })).items;
+}
+
+export function lookupFood(query: string, original: string): Promise<{ foods: UsdaFood[]; pickedFdcId: number | null }> {
+  return post("lookup", { query, original });
+}
+
+export function proxyFoodDetail(fdcId: string): Promise<UsdaFoodDetail> {
+  return post("food", { fdcId });
+}

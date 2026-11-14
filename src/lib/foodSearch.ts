@@ -43,7 +43,7 @@ interface UsdaNutrient {
   unitName?: string;
 }
 
-interface UsdaFood {
+export interface UsdaFood {
   fdcId: number;
   description?: string;
   brandOwner?: string;
@@ -97,7 +97,7 @@ interface UsdaFoodPortionRaw {
   portionDescription?: string;
 }
 
-interface UsdaFoodDetail {
+export interface UsdaFoodDetail {
   fdcId?: number;
   dataType?: string;
   description?: string;
@@ -154,7 +154,11 @@ export async function fetchFoodDetail(fdcId: string, apiKey: string): Promise<Us
     }
     throw new Error(`USDA food detail failed (${res.status})`);
   }
-  const data: UsdaFoodDetail = await res.json();
+  return parseFoodDetail(fdcId, await res.json());
+}
+
+/** Shapes a raw USDA /food/{fdcId} response into the cached record (shared by direct and proxied fetches). */
+export function parseFoodDetail(fdcId: string, data: UsdaFoodDetail): UsdaFoodCacheRecord {
   return {
     id: fdcId,
     fdcId,
@@ -214,7 +218,12 @@ export async function searchUSDA(query: string, apiKey: string): Promise<FoodSea
     throw new Error(`USDA search failed (${res.status})`);
   }
   const data: UsdaSearchResponse = await res.json();
-  const foods = [...(data.foods ?? [])].sort((a, b) => dataTypePriority(a.dataType) - dataTypePriority(b.dataType));
+  return parseSearchFoods(data.foods ?? []);
+}
+
+/** Keeps foods with all four macros, USDA-type-prioritized (stable sort); shared by direct and proxied searches. */
+export function parseSearchFoods(rawFoods: UsdaFood[]): FoodSearchResult[] {
+  const foods = [...rawFoods].sort((a, b) => dataTypePriority(a.dataType) - dataTypePriority(b.dataType));
   const results: FoodSearchResult[] = [];
   for (const food of foods) {
     const nutrients = food.foodNutrients ?? [];
