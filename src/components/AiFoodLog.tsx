@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { getAppSecret, lookupFood, parseFoodText, setAppSecret, type FoodState, type ParsedFoodItem } from "../lib/aiApi";
+import { getAppSecret, lookupFood, lookupMore, parseFoodText, setAppSecret, type FoodState, type ParsedFoodItem } from "../lib/aiApi";
 import { GRAMS_PORTION, parseSearchFoods, portionsFromDetail, type FoodPortion } from "../lib/foodSearch";
 import {
   candidateFromMatch,
   customFoodCandidate,
+  isLocalCandidate,
   macrosForAmount,
+  offCandidateFromApi,
   matchLocalFoods,
   recipeCandidate,
   type BasisMacros,
@@ -15,7 +17,7 @@ import { dropConfirmedMatch, getConfirmedMatch, saveConfirmedMatch } from "../li
 import { getAllCustomFoods } from "../lib/db/customFoods";
 import { getAllRecipes } from "../lib/db/nutrition";
 import { recipeMicrosToLogMicros } from "../lib/db/recipeMicros";
-import { missingMicroLabels } from "../lib/micronutrients";
+import { MICRO_DEFS, missingMicroLabels, scaleMicros, type MicroAmounts } from "../lib/micronutrients";
 import type { FoodLogMicrosRecord, UsdaFoodCacheRecord } from "../lib/db/schema";
 import type { RecipeIngredientFields } from "../lib/db/nutrition";
 
@@ -43,7 +45,7 @@ interface Props {
 }
 
 /** Where the offered matches came from: a remembered confirmation, the user's own foods/recipes, or a fresh USDA search. */
-type Origin = "cache" | "local" | "usda";
+type Origin = "cache" | "local" | "usda" | "off";
 
 interface ReviewItem {
   key: number;
@@ -131,7 +133,7 @@ function amountOf(item: ReviewItem): number | null {
 }
 
 function isServingOnly(c: FoodCandidate | undefined): boolean {
-  return !!c && c.source !== "usda" && c.servingOnly;
+  return !!c && isLocalCandidate(c) && c.servingOnly;
 }
 
 function macrosOf(item: ReviewItem, amount: number): BasisMacros | null {
@@ -142,12 +144,16 @@ function macrosOf(item: ReviewItem, amount: number): BasisMacros | null {
 function sourceLabel(item: ReviewItem): string {
   const c = item.candidates[item.selected];
   if (!c) return "";
-  const kind = c.source === "custom" ? "your custom food" : c.source === "recipe" ? "your saved recipe" : "USDA FoodData Central";
+  const kind =
+    c.source === "custom" ? "your custom food"
+    : c.source === "recipe" ? "your saved recipe"
+    : c.source === "off" ? "Open Food Facts (community-contributed data)"
+    : "USDA FoodData Central";
   return item.origin === "cache" ? `Source: remembered match — ${kind}` : `Source: ${kind}`;
 }
 
 function candidateOptionText(c: FoodCandidate): string {
-  if (c.source !== "usda") return `${c.description} · ${c.source === "custom" ? "Custom food" : "Recipe"}`;
+  if (isLocalCandidate(c)) return `${c.description} · ${c.source === "custom" ? "Custom food" : "Recipe"}`;
   const micros = c.microTotal > 0 ? ` — ${c.microCount} of ${c.microTotal} micros` : "";
   return `${c.description}${c.brand ? ` · ${c.brand}` : ""}${micros}`;
 }
@@ -184,7 +190,28 @@ function buildEntry(item: ReviewItem, amount: number): AiLogEntry | null {
     };
   }
   const macros = macrosForAmount(c, amount);
-  if (c.source !== "usda") {
+  if (c.source === "off") {
+    const values = scaleMicros(c.microsPer100g, amount);
+    const amountMicros: MicroAmounts = {};
+    for (const def of MICRO_DEFS) {
+      const v = values[def.key];
+      if (v !== null) amountMicros[def.key] = v;
+    }
+    return {
+      description: c.brand ? `${c.description} (${c.brand})` : c.description,
+      macros,
+      micros: { fdcId: null, dataType: "Open Food Facts", gramsEaten: amount, basisAmountG: 100, incomplete: false, values },
+      recipeId: null,
+      servings: 1,
+      // No FDC record to re-read later, so as a recipe ingredient it is stored like a manual one, with its micros as typed amounts.
+      ingredient: {
+        source: "manual", description: c.description, amountLabel: /^\d/.test(item.unitLabel) ? `${q} × ${item.unitLabel}` : `${q} ${item.unitLabel}`,
+        protein: macros.protein, calories: macros.calories, carbs: macros.carbs, fat: macros.fat,
+        ...(Object.keys(amountMicros).length > 0 ? { micros: amountMicros } : {}),
+      },
+    };
+  }
+  if (isLocalCandidate(c)) {
     return {
       description: c.description, macros, micros: null, recipeId: null, servings: 1,
       ingredient: {
@@ -235,7 +262,17 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
   /** Loads a candidate's units and resolves the parsed unit against them. */
   async function applyCandidate(item: ReviewItem, selected: number, candidates: FoodCandidate[], origin: Origin) {
     const c = candidates[selected];
-    if (c.source !== "usda") {
+    if (c.source === "off") {
+      const label = c.servingLabel ?? "1 serving";
+      const portions = [GRAMS_PORTION, ...(c.servingGrams ? [{ label, gramsPerUnit: c.servingGrams }] : []), ...WEIGHT_PORTIONS];
+      const unit = resolveUnit(item.parsed.unit, item.parsed.name, portions);
+      patch(item.key, {
+        status: "ready", candidates, selected, origin, detail: null, portions, note: null,
+        unitLabel: unit.label, assumedUnit: unit.assumed, unitUnresolved: unit.unresolved,
+      });
+      return;
+    }
+    if (isLocalCandidate(c)) {
       const base = { status: "ready" as const, candidates, selected, origin, detail: null };
       if (c.servingOnly) {
         // Logged by count only. A weight/volume the user said can't be converted, so ask for servings instead of guessing.
@@ -275,12 +312,12 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
    * Priority: (1) remembered match, (2) custom foods, (3) saved recipes, (4) USDA via the proxy.
    * `skipLocal` jumps straight to USDA (the "Search USDA instead" button).
    */
-  async function runLookup(item: ReviewItem, state: FoodState, skipLocal = false) {
+  async function runLookup(item: ReviewItem, state: FoodState, mode: "auto" | "usda" | "off" = "auto") {
     const base = item.parsed.search_query;
     const query = state === "raw" || state === "cooked" ? (base.toLowerCase().includes(state) ? base : `${base} ${state}`) : base;
     patch(item.key, { status: "loading", state, lookupQuery: query });
     try {
-      if (!skipLocal) {
+      if (mode === "auto") {
         const [customs, allRecipes] = await Promise.all([getAllCustomFoods(), getAllRecipes()]);
         const recipes = allRecipes.filter((r) => r.id !== excludeRecipeId);
         const remembered = await getConfirmedMatch(query);
@@ -298,11 +335,22 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
         const local = matchLocalFoods([query, item.parsed.name], customs, recipes);
         if (local.length > 0) return await applyCandidate(item, 0, local, "local");
       }
-      const { foods, pickedFdcId } = await lookupFood(query, `${item.parsed.quantity ?? ""} ${item.parsed.unit ?? ""} ${item.parsed.name}`.trim());
-      const candidates = parseSearchFoods(foods);
-      if (candidates.length === 0) return patch(item.key, { status: "nomatch", candidates: [] });
-      const picked = candidates.findIndex((c) => c.id === String(pickedFdcId));
-      await applyCandidate(item, picked >= 0 ? picked : 0, candidates, "usda");
+      const original = `${item.parsed.quantity ?? ""} ${item.parsed.unit ?? ""} ${item.parsed.name}`.trim();
+      if (mode !== "off") {
+        const { foods, pickedFdcId } = await lookupFood(query, original);
+        const candidates = parseSearchFoods(foods);
+        if (candidates.length > 0) {
+          const picked = candidates.findIndex((c) => c.id === String(pickedFdcId));
+          return await applyCandidate(item, picked >= 0 ? picked : 0, candidates, "usda");
+        }
+        // USDA had nothing usable: on an automatic lookup, fall back to Open Food Facts; otherwise just say so.
+        if (mode === "usda") return patch(item.key, { status: "nomatch", candidates: [] });
+      }
+      const { products, pickedCode } = await lookupMore(query, original);
+      const offCandidates = products.map(offCandidateFromApi);
+      if (offCandidates.length === 0) return patch(item.key, { status: "nomatch", candidates: [] });
+      const pickedOff = offCandidates.findIndex((c) => c.id === pickedCode);
+      await applyCandidate(item, pickedOff >= 0 ? pickedOff : 0, offCandidates, "off");
     } catch (e) {
       patch(item.key, { status: "error", error: e instanceof Error ? e.message : "Lookup failed." });
     }
@@ -346,9 +394,10 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
         try {
           await saveConfirmedMatch(item.lookupQuery, {
             source: c.source, refId: c.id, description: c.description, brand: c.brand,
-            ...(c.source === "usda"
+            ...(!isLocalCandidate(c)
               ? { per100g: { protein: c.proteinPer100g, calories: c.caloriesPer100g, carbs: c.carbsPer100g, fat: c.fatPer100g } }
               : {}),
+            ...(c.source === "off" ? { off: { servingGrams: c.servingGrams, servingLabel: c.servingLabel, micros: c.microsPer100g } } : {}),
           });
         } catch {
           // ignore
@@ -418,7 +467,10 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
         const lowConfidence = item.parsed.confidence !== "high";
         const chosen = item.candidates[item.selected];
         const servingOnly = isServingOnly(chosen);
-        const missing = chosen?.source === "usda" && item.detail ? missingMicroLabels(item.detail.nutrientsPer100g) : [];
+        const missing =
+          chosen?.source === "usda" && item.detail ? missingMicroLabels(item.detail.nutrientsPer100g)
+          : chosen?.source === "off" ? chosen.microsMissing
+          : [];
         return (
           <div key={item.key} className="food-search__confirm">
             <p>
@@ -452,8 +504,16 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
                   {item.origin !== "usda" && (
                     <>
                       {" · "}
-                      <button type="button" className="link-button" onClick={() => void runLookup(item, item.state, true)}>
+                      <button type="button" className="link-button" onClick={() => void runLookup(item, item.state, "usda")}>
                         Search USDA instead
+                      </button>
+                    </>
+                  )}
+                  {item.origin !== "off" && (
+                    <>
+                      {" · "}
+                      <button type="button" className="link-button" onClick={() => void runLookup(item, item.state, "off")}>
+                        Search Open Food Facts
                       </button>
                     </>
                   )}
@@ -491,7 +551,12 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
                 {missing.length > 0 && (
                   <p className="food-search__flag">
                     Incomplete micronutrient data — no value for: {missing.join(", ")}. Missing values are tracked as unknown, not zero.
-                    Some foods only exist as incomplete USDA entries; this app can show that but not fix it.
+                    Some foods only exist as incomplete database entries; this app can show that but not fix it.
+                  </p>
+                )}
+                {chosen?.source === "off" && (
+                  <p className="food-search__flag">
+                    Community-contributed data (Open Food Facts) — check the numbers against the package. Nutrients it doesn't report are tracked as unknown.
                   </p>
                 )}
                 {chosen?.source === "usda" && chosen.microTotal > 0 && chosen.microTotal - chosen.microCount > missing.length && item.detail && (

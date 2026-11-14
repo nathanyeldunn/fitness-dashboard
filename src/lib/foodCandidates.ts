@@ -1,4 +1,6 @@
 import { GRAMS_PORTION, type FoodPortion, type FoodSearchResult } from "./foodSearch";
+import { emptyMicroValues, MICRO_COVERAGE_TOTAL, missingMicroLabels, MICRO_DEFS, type MicroValues } from "./micronutrients";
+import type { OffProductApi } from "./aiApi";
 import type { CustomFoodRecord, FoodMatchRecord, RecipeMicrosRecord, RecipeRecord } from "./db/schema";
 
 export interface BasisMacros {
@@ -27,23 +29,75 @@ export interface LocalFoodCandidate {
   recipeMicros?: RecipeMicrosRecord;
 }
 
+/** An Open Food Facts product (community data), used when USDA has nothing or the user asks for more. Macros are per 100 g. */
+export interface OffFoodCandidate {
+  source: "off";
+  id: string;
+  description: string;
+  brand: string | null;
+  proteinPer100g: number;
+  caloriesPer100g: number;
+  carbsPer100g: number;
+  fatPer100g: number;
+  servingGrams: number | null;
+  servingLabel: string | null;
+  microsPer100g: MicroValues;
+  microsMissing: string[];
+  microCount: number;
+  microTotal: number;
+}
+
 /** One match offered in the review screen, from any source. */
-export type FoodCandidate = FoodSearchResult | LocalFoodCandidate;
+export type FoodCandidate = FoodSearchResult | OffFoodCandidate | LocalFoodCandidate;
+
+export function isLocalCandidate(c: FoodCandidate): c is LocalFoodCandidate {
+  return c.source === "custom" || c.source === "recipe";
+}
+
+export function offCandidate(
+  p: Pick<OffProductApi, "code" | "name" | "brand" | "servingGrams" | "servingLabel"> & { protein: number; calories: number; carbs: number; fat: number },
+  micros: MicroValues,
+): OffFoodCandidate {
+  const missing = missingMicroLabels(micros);
+  return {
+    source: "off", id: p.code, description: p.name, brand: p.brand,
+    proteinPer100g: p.protein, caloriesPer100g: p.calories, carbsPer100g: p.carbs, fatPer100g: p.fat,
+    servingGrams: p.servingGrams, servingLabel: p.servingLabel,
+    microsPer100g: micros, microsMissing: missing, microCount: MICRO_COVERAGE_TOTAL - missing.length, microTotal: MICRO_COVERAGE_TOTAL,
+  };
+}
+
+export function offCandidateFromApi(p: OffProductApi): OffFoodCandidate {
+  const micros = emptyMicroValues();
+  for (const def of MICRO_DEFS) {
+    const v = p.micros[def.key];
+    if (typeof v === "number") micros[def.key] = v;
+  }
+  return offCandidate(p, micros);
+}
 
 /** Macros for `amount` of the candidate's base unit (grams for USDA / gram-convertible foods, servings for serving-only). */
 export function macrosForAmount(c: FoodCandidate, amount: number): BasisMacros {
-  const base: BasisMacros & { per: number } =
-    c.source === "usda"
-      ? { protein: c.proteinPer100g, calories: c.caloriesPer100g, carbs: c.carbsPer100g, fat: c.fatPer100g, per: 100 }
-      : { ...c.macros, per: c.basisAmount };
+  const base: BasisMacros & { per: number } = isLocalCandidate(c)
+    ? { ...c.macros, per: c.basisAmount }
+    : { protein: c.proteinPer100g, calories: c.caloriesPer100g, carbs: c.carbsPer100g, fat: c.fatPer100g, per: 100 };
   const f = amount / base.per;
   const r = (n: number) => Math.round(n * f * 10) / 10;
   return { protein: r(base.protein), calories: r(base.calories), carbs: r(base.carbs), fat: r(base.fat) };
 }
 
 /** A cached USDA match as a candidate, so the listing/pick calls can be skipped. */
-export function candidateFromMatch(m: FoodMatchRecord): FoodSearchResult | null {
-  if (m.source !== "usda" || !m.per100g) return null;
+export function candidateFromMatch(m: FoodMatchRecord): FoodSearchResult | OffFoodCandidate | null {
+  if (!m.per100g) return null;
+  if (m.source === "off") {
+    if (!m.off) return null;
+    return offCandidate(
+      { code: m.refId, name: m.description, brand: m.brand, servingGrams: m.off.servingGrams, servingLabel: m.off.servingLabel,
+        protein: m.per100g.protein, calories: m.per100g.calories, carbs: m.per100g.carbs, fat: m.per100g.fat },
+      m.off.micros,
+    );
+  }
+  if (m.source !== "usda") return null;
   return {
     source: "usda",
     id: m.refId,

@@ -425,13 +425,15 @@ export interface CustomFoodRecord {
 export interface FoodMatchRecord {
   /** Normalized search phrase. */
   key: string;
-  source: "usda" | "custom" | "recipe";
-  /** FDC id, custom food id or recipe id. */
+  source: "usda" | "off" | "custom" | "recipe";
+  /** FDC id, Open Food Facts barcode, custom food id or recipe id. */
   refId: string;
   description: string;
   brand: string | null;
   /** USDA matches only: per-100 g macros at confirm time, so the match works offline. Custom foods and recipes resolve live by id. */
   per100g?: { protein: number; calories: number; carbs: number; fat: number };
+  /** Open Food Facts matches only: what the search result carried, so the match works offline. */
+  off?: { servingGrams: number | null; servingLabel: string | null; micros: MicroValues };
   confirmedAt: string;
 }
 

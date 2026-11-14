@@ -201,3 +201,79 @@ export async function usdaFood(fdcId: string): Promise<Response> {
   if (!res.ok) return json({ error: `USDA food detail failed (${res.status})` }, res.status === 404 ? 404 : 502);
   return json(await res.json());
 }
+
+/** One Open Food Facts product, normalized: macros per 100 g, micros in the app's units (mg / mcg) or null when absent. */
+export interface OffProduct {
+  code: string;
+  name: string;
+  brand: string | null;
+  protein: number;
+  calories: number;
+  carbs: number;
+  fat: number;
+  servingGrams: number | null;
+  servingLabel: string | null;
+  micros: Record<string, number | null>;
+}
+
+/**
+ * OFF `nutriments` name -> [app micronutrient key, multiplier from OFF grams-per-100g to the app's unit].
+ * Vitamin A (OFF mixes IU and RAE) and folate DFE (OFF has only plain folate) are deliberately left out:
+ * unknown beats a wrong number. Mirrors MICRO_DEFS keys in src/lib/micronutrients.ts.
+ */
+const OFF_MICROS: [string, string, number][] = [
+  ["calcium", "calcium", 1e3], ["iron", "iron", 1e3], ["magnesium", "magnesium", 1e3], ["phosphorus", "phosphorus", 1e3],
+  ["potassium", "potassium", 1e3], ["sodium", "sodium", 1e3], ["zinc", "zinc", 1e3], ["copper", "copper", 1e3],
+  ["selenium", "selenium", 1e6], ["vitamin-e", "vitaminE", 1e3], ["vitamin-d", "vitaminD", 1e6], ["vitamin-c", "vitaminC", 1e3],
+  ["vitamin-b1", "thiamin", 1e3], ["vitamin-b2", "riboflavin", 1e3], ["vitamin-pp", "niacin", 1e3], ["vitamin-b6", "vitaminB6", 1e3],
+  ["vitamin-b9", "folateTotal", 1e6], ["vitamin-b12", "vitaminB12", 1e6], ["choline", "choline", 1e3], ["vitamin-k", "vitaminK", 1e6],
+];
+
+const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
+
+/** Search Open Food Facts (community data, no key). Drops entries without all four macros or with impossible ones. */
+export async function offSearch(query: string): Promise<OffProduct[]> {
+  const url =
+    `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1` +
+    `&page_size=25&sort_by=unique_scans_n&fields=code,product_name,brands,nutriments,serving_quantity,serving_size`;
+  // OFF's search endpoint is flaky (sometimes an HTML error page): one retry, then a clear error.
+  let data: { products?: Record<string, unknown>[] } | null = null;
+  for (let attempt = 0; attempt < 2 && !data; attempt++) {
+    try {
+      const res = await fetch(url, { headers: { "User-Agent": "FitnessDashboard/1.0" }, signal: AbortSignal.timeout(15_000) });
+      if (res.ok) data = (await res.json()) as { products?: Record<string, unknown>[] };
+    } catch {
+      // timeout or non-JSON body: retry
+    }
+    if (!data && attempt === 0) await new Promise((r) => setTimeout(r, 700));
+  }
+  if (!data) throw new Error("Open Food Facts didn't respond — try again in a moment.");
+  const out: OffProduct[] = [];
+  for (const p of data.products ?? []) {
+    const n = (p.nutriments ?? {}) as Record<string, unknown>;
+    const protein = num(n["proteins_100g"]);
+    const carbs = num(n["carbohydrates_100g"]);
+    const fat = num(n["fat_100g"]);
+    const calories = num(n["energy-kcal_100g"]);
+    const name = typeof p.product_name === "string" ? p.product_name.trim() : "";
+    if (!name || protein === null || carbs === null || fat === null || calories === null) continue;
+    // Community entries are sometimes typo'd: a food can't hold >100 g of macros per 100 g or >900 kcal per 100 g.
+    if (protein + carbs + fat > 100.5 || calories > 900) continue;
+    const micros: Record<string, number | null> = {};
+    for (const [offKey, key, mult] of OFF_MICROS) {
+      const v = num(n[`${offKey}_100g`]);
+      micros[key] = v === null ? null : Math.round(v * mult * 1000) / 1000;
+    }
+    const sg = typeof p.serving_quantity === "number" ? p.serving_quantity : parseFloat(String(p.serving_quantity ?? ""));
+    out.push({
+      code: String(p.code ?? name),
+      name,
+      brand: typeof p.brands === "string" && p.brands.trim() ? p.brands.split(",")[0].trim() : null,
+      protein, calories, carbs, fat,
+      servingGrams: Number.isFinite(sg) && sg > 0 ? sg : null,
+      servingLabel: typeof p.serving_size === "string" && p.serving_size.trim() ? p.serving_size.trim() : null,
+      micros,
+    });
+  }
+  return out;
+}

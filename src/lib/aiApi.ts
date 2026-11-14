@@ -70,3 +70,21 @@ export function proxyFoodDetail(fdcId: string): Promise<UsdaFoodDetail> {
 export async function proxySearch(query: string): Promise<UsdaFood[]> {
   return (await post<{ foods: UsdaFood[] }>("search", { query })).foods;
 }
+
+/** One Open Food Facts product as the proxy returns it: macros per 100 g, micros in the app's units (null = not reported). */
+export interface OffProductApi {
+  code: string;
+  name: string;
+  brand: string | null;
+  protein: number;
+  calories: number;
+  carbs: number;
+  fat: number;
+  servingGrams: number | null;
+  servingLabel: string | null;
+  micros: Record<string, number | null>;
+}
+
+export function lookupMore(query: string, original: string): Promise<{ products: OffProductApi[]; pickedCode: string | null }> {
+  return post("more", { query, original });
+}
