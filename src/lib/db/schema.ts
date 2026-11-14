@@ -379,6 +379,45 @@ export interface UsdaFoodCacheRecord {
   fetchedAt: string;
 }
 
+/**
+ * A food the user entered by hand from a label. Macros are exactly what was typed, expressed on `basis`:
+ * "per100g" (per 100 g) or "perServing" (per one serving). `servingGrams` is optional; when present a
+ * per-serving food can also be logged by weight, and a per-100g food gets a serving unit. A per-serving
+ * food with no `servingGrams` is "serving only" (logged by count, never by weight).
+ */
+export interface CustomFoodRecord {
+  id: string;
+  name: string;
+  basis: "per100g" | "perServing";
+  protein: number;
+  calories: number;
+  carbs: number;
+  fat: number;
+  /** Optional label for one serving (e.g. "1 scoop"). Defaults to "serving". */
+  servingLabel: string | null;
+  /** Optional grams in one serving. */
+  servingGrams: number | null;
+  createdAt: string;
+}
+
+/**
+ * The user's confirmed match for a normalized search phrase (the parsed `search_query`, raw/cooked
+ * included). Reused on later lookups so neither the USDA search nor the model pick runs again.
+ * Custom/recipe refs resolve live by id; the macro snapshot only backs USDA matches so they work offline.
+ */
+export interface FoodMatchRecord {
+  /** Normalized search phrase. */
+  key: string;
+  source: "usda" | "custom" | "recipe";
+  /** FDC id, custom food id or recipe id. */
+  refId: string;
+  description: string;
+  brand: string | null;
+  /** USDA matches only: per-100 g macros at confirm time, so the match works offline. Custom foods and recipes resolve live by id. */
+  per100g?: { protein: number; calories: number; carbs: number; fat: number };
+  confirmedAt: string;
+}
+
 /** Singleton (id: "singleton"). Local-only nutrition settings, e.g. the user's own USDA FoodData Central API key — never checked into source. */
 export interface NutritionSettingsRecord {
   id: string;

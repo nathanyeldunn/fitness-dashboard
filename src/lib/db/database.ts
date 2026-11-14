@@ -4,10 +4,12 @@ import type {
   CalendarDayRecord,
   CalendarSettingsRecord,
   CustomExerciseRecord,
+  CustomFoodRecord,
   CustomWorkoutRecord,
   DayRecord,
   ExerciseRecord,
   FoodLogEntryRecord,
+  FoodMatchRecord,
   GoalSettingsRecord,
   ManualRestDayRecord,
   NutritionSettingsRecord,
@@ -55,6 +57,8 @@ export class FitnessDashboardDB extends Dexie {
   workoutTemplates!: Table<WorkoutTemplateRecord, string>;
   templateExercises!: Table<TemplateExerciseRecord, string>;
   customPlans!: Table<CustomPlanRecord, string>;
+  customFoods!: Table<CustomFoodRecord, string>;
+  foodMatches!: Table<FoodMatchRecord, string>;
 
   constructor() {
     super("fitness-dashboard");
@@ -262,6 +266,11 @@ export class FitnessDashboardDB extends Dexie {
     // User-built plan blueprints (the plan itself lives in plans/weeks/days/exercises). Purely additive.
     this.version(15).stores({
       customPlans: "id, planId, updatedAt",
+    });
+    // Hand-entered foods and confirmed search-phrase -> food matches. Purely additive.
+    this.version(16).stores({
+      customFoods: "id, name",
+      foodMatches: "key",
     });
   }
 }

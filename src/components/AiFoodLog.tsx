@@ -1,16 +1,43 @@
 import { useEffect, useState } from "react";
 import { getAppSecret, lookupFood, parseFoodText, setAppSecret, type FoodState, type ParsedFoodItem } from "../lib/aiApi";
-import { GRAMS_PORTION, parseSearchFoods, portionsFromDetail, type FoodPortion, type FoodSearchResult } from "../lib/foodSearch";
+import { GRAMS_PORTION, parseSearchFoods, portionsFromDetail, type FoodPortion } from "../lib/foodSearch";
+import {
+  candidateFromMatch,
+  customFoodCandidate,
+  macrosForAmount,
+  matchLocalFoods,
+  recipeCandidate,
+  type BasisMacros,
+  type FoodCandidate,
+} from "../lib/foodCandidates";
 import { buildMicrosSnapshot, getFoodDetailViaProxy } from "../lib/db/usdaFoods";
+import { dropConfirmedMatch, getConfirmedMatch, saveConfirmedMatch } from "../lib/db/foodMatches";
+import { getAllCustomFoods } from "../lib/db/customFoods";
+import { getAllRecipes } from "../lib/db/nutrition";
+import { recipeMicrosToLogMicros } from "../lib/db/recipeMicros";
+import { missingMicroLabels } from "../lib/micronutrients";
 import type { FoodLogMicrosRecord, UsdaFoodCacheRecord } from "../lib/db/schema";
 
-type Macros = { protein: number; calories: number; carbs: number; fat: number };
+/**
+ * One entry to log. USDA/custom matches: `macros` are the totals for the amount eaten and `servings` is 1.
+ * Recipe matches: `macros`/`micros` are per serving and `servings` is the count eaten (same shape as a recipe log).
+ */
+export interface AiLogEntry {
+  description: string;
+  macros: BasisMacros;
+  micros: FoodLogMicrosRecord | null;
+  recipeId: string | null;
+  servings: number;
+}
 
 interface Props {
   confirmLabel: string;
-  onLog: (description: string, macros: Macros, micros: FoodLogMicrosRecord | null) => void | Promise<void>;
+  onLog: (entry: AiLogEntry) => void | Promise<void>;
   onDone: () => void;
 }
+
+/** Where the offered matches came from: a remembered confirmation, the user's own foods/recipes, or a fresh USDA search. */
+type Origin = "cache" | "local" | "usda";
 
 interface ReviewItem {
   key: number;
@@ -18,8 +45,11 @@ interface ReviewItem {
   state: FoodState;
   status: "loading" | "ready" | "nomatch" | "error";
   error?: string;
-  candidates: FoodSearchResult[];
+  candidates: FoodCandidate[];
   selected: number;
+  origin: Origin;
+  /** Normalized-by-saving search phrase this lookup used (includes raw/cooked); the match cache key. */
+  lookupQuery: string;
   detail: UsdaFoodCacheRecord | null;
   portions: FoodPortion[];
   unitLabel: string;
@@ -27,6 +57,8 @@ interface ReviewItem {
   assumedUnit: boolean;
   /** No unit could be matched to a gram weight — save stays blocked until the user picks one. */
   unitUnresolved: boolean;
+  /** Extra explanation shown under the amount (e.g. a weight was said but the food is logged by serving). */
+  note: string | null;
   quantity: string;
 }
 
@@ -38,13 +70,27 @@ const WEIGHT_ALIASES: Record<string, string> = {
   g: "Grams", gram: "Grams", grams: "Grams", oz: "Ounces", ounce: "Ounces", ounces: "Ounces",
   lb: "Pounds", lbs: "Pounds", pound: "Pounds", pounds: "Pounds",
 };
+/** Spoken/parsed volume unit -> substrings that identify a matching portion label (Cups, Tablespoons, Teaspoons, Fluid ounces, milliliters, or a native label). */
 const UNIT_WORDS: Record<string, string[]> = {
-  cup: ["cup"], cups: ["cup"], tbsp: ["tbsp", "tablespoon"], tablespoon: ["tbsp", "tablespoon"],
-  tsp: ["tsp", "teaspoon"], teaspoon: ["tsp", "teaspoon"], ml: ["milliliters"], milliliter: ["milliliters"],
+  cup: ["cup"],
+  tbsp: ["tbsp", "tablespoon"], tbs: ["tbsp", "tablespoon"], tablespoon: ["tbsp", "tablespoon"],
+  tsp: ["tsp", "teaspoon"], teaspoon: ["tsp", "teaspoon"],
+  "fl oz": ["fluid ounce", "fl oz"], floz: ["fluid ounce", "fl oz"], "fluid ounce": ["fluid ounce", "fl oz"],
+  ml: ["milliliter", "ml"], milliliter: ["milliliter", "ml"], millilitre: ["milliliter", "ml"],
 };
 
 function round1(n: number): number {
   return Math.round(n * 10) / 10;
+}
+
+/** Lowercase, drop periods, collapse spaces ("Fl. Oz." -> "fl oz"). */
+function normalizeUnit(unit: string | null): string {
+  return (unit ?? "").toLowerCase().replace(/\./g, "").replace(/\s+/g, " ").trim();
+}
+
+/** Looks the unit up as written, then with a plural "s" removed ("tablespoons" -> "tablespoon", "fl ozs" -> "fl oz"). */
+function volumeWords(u: string): string[] | undefined {
+  return UNIT_WORDS[u] ?? (u.endsWith("s") ? UNIT_WORDS[u.slice(0, -1)] : undefined);
 }
 
 const COUNT_WORDS = new Set(["", "each", "whole", "piece", "item", "unit", "serving"]);
@@ -54,14 +100,14 @@ function resolveUnit(
   foodName: string,
   portions: FoodPortion[],
 ): { label: string; assumed: boolean; unresolved: boolean } {
-  const u = unit?.trim().toLowerCase() ?? "";
+  const u = normalizeUnit(unit);
   // The model sometimes returns the food itself as the unit ("3 eggs" -> unit "egg"); that is a plain count.
   const stem = u.replace(/e?s$/, "");
   const isCount = COUNT_WORDS.has(u) || (stem.length > 2 && foodName.toLowerCase().includes(stem));
   const weight = WEIGHT_ALIASES[u];
   if (weight) return { label: weight, assumed: false, unresolved: false };
   const measured = portions.filter((p) => p !== GRAMS_PORTION && !WEIGHT_PORTIONS.includes(p));
-  const words = isCount ? [] : (UNIT_WORDS[u] ?? [u]);
+  const words = isCount ? [] : (volumeWords(u) ?? [u]);
   if (words.length) {
     const hit = measured.find((p) => words.some((w) => p.label.toLowerCase().includes(w)));
     if (hit) return { label: hit.label, assumed: false, unresolved: false };
@@ -71,32 +117,64 @@ function resolveUnit(
   return { label: GRAMS_PORTION.label, assumed: false, unresolved: true };
 }
 
-function gramsOf(item: ReviewItem): number | null {
+/** Grams for gram-convertible foods, number of servings for serving-only foods (their one unit has gramsPerUnit 1). */
+function amountOf(item: ReviewItem): number | null {
   const q = parseFloat(item.quantity);
   const portion = item.portions.find((p) => p.label === item.unitLabel);
   return Number.isFinite(q) && q > 0 && portion ? q * portion.gramsPerUnit : null;
 }
 
-function macrosOf(item: ReviewItem, grams: number): Macros | null {
+function isServingOnly(c: FoodCandidate | undefined): boolean {
+  return !!c && c.source !== "usda" && c.servingOnly;
+}
+
+function macrosOf(item: ReviewItem, amount: number): BasisMacros | null {
   const c = item.candidates[item.selected];
-  if (!c) return null;
-  const f = grams / 100;
-  return {
-    protein: round1(c.proteinPer100g * f),
-    calories: round1(c.caloriesPer100g * f),
-    carbs: round1(c.carbsPer100g * f),
-    fat: round1(c.fatPer100g * f),
-  };
+  return c ? macrosForAmount(c, amount) : null;
+}
+
+function sourceLabel(item: ReviewItem): string {
+  const c = item.candidates[item.selected];
+  if (!c) return "";
+  const kind = c.source === "custom" ? "your custom food" : c.source === "recipe" ? "your saved recipe" : "USDA FoodData Central";
+  return item.origin === "cache" ? `Source: remembered match — ${kind}` : `Source: ${kind}`;
+}
+
+function candidateOptionText(c: FoodCandidate): string {
+  if (c.source !== "usda") return `${c.description} · ${c.source === "custom" ? "Custom food" : "Recipe"}`;
+  const micros = c.microTotal > 0 ? ` — ${c.microCount} of ${c.microTotal} micros` : "";
+  return `${c.description}${c.brand ? ` · ${c.brand}` : ""}${micros}`;
 }
 
 function blockReason(item: ReviewItem): string | null {
   if (item.status === "loading") return "Looking up…";
   if (item.status === "error") return item.error ?? "Lookup failed.";
-  if (item.status === "nomatch") return "No USDA match — try rewording.";
+  if (item.status === "nomatch") return "No match — try rewording.";
   if (item.state === "unspecified") return "Choose raw or cooked.";
   if (item.unitUnresolved) return `Pick a unit — no gram weight found for "${item.parsed.unit ?? "that amount"}".`;
-  if (gramsOf(item) === null) return "Enter an amount.";
+  if (amountOf(item) === null) return "Enter an amount.";
   return null;
+}
+
+function buildEntry(item: ReviewItem, amount: number): AiLogEntry | null {
+  const c = item.candidates[item.selected];
+  if (!c) return null;
+  if (c.source === "recipe") {
+    return {
+      description: c.description,
+      macros: macrosForAmount(c, 1),
+      micros: c.recipeMicros ? recipeMicrosToLogMicros(c.recipeMicros) : null,
+      recipeId: c.id,
+      servings: amount,
+    };
+  }
+  return {
+    description: c.description,
+    macros: macrosForAmount(c, amount),
+    micros: c.source === "usda" && item.detail ? buildMicrosSnapshot(item.detail, amount) : null,
+    recipeId: null,
+    servings: 1,
+  };
 }
 
 export function AiFoodLog({ confirmLabel, onLog, onDone }: Props) {
@@ -124,35 +202,76 @@ export function AiFoodLog({ confirmLabel, onLog, onDone }: Props) {
     setItems((prev) => prev.map((i) => (i.key === key ? { ...i, ...change } : i)));
   }
 
-  /** Loads a candidate's portions and resolves the parsed unit against them. */
-  async function applyCandidate(item: ReviewItem, selected: number, candidates: FoodSearchResult[]) {
+  /** Loads a candidate's units and resolves the parsed unit against them. */
+  async function applyCandidate(item: ReviewItem, selected: number, candidates: FoodCandidate[], origin: Origin) {
+    const c = candidates[selected];
+    if (c.source !== "usda") {
+      const base = { status: "ready" as const, candidates, selected, origin, detail: null };
+      if (c.servingOnly) {
+        // Logged by count only. A weight/volume the user said can't be converted, so ask for servings instead of guessing.
+        const u = normalizeUnit(item.parsed.unit);
+        const measuredUnit = !!WEIGHT_ALIASES[u] || !!volumeWords(u);
+        patch(item.key, {
+          ...base, portions: c.portions, unitLabel: c.portions[0].label, assumedUnit: false, unitUnresolved: false,
+          ...(measuredUnit
+            ? { quantity: "", note: `"${c.description}" has no gram weight, so it's logged by serving — enter how many servings.` }
+            : { note: null }),
+        });
+        return;
+      }
+      const portions = [...c.portions, ...WEIGHT_PORTIONS];
+      const unit = resolveUnit(item.parsed.unit, item.parsed.name, portions);
+      patch(item.key, { ...base, portions, unitLabel: unit.label, assumedUnit: unit.assumed, unitUnresolved: unit.unresolved, note: null });
+      return;
+    }
     try {
-      const detail = await getFoodDetailViaProxy(candidates[selected].id);
+      const detail = await getFoodDetailViaProxy(c.id);
       const portions = [...portionsFromDetail(detail), ...WEIGHT_PORTIONS];
       const unit = resolveUnit(item.parsed.unit, item.parsed.name, portions);
       patch(item.key, {
-        status: "ready", candidates, selected, detail, portions,
+        status: "ready", candidates, selected, origin, detail, portions, note: null,
         unitLabel: unit.label, assumedUnit: unit.assumed, unitUnresolved: unit.unresolved,
       });
     } catch {
       // No serving-size data for this entry: fall back to grams only, user picks a unit/amount.
       patch(item.key, {
-        status: "ready", candidates, selected, detail: null, portions: [GRAMS_PORTION, ...WEIGHT_PORTIONS],
+        status: "ready", candidates, selected, origin, detail: null, portions: [GRAMS_PORTION, ...WEIGHT_PORTIONS], note: null,
         unitLabel: GRAMS_PORTION.label, assumedUnit: false, unitUnresolved: true,
       });
     }
   }
 
-  async function runLookup(item: ReviewItem, state: FoodState) {
-    patch(item.key, { status: "loading", state });
+  /**
+   * Priority: (1) remembered match, (2) custom foods, (3) saved recipes, (4) USDA via the proxy.
+   * `skipLocal` jumps straight to USDA (the "Search USDA instead" button).
+   */
+  async function runLookup(item: ReviewItem, state: FoodState, skipLocal = false) {
     const base = item.parsed.search_query;
     const query = state === "raw" || state === "cooked" ? (base.toLowerCase().includes(state) ? base : `${base} ${state}`) : base;
+    patch(item.key, { status: "loading", state, lookupQuery: query });
     try {
+      if (!skipLocal) {
+        const [customs, recipes] = await Promise.all([getAllCustomFoods(), getAllRecipes()]);
+        const remembered = await getConfirmedMatch(query);
+        if (remembered) {
+          // Own foods/recipes resolve live by id; if one was deleted the stale memory is dropped and we fall through.
+          const customHit = customs.find((f) => f.id === remembered.refId);
+          const recipeHit = recipes.find((r) => r.id === remembered.refId);
+          const live =
+            remembered.source === "custom" ? (customHit ? customFoodCandidate(customHit) : null)
+            : remembered.source === "recipe" ? (recipeHit ? recipeCandidate(recipeHit) : null)
+            : candidateFromMatch(remembered);
+          if (live) return await applyCandidate(item, 0, [live], "cache");
+          await dropConfirmedMatch(query);
+        }
+        const local = matchLocalFoods([query, item.parsed.name], customs, recipes);
+        if (local.length > 0) return await applyCandidate(item, 0, local, "local");
+      }
       const { foods, pickedFdcId } = await lookupFood(query, `${item.parsed.quantity ?? ""} ${item.parsed.unit ?? ""} ${item.parsed.name}`.trim());
       const candidates = parseSearchFoods(foods);
       if (candidates.length === 0) return patch(item.key, { status: "nomatch", candidates: [] });
       const picked = candidates.findIndex((c) => c.id === String(pickedFdcId));
-      await applyCandidate(item, picked >= 0 ? picked : 0, candidates);
+      await applyCandidate(item, picked >= 0 ? picked : 0, candidates, "usda");
     } catch (e) {
       patch(item.key, { status: "error", error: e instanceof Error ? e.message : "Lookup failed." });
     }
@@ -165,8 +284,8 @@ export function AiFoodLog({ confirmLabel, onLog, onDone }: Props) {
     try {
       const parsed = await parseFoodText(text);
       const fresh: ReviewItem[] = parsed.map((p, i) => ({
-        key: i, parsed: p, state: p.state, status: "loading", candidates: [], selected: 0, detail: null,
-        portions: [GRAMS_PORTION], unitLabel: GRAMS_PORTION.label, assumedUnit: false, unitUnresolved: false,
+        key: i, parsed: p, state: p.state, status: "loading", candidates: [], selected: 0, origin: "usda", lookupQuery: p.search_query,
+        detail: null, portions: [GRAMS_PORTION], unitLabel: GRAMS_PORTION.label, assumedUnit: false, unitUnresolved: false, note: null,
         quantity: p.quantity !== null ? String(p.quantity) : "",
       }));
       setItems(fresh);
@@ -187,11 +306,22 @@ export function AiFoodLog({ confirmLabel, onLog, onDone }: Props) {
     setSaving(true);
     try {
       for (const item of items) {
-        const grams = gramsOf(item);
-        const macros = grams !== null ? macrosOf(item, grams) : null;
-        if (grams === null || !macros) continue;
-        const micros = item.detail ? buildMicrosSnapshot(item.detail, grams) : null;
-        await onLog(item.candidates[item.selected].description, macros, micros);
+        const amount = amountOf(item);
+        const entry = amount !== null ? buildEntry(item, amount) : null;
+        if (!entry) continue;
+        await onLog(entry);
+        // Remember what the user confirmed (including a changed dropdown choice) for this phrase. A cache failure must never lose the log.
+        const c = item.candidates[item.selected];
+        try {
+          await saveConfirmedMatch(item.lookupQuery, {
+            source: c.source, refId: c.id, description: c.description, brand: c.brand,
+            ...(c.source === "usda"
+              ? { per100g: { protein: c.proteinPer100g, calories: c.caloriesPer100g, carbs: c.carbsPer100g, fat: c.fatPer100g } }
+              : {}),
+          });
+        } catch {
+          // ignore
+        }
       }
       setItems([]);
       setText("");
@@ -251,10 +381,13 @@ export function AiFoodLog({ confirmLabel, onLog, onDone }: Props) {
       {error && <p className="error">{error}</p>}
 
       {items.map((item) => {
-        const grams = gramsOf(item);
-        const macros = grams !== null ? macrosOf(item, grams) : null;
+        const amount = amountOf(item);
+        const macros = amount !== null ? macrosOf(item, amount) : null;
         const reason = blockReason(item);
         const lowConfidence = item.parsed.confidence !== "high";
+        const chosen = item.candidates[item.selected];
+        const servingOnly = isServingOnly(chosen);
+        const missing = chosen?.source === "usda" && item.detail ? missingMicroLabels(item.detail.nutrientsPer100g) : [];
         return (
           <div key={item.key} className="food-search__confirm">
             <p>
@@ -274,48 +407,71 @@ export function AiFoodLog({ confirmLabel, onLog, onDone }: Props) {
                   value={item.selected}
                   onChange={(e) => {
                     patch(item.key, { status: "loading" });
-                    void applyCandidate(item, Number(e.target.value), item.candidates);
+                    void applyCandidate(item, Number(e.target.value), item.candidates, item.origin);
                   }}
                 >
                   {item.candidates.map((c, i) => (
-                    <option key={c.id} value={i}>
-                      {c.description}{c.brand ? ` · ${c.brand}` : ""}
+                    <option key={`${c.source}:${c.id}`} value={i}>
+                      {candidateOptionText(c)}
                     </option>
                   ))}
                 </select>
-                <p className="muted">Source: USDA FoodData Central</p>
+                <p className="muted">
+                  {sourceLabel(item)}
+                  {item.origin !== "usda" && (
+                    <>
+                      {" · "}
+                      <button type="button" className="link-button" onClick={() => void runLookup(item, item.state, true)}>
+                        Search USDA instead
+                      </button>
+                    </>
+                  )}
+                </p>
                 <div className="food-search__unit-row">
                   <label className="calendar-view__field">
-                    Amount
+                    {servingOnly ? "Servings" : "Amount"}
                     <input
                       type="number" inputMode="decimal" min="0" step="any" value={item.quantity}
-                      onChange={(e) => patch(item.key, { quantity: e.target.value, assumedUnit: false })}
+                      onChange={(e) => patch(item.key, { quantity: e.target.value, assumedUnit: false, note: null })}
                     />
                   </label>
-                  <label className="calendar-view__field">
-                    Unit
-                    <select
-                      value={item.unitUnresolved ? "" : item.unitLabel}
-                      onChange={(e) => patch(item.key, { unitLabel: e.target.value, assumedUnit: false, unitUnresolved: false })}
-                    >
-                      {item.unitUnresolved && (
-                        <option value="" disabled>
-                          Select a unit…
-                        </option>
-                      )}
-                      {item.portions.map((p) => (
-                        <option key={p.label} value={p.label}>{p.label}</option>
-                      ))}
-                    </select>
-                  </label>
+                  {!servingOnly && (
+                    <label className="calendar-view__field">
+                      Unit
+                      <select
+                        value={item.unitUnresolved ? "" : item.unitLabel}
+                        onChange={(e) => patch(item.key, { unitLabel: e.target.value, assumedUnit: false, unitUnresolved: false })}
+                      >
+                        {item.unitUnresolved && (
+                          <option value="" disabled>
+                            Select a unit…
+                          </option>
+                        )}
+                        {item.portions.map((p) => (
+                          <option key={p.label} value={p.label}>{p.label}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                 </div>
+                {item.note && <p className="food-search__flag">{item.note}</p>}
                 {item.assumedUnit && <p className="food-search__flag">Unit assumed — confirm it's right.</p>}
-                {grams !== null && <p className="muted">≈ {round1(grams)}g</p>}
+                {amount !== null && !servingOnly && <p className="muted">≈ {round1(amount)}g</p>}
+                {missing.length > 0 && (
+                  <p className="food-search__flag">
+                    Incomplete micronutrient data — no value for: {missing.join(", ")}. Missing values are tracked as unknown, not zero.
+                    Some foods only exist as incomplete USDA entries; this app can show that but not fix it.
+                  </p>
+                )}
+                {chosen?.source === "usda" && chosen.microTotal > 0 && chosen.microTotal - chosen.microCount > missing.length && item.detail && (
+                  <p className="muted">The search listing showed fewer nutrients than this entry's full record actually has; the full record is what gets logged.</p>
+                )}
               </>
             )}
             {macros && (
               <p>
                 <strong>{macros.protein}g</strong> protein · {macros.calories} cal · {macros.carbs}g carbs · {macros.fat}g fat
+                {chosen?.source === "recipe" && " · logged as a recipe"}
               </p>
             )}
             {reason && <p className="muted">{reason}</p>}

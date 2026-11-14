@@ -11,7 +11,7 @@ import {
 } from "../lib/db/nutrition";
 import { deleteWaterEntry, getWaterEntry, logWater } from "../lib/db/water";
 import { addAndLogSupplement, deleteSupplementLogEntry, getSupplementLogEntriesForDate, getSupplements, logSupplement } from "../lib/db/supplements";
-import { AiFoodLog } from "./AiFoodLog";
+import { AiFoodLog, type AiLogEntry } from "./AiFoodLog";
 import { FoodSearch } from "./FoodSearch";
 import { MicroAmountsEditor } from "./MicroAmountsEditor";
 import { SupplementManager } from "./SupplementManager";
@@ -115,8 +115,10 @@ export function DailyLog({ date, onChanged }: Props) {
     description: string,
     macros: { protein: number; calories: number; carbs: number; fat: number },
     micros: FoodLogMicrosRecord | null,
+    recipeId: string | null = null,
+    servings = 1,
   ) {
-    await logQuickFood(description, macros, date, mealType, micros ?? undefined);
+    await logQuickFood(description, macros, date, mealType, micros ?? undefined, recipeId, servings);
     await refresh();
   }
 
@@ -181,6 +183,7 @@ export function DailyLog({ date, onChanged }: Props) {
           onToggle={() => toggleRow(type)}
           onLogRecipe={(recipe) => void handleLogRecipe(type, recipe)}
           onLogQuick={(description, macros, micros) => void handleLogQuick(type, description, macros, micros)}
+          onLogAi={(e) => handleLogQuick(type, e.description, e.macros, e.micros, e.recipeId, e.servings)}
           onServingsChange={(id, value) => void handleServingsChange(id, value)}
           onRemove={(id) => void handleRemoveEntry(id)}
         />
@@ -252,11 +255,12 @@ interface MealTypeRowProps {
     macros: { protein: number; calories: number; carbs: number; fat: number },
     micros: FoodLogMicrosRecord | null,
   ) => void | Promise<void>;
+  onLogAi: (entry: AiLogEntry) => void | Promise<void>;
   onServingsChange: (entryId: string, value: string) => void;
   onRemove: (entryId: string) => void;
 }
 
-function MealTypeRow({ label, Icon, entries, recipes, open, onToggle, onLogRecipe, onLogQuick, onServingsChange, onRemove }: MealTypeRowProps) {
+function MealTypeRow({ label, Icon, entries, recipes, open, onToggle, onLogRecipe, onLogQuick, onLogAi, onServingsChange, onRemove }: MealTypeRowProps) {
   const [showPicker, setShowPicker] = useState(false);
   const [showQuickLookup, setShowQuickLookup] = useState(false);
   const [showAi, setShowAi] = useState(false);
@@ -340,7 +344,7 @@ function MealTypeRow({ label, Icon, entries, recipes, open, onToggle, onLogRecip
 
       {showAi && (
         <div className="calendar-view__panel">
-          <AiFoodLog confirmLabel={`Log to ${label}`} onLog={onLogQuick} onDone={() => setShowAi(false)} />
+          <AiFoodLog confirmLabel={`Log to ${label}`} onLog={onLogAi} onDone={() => setShowAi(false)} />
         </div>
       )}
 

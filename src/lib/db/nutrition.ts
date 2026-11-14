@@ -226,17 +226,20 @@ export async function logQuickFood(
   loggedDate: string,
   mealType: MealType = "other",
   micros?: FoodLogMicrosRecord,
+  /** Set when the entry comes from a saved recipe; then `macros`/`micros` are per serving and `servings` is the count eaten (same shape as logFood). */
+  recipeId: string | null = null,
+  servings = 1,
 ): Promise<void> {
   const entry: FoodLogEntryRecord = {
     id: makeId("foodlog"),
     ...(micros ? { micros } : {}),
-    recipeId: null,
+    recipeId,
     recipeName: description,
     proteinPerServing: macros.protein,
     caloriesPerServing: macros.calories,
     carbsPerServing: macros.carbs,
     fatPerServing: macros.fat,
-    servings: 1,
+    servings,
     mealType,
     loggedDate,
     loggedAt: new Date().toISOString(),

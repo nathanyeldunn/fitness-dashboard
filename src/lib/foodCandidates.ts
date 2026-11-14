@@ -1,0 +1,123 @@
+import { GRAMS_PORTION, type FoodPortion, type FoodSearchResult } from "./foodSearch";
+import type { CustomFoodRecord, FoodMatchRecord, RecipeMicrosRecord, RecipeRecord } from "./db/schema";
+
+export interface BasisMacros {
+  protein: number;
+  calories: number;
+  carbs: number;
+  fat: number;
+}
+
+/**
+ * A food the user entered or saved — checked before USDA. `macros` are for `basisAmount` units:
+ * 100 g for gram-convertible foods, or exactly 1 serving for `servingOnly` foods (custom without a
+ * gram weight, recipes), whose only unit is the serving and which never offer weight units.
+ */
+export interface LocalFoodCandidate {
+  source: "custom" | "recipe";
+  id: string;
+  description: string;
+  brand: null;
+  servingOnly: boolean;
+  macros: BasisMacros;
+  basisAmount: 100 | 1;
+  /** Units this food can be logged in (serving-only foods: just the serving). */
+  portions: FoodPortion[];
+  /** Recipes only: per-serving micronutrients, carried onto the log entry. */
+  recipeMicros?: RecipeMicrosRecord;
+}
+
+/** One match offered in the review screen, from any source. */
+export type FoodCandidate = FoodSearchResult | LocalFoodCandidate;
+
+/** Macros for `amount` of the candidate's base unit (grams for USDA / gram-convertible foods, servings for serving-only). */
+export function macrosForAmount(c: FoodCandidate, amount: number): BasisMacros {
+  const base: BasisMacros & { per: number } =
+    c.source === "usda"
+      ? { protein: c.proteinPer100g, calories: c.caloriesPer100g, carbs: c.carbsPer100g, fat: c.fatPer100g, per: 100 }
+      : { ...c.macros, per: c.basisAmount };
+  const f = amount / base.per;
+  const r = (n: number) => Math.round(n * f * 10) / 10;
+  return { protein: r(base.protein), calories: r(base.calories), carbs: r(base.carbs), fat: r(base.fat) };
+}
+
+/** A cached USDA match as a candidate, so the listing/pick calls can be skipped. */
+export function candidateFromMatch(m: FoodMatchRecord): FoodSearchResult | null {
+  if (m.source !== "usda" || !m.per100g) return null;
+  return {
+    source: "usda",
+    id: m.refId,
+    description: m.description,
+    brand: m.brand,
+    proteinPer100g: m.per100g.protein,
+    caloriesPer100g: m.per100g.calories,
+    carbsPer100g: m.per100g.carbs,
+    fatPer100g: m.per100g.fat,
+    microsMissing: [],
+    microCount: 0,
+    microTotal: 0,
+  };
+}
+
+export function customFoodCandidate(f: CustomFoodRecord): LocalFoodCandidate {
+  const servingLabel = f.servingLabel?.trim() || "serving";
+  const grams = f.servingGrams && f.servingGrams > 0 ? f.servingGrams : null;
+  // Normalize to per 100 g whenever a gram weight exists, so weight units and servings both work.
+  if (f.basis === "per100g" || grams) {
+    const factor = f.basis === "per100g" ? 1 : 100 / (grams as number);
+    const r = (n: number) => Math.round(n * factor * 100) / 100;
+    return {
+      source: "custom", id: f.id, description: f.name, brand: null, servingOnly: false, basisAmount: 100,
+      macros: { protein: r(f.protein), calories: r(f.calories), carbs: r(f.carbs), fat: r(f.fat) },
+      portions: grams ? [{ label: servingLabel, gramsPerUnit: grams }, GRAMS_PORTION] : [GRAMS_PORTION],
+    };
+  }
+  return {
+    source: "custom", id: f.id, description: f.name, brand: null, servingOnly: true, basisAmount: 1,
+    macros: { protein: f.protein, calories: f.calories, carbs: f.carbs, fat: f.fat },
+    portions: [{ label: servingLabel, gramsPerUnit: 1 }],
+  };
+}
+
+export function recipeCandidate(r: RecipeRecord): LocalFoodCandidate {
+  return {
+    source: "recipe", id: r.id, description: r.name, brand: null, servingOnly: true, basisAmount: 1,
+    macros: { protein: r.proteinPerServing, calories: r.caloriesPerServing, carbs: r.carbsPerServing, fat: r.fatPerServing },
+    portions: [{ label: "serving", gramsPerUnit: 1 }],
+    ...(r.micros ? { recipeMicros: r.micros } : {}),
+  };
+}
+
+const STOPWORDS = new Set(["a", "an", "the", "of", "and", "with", "in", "my"]);
+
+function tokens(text: string): string[] {
+  return text
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w && !STOPWORDS.has(w))
+    .map((w) => (w.length > 3 ? w.replace(/(es|s)$/, "") : w));
+}
+
+/**
+ * Deterministic name match against the user's own foods and recipes: every word of the saved name
+ * must appear in the phrase ("cooked white rice" finds "White rice"; "rice" does NOT find
+ * "Rice Krispies Treat"). Exact matches first, then longer (more specific) names; customs before recipes.
+ */
+export function matchLocalFoods(phrases: string[], customs: CustomFoodRecord[], recipes: RecipeRecord[]): LocalFoodCandidate[] {
+  const phraseSets = phrases.map((p) => new Set(tokens(p))).filter((s) => s.size > 0);
+  const scored: { c: LocalFoodCandidate; exact: boolean; len: number; rank: number }[] = [];
+  const consider = (c: LocalFoodCandidate, rank: number) => {
+    const name = tokens(c.description);
+    if (name.length === 0) return;
+    for (const set of phraseSets) {
+      if (name.every((w) => set.has(w))) {
+        scored.push({ c, exact: name.length === set.size, len: name.length, rank });
+        return;
+      }
+    }
+  };
+  customs.forEach((f) => consider(customFoodCandidate(f), 0));
+  recipes.forEach((r) => consider(recipeCandidate(r), 1));
+  scored.sort((a, b) => Number(b.exact) - Number(a.exact) || a.rank - b.rank || b.len - a.len);
+  return scored.map((s) => s.c);
+}

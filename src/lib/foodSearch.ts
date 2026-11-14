@@ -8,7 +8,7 @@
  * packaged-food ground OFF would have, so this is USDA-only for now.
  */
 
-import { extractMicros, missingMicroLabelsFromSearch, type UsdaNutrientRow } from "./micronutrients";
+import { extractMicros, MICRO_COVERAGE_TOTAL, missingMicroLabelsFromSearch, type UsdaNutrientRow } from "./micronutrients";
 import type { UsdaFoodCacheRecord } from "./db/schema";
 
 export interface FoodSearchResult {
@@ -22,6 +22,9 @@ export interface FoodSearchResult {
   fatPer100g: number;
   /** Tracked micronutrients this search listing has no value for (the full record, fetched on selection, is authoritative). */
   microsMissing: string[];
+  /** Tracked micronutrient slots the search listing has a value for, out of `microTotal`. Listings can be abridged, so this is a hint, not a guarantee. */
+  microCount: number;
+  microTotal: number;
 }
 
 /** The confirmed USDA match plus quantity/unit, enough to recompute macros later if just the quantity changes (e.g. "3 eggs" -> "4 eggs") without a fresh search. */
@@ -88,7 +91,6 @@ export interface FoodPortion {
 
 export const GRAMS_PORTION: FoodPortion = { label: "Grams", gramsPerUnit: 1 };
 
-const ML_PER_CUP = 236.588;
 
 interface UsdaFoodPortionRaw {
   gramWeight?: number;
@@ -121,7 +123,6 @@ const GRAM_UNIT = /^g(ram)?s?$|^grm$/i;
 // serving sizes (e.g. "Guideline amount per fl oz of beverage"), and get filtered out.
 const NUMERIC_CODE = /^\d+$/;
 const UNHELPFUL_PORTION = /^guideline amount|^quantity not specified$/i;
-const CUP_LABEL = /^(\d+(\.\d+)?\s+)?cup$/i;
 
 function resolvePortionLabel(p: UsdaFoodPortionRaw): string | null {
   const desc = p.portionDescription?.trim();
@@ -175,13 +176,44 @@ export function parseFoodDetail(fdcId: string, data: UsdaFoodDetail): UsdaFoodCa
 }
 
 /**
+ * Volume units, all defined from 1 cup = 236.588 mL (US customary: 1 cup = 16 tbsp = 48 tsp = 8 fl oz).
+ * `native` matches a USDA/label portion that already covers the unit (so no derived duplicate is added);
+ * `parse` matches a *plain* "N unit" portion that can serve as the density source (a "cup, chopped"
+ * portion is deliberately not plain: packing differs, so it says nothing about a level cup).
+ */
+const VOLUME_UNITS = [
+  { label: "Cups", ml: 236.588, native: /\bcups?\b/i, plain: /^cups?$/i },
+  { label: "Tablespoons", ml: 236.588 / 16, native: /\btbsp\b|\btablespoons?\b/i, plain: /^(tbsp|tablespoons?)$/i },
+  { label: "Teaspoons", ml: 236.588 / 48, native: /\btsp\b|\bteaspoons?\b/i, plain: /^(tsp|teaspoons?)$/i },
+  { label: "Fluid ounces", ml: 236.588 / 8, native: /\bfl\.?\s?oz\b|\bfluid ounces?\b/i, plain: /^(fl\.?\s?oz|fluid ounces?)$/i },
+  { label: "milliliters", ml: 1, native: /\bml\b|\bmillilit(er|re)s?\b/i, plain: /^(ml|millilit(er|re)s?)$/i },
+] as const;
+
+/** "1 cup", "0.5 tbsp", "1/2 cup", "2 TBSP (30g)" -> grams-independent volume in mL, or null when the label isn't a plain volume. */
+function labelVolumeMl(label: string): number | null {
+  const text = label.replace(/\(.*?\)/g, "").trim();
+  const m = text.match(/^(\d+(?:\.\d+)?(?:\/\d+)?)?\s*([a-z.]+(?:\s[a-z.]+)?)$/i);
+  if (!m) return null;
+  let count = 1;
+  if (m[1]) {
+    const [n, d] = m[1].split("/");
+    count = d ? parseFloat(n) / parseFloat(d) : parseFloat(n);
+  }
+  const unit = VOLUME_UNITS.find((u) => u.plain.test(m[2]));
+  return unit && count > 0 ? count * unit.ml : null;
+}
+
+/**
  * Turns a food's USDA detail into the units a food can be logged in (e.g. "1 large"
- * = 50g for an egg), plus a mL option derived from that food's own "cup" portion
- * when present (gramWeight / 236.588 mL-per-cup = that food's real measured
- * density, not an assumed water density). Branded foods without a portions list
- * fall back to their package label's own gram serving size — but only when that
- * label is itself gram-denominated; a label given in mL is skipped rather than
- * guessed, since branded foods carry no paired gram weight to derive a density from.
+ * = 50g for an egg). If the food has any plain volume portion (cup, tbsp, tsp, fl oz, mL),
+ * its gram weight gives that food's own measured density, and every other volume unit
+ * is derived from it by fixed ratios (pure math, no AI). A derived unit is skipped when a
+ * native portion label already covers it. Foods with no volume portion get no volume units.
+ * The density only holds for the food in that form (cooked rice per cup says nothing
+ * about dry rice per cup). Branded foods without a portions list fall back to their
+ * package label's own gram serving size — but only when that label is itself
+ * gram-denominated; a label given in mL is skipped rather than guessed, since branded
+ * foods carry no paired gram weight to derive a density from.
  */
 export function portionsFromDetail(data: UsdaFoodCacheRecord): FoodPortion[] {
   const portions: FoodPortion[] = [GRAMS_PORTION];
@@ -195,16 +227,25 @@ export function portionsFromDetail(data: UsdaFoodCacheRecord): FoodPortion[] {
     portions.push({ label: p.label, gramsPerUnit: p.gramWeight });
   }
 
-  const cup = resolved.find((p) => CUP_LABEL.test(p.label));
-  if (cup) {
-    const cupCountMatch = cup.label.match(/^(\d+(\.\d+)?)/);
-    const cupCount = cupCountMatch ? parseFloat(cupCountMatch[1]) : 1;
-    portions.push({ label: "milliliters", gramsPerUnit: cup.gramWeight / cupCount / ML_PER_CUP });
-  }
-
   if (resolved.length === 0 && data.servingSize && data.servingSizeUnit && GRAM_UNIT.test(data.servingSizeUnit.trim())) {
     const label = data.householdServingFullText?.trim() || "1 serving (label)";
     portions.push({ label, gramsPerUnit: data.servingSize });
+  }
+
+  let gramsPerMl: number | null = null;
+  for (const p of portions) {
+    if (p === GRAMS_PORTION) continue;
+    const ml = labelVolumeMl(p.label);
+    if (ml) {
+      gramsPerMl = p.gramsPerUnit / ml;
+      break;
+    }
+  }
+  if (gramsPerMl !== null) {
+    for (const unit of VOLUME_UNITS) {
+      if (portions.some((p) => p !== GRAMS_PORTION && unit.native.test(p.label))) continue;
+      portions.push({ label: unit.label, gramsPerUnit: gramsPerMl * unit.ml });
+    }
   }
 
   return portions;
@@ -234,6 +275,7 @@ export function parseSearchFoods(rawFoods: UsdaFood[]): FoodSearchResult[] {
     const carbs = find("Carbohydrate, by difference");
     const fat = find("Total lipid (fat)");
     if (protein === undefined || calories === undefined || carbs === undefined || fat === undefined) continue;
+    const microsMissing = missingMicroLabelsFromSearch(nutrients);
     results.push({
       source: "usda",
       id: String(food.fdcId),
@@ -243,7 +285,9 @@ export function parseSearchFoods(rawFoods: UsdaFood[]): FoodSearchResult[] {
       caloriesPer100g: calories,
       carbsPer100g: carbs,
       fatPer100g: fat,
-      microsMissing: missingMicroLabelsFromSearch(nutrients),
+      microsMissing,
+      microCount: MICRO_COVERAGE_TOTAL - microsMissing.length,
+      microTotal: MICRO_COVERAGE_TOTAL,
     });
   }
   return results;

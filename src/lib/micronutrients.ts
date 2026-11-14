@@ -106,6 +106,9 @@ export function scaleMicros(per100g: MicroValues, gramsEaten: number, basisAmoun
 /** Nutrients that count toward "does this food have all its micronutrients". Folate is one slot, satisfied by either total or DFE. */
 const COVERAGE_DEFS = MICRO_DEFS.filter((d) => d.key !== "folateTotal");
 
+/** How many micronutrient slots a food can have filled (21: folate is one slot). */
+export const MICRO_COVERAGE_TOTAL = COVERAGE_DEFS.length;
+
 /** Labels of the tracked micronutrients a food has no value for, given per-100g values (null = missing). */
 export function missingMicroLabels(values: MicroValues): string[] {
   return COVERAGE_DEFS.filter((d) => {
