@@ -47,12 +47,21 @@ function round1(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
-function resolveUnit(unit: string | null, portions: FoodPortion[]): { label: string; assumed: boolean; unresolved: boolean } {
+const COUNT_WORDS = new Set(["", "each", "whole", "piece", "item", "unit", "serving"]);
+
+function resolveUnit(
+  unit: string | null,
+  foodName: string,
+  portions: FoodPortion[],
+): { label: string; assumed: boolean; unresolved: boolean } {
   const u = unit?.trim().toLowerCase() ?? "";
+  // The model sometimes returns the food itself as the unit ("3 eggs" -> unit "egg"); that is a plain count.
+  const stem = u.replace(/e?s$/, "");
+  const isCount = COUNT_WORDS.has(u) || (stem.length > 2 && foodName.toLowerCase().includes(stem));
   const weight = WEIGHT_ALIASES[u];
   if (weight) return { label: weight, assumed: false, unresolved: false };
   const measured = portions.filter((p) => p !== GRAMS_PORTION && !WEIGHT_PORTIONS.includes(p));
-  const words = UNIT_WORDS[u] ?? (u && u !== "each" && u !== "whole" ? [u] : []);
+  const words = isCount ? [] : (UNIT_WORDS[u] ?? [u]);
   if (words.length) {
     const hit = measured.find((p) => words.some((w) => p.label.toLowerCase().includes(w)));
     if (hit) return { label: hit.label, assumed: false, unresolved: false };
@@ -85,7 +94,7 @@ function blockReason(item: ReviewItem): string | null {
   if (item.status === "error") return item.error ?? "Lookup failed.";
   if (item.status === "nomatch") return "No USDA match — try rewording.";
   if (item.state === "unspecified") return "Choose raw or cooked.";
-  if (item.unitUnresolved) return "Pick a unit.";
+  if (item.unitUnresolved) return `Pick a unit — no gram weight found for "${item.parsed.unit ?? "that amount"}".`;
   if (gramsOf(item) === null) return "Enter an amount.";
   return null;
 }
@@ -120,7 +129,7 @@ export function AiFoodLog({ confirmLabel, onLog, onDone }: Props) {
     try {
       const detail = await getFoodDetailViaProxy(candidates[selected].id);
       const portions = [...portionsFromDetail(detail), ...WEIGHT_PORTIONS];
-      const unit = resolveUnit(item.parsed.unit, portions);
+      const unit = resolveUnit(item.parsed.unit, item.parsed.name, portions);
       patch(item.key, {
         status: "ready", candidates, selected, detail, portions,
         unitLabel: unit.label, assumedUnit: unit.assumed, unitUnresolved: unit.unresolved,
@@ -286,9 +295,14 @@ export function AiFoodLog({ confirmLabel, onLog, onDone }: Props) {
                   <label className="calendar-view__field">
                     Unit
                     <select
-                      value={item.unitLabel}
+                      value={item.unitUnresolved ? "" : item.unitLabel}
                       onChange={(e) => patch(item.key, { unitLabel: e.target.value, assumedUnit: false, unitUnresolved: false })}
                     >
+                      {item.unitUnresolved && (
+                        <option value="" disabled>
+                          Select a unit…
+                        </option>
+                      )}
                       {item.portions.map((p) => (
                         <option key={p.label} value={p.label}>{p.label}</option>
                       ))}
