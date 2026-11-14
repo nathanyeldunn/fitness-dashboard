@@ -233,6 +233,15 @@ const num = (v: unknown): number | null => (typeof v === "number" && Number.isFi
 
 /** Search Open Food Facts (community data, no key). Drops entries without all four macros or with impossible ones. */
 export async function offSearch(query: string): Promise<OffProduct[]> {
+  // OFF matches every search word, and its products are rarely tagged raw/cooked, so a strict query often finds nothing:
+  // retry once without those words.
+  const loose = query.replace(/\b(raw|cooked|boiled|fried|baked|grilled|roasted|steamed)\b/gi, " ").replace(/\s+/g, " ").trim();
+  const products = await offSearchOnce(query);
+  if (products.length === 0 && loose && loose.toLowerCase() !== query.toLowerCase()) return offSearchOnce(loose);
+  return products;
+}
+
+async function offSearchOnce(query: string): Promise<OffProduct[]> {
   const url =
     `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1` +
     `&page_size=25&sort_by=unique_scans_n&fields=code,product_name,brands,nutriments,serving_quantity,serving_size`;

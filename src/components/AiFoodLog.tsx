@@ -65,6 +65,8 @@ interface ReviewItem {
   assumedUnit: boolean;
   /** No unit could be matched to a gram weight — save stays blocked until the user picks one. */
   unitUnresolved: boolean;
+  /** Result of the last manual source switch that found nothing (the previous matches stay in place). */
+  lookupNote: string | null;
   /** Extra explanation shown under the amount (e.g. a weight was said but the food is logged by serving). */
   note: string | null;
   quantity: string;
@@ -315,7 +317,14 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
   async function runLookup(item: ReviewItem, state: FoodState, mode: "auto" | "usda" | "off" = "auto") {
     const base = item.parsed.search_query;
     const query = state === "raw" || state === "cooked" ? (base.toLowerCase().includes(state) ? base : `${base} ${state}`) : base;
-    patch(item.key, { status: "loading", state, lookupQuery: query });
+    // A manual source switch must never leave the item empty: if it finds nothing (or fails), put the previous matches back.
+    const manual = mode !== "auto" && item.candidates.length > 0;
+    const keepPrevious = (why: string) => {
+      const { candidates, selected, origin, detail, portions, unitLabel, assumedUnit, unitUnresolved, note, quantity } = item;
+      patch(item.key, { status: "ready", candidates, selected, origin, detail, portions, unitLabel, assumedUnit, unitUnresolved, note, quantity, lookupQuery: item.lookupQuery, lookupNote: why });
+    };
+    const sourceName = mode === "off" ? "Open Food Facts" : "USDA";
+    patch(item.key, { status: "loading", state, lookupQuery: query, lookupNote: null });
     try {
       if (mode === "auto") {
         const [customs, allRecipes] = await Promise.all([getAllCustomFoods(), getAllRecipes()]);
@@ -344,15 +353,19 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
           return await applyCandidate(item, picked >= 0 ? picked : 0, candidates, "usda");
         }
         // USDA had nothing usable: on an automatic lookup, fall back to Open Food Facts; otherwise just say so.
-        if (mode === "usda") return patch(item.key, { status: "nomatch", candidates: [] });
+        if (mode === "usda") return manual ? keepPrevious("USDA had no match — keeping your current choice.") : patch(item.key, { status: "nomatch", candidates: [] });
       }
       const { products, pickedCode } = await lookupMore(query, original);
       const offCandidates = products.map(offCandidateFromApi);
-      if (offCandidates.length === 0) return patch(item.key, { status: "nomatch", candidates: [] });
+      if (offCandidates.length === 0) {
+        return manual ? keepPrevious("Open Food Facts had no match — keeping your current choice.") : patch(item.key, { status: "nomatch", candidates: [] });
+      }
       const pickedOff = offCandidates.findIndex((c) => c.id === pickedCode);
       await applyCandidate(item, pickedOff >= 0 ? pickedOff : 0, offCandidates, "off");
     } catch (e) {
-      patch(item.key, { status: "error", error: e instanceof Error ? e.message : "Lookup failed." });
+      const msg = e instanceof Error ? e.message : "Lookup failed.";
+      if (manual) keepPrevious(`${sourceName} search failed (${msg}) — keeping your current choice.`);
+      else patch(item.key, { status: "error", error: msg });
     }
   }
 
@@ -364,7 +377,7 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
       const parsed = await parseFoodText(text);
       const fresh: ReviewItem[] = parsed.map((p, i) => ({
         key: i, parsed: p, state: p.state, status: "loading", candidates: [], selected: 0, origin: "usda", lookupQuery: p.search_query,
-        detail: null, portions: [GRAMS_PORTION], unitLabel: GRAMS_PORTION.label, assumedUnit: false, unitUnresolved: false, note: null,
+        detail: null, portions: [GRAMS_PORTION], unitLabel: GRAMS_PORTION.label, assumedUnit: false, unitUnresolved: false, note: null, lookupNote: null,
         quantity: p.quantity !== null ? String(p.quantity) : "",
       }));
       setItems(fresh);
@@ -545,6 +558,7 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
                     </label>
                   )}
                 </div>
+                {item.lookupNote && <p className="food-search__flag">{item.lookupNote}</p>}
                 {item.note && <p className="food-search__flag">{item.note}</p>}
                 {item.assumedUnit && <p className="food-search__flag">Unit assumed — confirm it's right.</p>}
                 {amount !== null && !servingOnly && <p className="muted">≈ {round1(amount)}g</p>}
