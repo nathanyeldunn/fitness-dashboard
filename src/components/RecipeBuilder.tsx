@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { RecipeIngredientRecord } from "../lib/db/schema";
 import {
   computeIngredientMacros,
@@ -7,6 +7,9 @@ import {
   type RecipeIngredientFields,
 } from "../lib/db/nutrition";
 import { FoodSearch } from "./FoodSearch";
+import { AiFoodLog } from "./AiFoodLog";
+import { getAllRecipes } from "../lib/db/nutrition";
+import type { RecipeRecord } from "../lib/db/schema";
 import { MicroAmountsEditor } from "./MicroAmountsEditor";
 import type { MicroAmounts } from "../lib/micronutrients";
 
@@ -34,6 +37,19 @@ function toWorkingIngredient(record: RecipeIngredientRecord): WorkingIngredient 
         caloriesPer100g: record.caloriesPer100g,
         carbsPer100g: record.carbsPer100g,
         fatPer100g: record.fatPer100g,
+      }
+    : record.source === "recipe"
+    ? {
+        localId: record.id,
+        source: "recipe",
+        description: record.description,
+        subRecipeId: record.subRecipeId,
+        servings: record.servings,
+        proteinPerServing: record.proteinPerServing,
+        caloriesPerServing: record.caloriesPerServing,
+        carbsPerServing: record.carbsPerServing,
+        fatPerServing: record.fatPerServing,
+        ...(record.micros ? { micros: record.micros } : {}),
       }
     : {
         localId: record.id,
@@ -93,6 +109,33 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
   const [showManualMicros, setShowManualMicros] = useState(false);
   const [manualMicrosKey, setManualMicrosKey] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [showPaste, setShowPaste] = useState(false);
+  const [showRecipePicker, setShowRecipePicker] = useState(false);
+  const [savedRecipes, setSavedRecipes] = useState<RecipeRecord[]>([]);
+  const [pickedRecipeId, setPickedRecipeId] = useState("");
+  const [pickedServings, setPickedServings] = useState("1");
+
+  useEffect(() => {
+    void getAllRecipes().then((all) => setSavedRecipes(all.filter((r) => r.id !== recipeId)));
+  }, [recipeId]);
+
+  function handleAddSubRecipe() {
+    const r = savedRecipes.find((x) => x.id === pickedRecipeId);
+    const servings = parseFloat(pickedServings);
+    if (!r || !Number.isFinite(servings) || servings <= 0) return;
+    setIngredients((prev) => [
+      ...prev,
+      {
+        localId: makeLocalId(), source: "recipe", description: r.name, subRecipeId: r.id, servings,
+        proteinPerServing: r.proteinPerServing, caloriesPerServing: r.caloriesPerServing,
+        carbsPerServing: r.carbsPerServing, fatPerServing: r.fatPerServing,
+        ...(r.micros ? { micros: r.micros.values } : {}),
+      },
+    ]);
+    setPickedRecipeId("");
+    setPickedServings("1");
+    setShowRecipePicker(false);
+  }
 
   function handleAddUsdaIngredient(
     description: string,
@@ -137,7 +180,9 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
     const q = parseFloat(value);
     if (!Number.isFinite(q) || q <= 0) return;
     setIngredients((prev) =>
-      prev.map((ing) => (ing.localId === localId && ing.source === "usda" ? { ...ing, quantity: q } : ing)),
+      prev.map((ing) => (ing.localId === localId
+          ? ing.source === "usda" ? { ...ing, quantity: q } : ing.source === "recipe" ? { ...ing, servings: q } : ing
+          : ing)),
     );
   }
 
@@ -179,7 +224,7 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
       </label>
 
       {ingredients.length === 0 ? (
-        <p className="muted">No ingredients yet — search USDA or add one manually below.</p>
+        <p className="muted">No ingredients yet — paste a list, search USDA, add a saved recipe, or add one manually below.</p>
       ) : (
         <ul className="ingredient-list">
           {ingredients.map((ing) => {
@@ -188,17 +233,17 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
               <li key={ing.localId} className="ingredient-row">
                 <div className="ingredient-row__info">
                   <strong>{ing.description}</strong>
-                  {ing.source === "usda" ? (
+                  {ing.source === "usda" || ing.source === "recipe" ? (
                     <span className="ingredient-row__amount">
                       <input
                         type="number"
                         inputMode="decimal"
                         min="0"
                         step="any"
-                        defaultValue={ing.quantity}
+                        defaultValue={ing.source === "usda" ? ing.quantity : ing.servings}
                         onBlur={(e) => handleQuantityChange(ing.localId, e.target.value)}
                       />
-                      {ing.unitLabel}
+                      {ing.source === "usda" ? ing.unitLabel : `serving${ing.servings === 1 ? "" : "s"} · saved recipe`}
                     </span>
                   ) : (
                     <span className="muted"> · {ing.amountLabel}</span>
@@ -225,6 +270,12 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
         >
           Search USDA
         </button>
+        <button type="button" className="btn-toggle" aria-pressed={showPaste} onClick={() => setShowPaste((v) => !v)}>
+          Paste ingredients
+        </button>
+        <button type="button" className="btn-toggle" aria-pressed={showRecipePicker} onClick={() => setShowRecipePicker((v) => !v)}>
+          Add saved recipe
+        </button>
         <button
           type="button"
           className="btn-toggle"
@@ -238,6 +289,50 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
       {showSearch && (
         <div className="calendar-view__panel">
           <FoodSearch confirmLabel="Add ingredient" onConfirm={handleAddUsdaIngredient} />
+        </div>
+      )}
+
+      {showPaste && (
+        <div className="calendar-view__panel">
+          <p className="muted">
+            Paste or type the ingredients with amounts. Each one is matched and shown for your review before it is added.
+            Servings are never guessed — set them above.
+          </p>
+          <AiFoodLog
+            confirmLabel="Add to recipe"
+            placeholder="e.g. 2 cups cooked rice, 1 lb chicken breast raw, 1 tbsp olive oil"
+            excludeRecipeId={recipeId}
+            onLog={(entry) => setIngredients((prev) => [...prev, { ...entry.ingredient, localId: makeLocalId() }])}
+            onDone={() => setShowPaste(false)}
+          />
+        </div>
+      )}
+
+      {showRecipePicker && (
+        <div className="calendar-view__panel recipe-form">
+          {savedRecipes.length === 0 ? (
+            <p className="muted">No other saved recipes yet.</p>
+          ) : (
+            <>
+              <label className="calendar-view__field">
+                Recipe
+                <select value={pickedRecipeId} onChange={(e) => setPickedRecipeId(e.target.value)}>
+                  <option value="" disabled>Select a recipe…</option>
+                  {savedRecipes.map((r) => (
+                    <option key={r.id} value={r.id}>{r.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="calendar-view__field">
+                Servings of it in this batch
+                <input type="number" inputMode="decimal" min="0" step="any" value={pickedServings} onChange={(e) => setPickedServings(e.target.value)} />
+              </label>
+              <p className="muted">Uses that recipe's per-serving values as they are now; re-save this recipe to pick up later edits.</p>
+              <button type="button" className="primary" onClick={handleAddSubRecipe} disabled={!pickedRecipeId}>
+                Add ingredient
+              </button>
+            </>
+          )}
         </div>
       )}
 

@@ -1,5 +1,5 @@
 import { db } from "./database";
-import type { MicroAmounts } from "../micronutrients";
+import type { MicroAmounts, MicroValues } from "../micronutrients";
 import { computeRecipeMicros, recipeMicrosFromAmounts, recipeMicrosToLogMicros } from "./recipeMicros";
 import type { FoodLogEntryRecord, FoodLogMicrosRecord, MealType, RecipeIngredientRecord, RecipeRecord } from "./schema";
 
@@ -76,7 +76,20 @@ export type RecipeIngredientFields =
       fat: number;
       /** Optional label values for the whole stated amount, in DRI units. */
       micros?: MicroAmounts;
-    };
+    }
+  | SubRecipeIngredientFields;
+
+export type SubRecipeIngredientFields = {
+  source: "recipe";
+  description: string;
+  subRecipeId: string;
+  servings: number;
+  proteinPerServing: number;
+  caloriesPerServing: number;
+  carbsPerServing: number;
+  fatPerServing: number;
+  micros?: MicroValues;
+};
 
 export interface IngredientMacros {
   protein: number;
@@ -87,6 +100,15 @@ export interface IngredientMacros {
 
 /** Computes one ingredient's absolute macros — for a manual ingredient these are already absolute; for a USDA ingredient they're derived from quantity * gramsPerUnit scaled against the per-100g figures. */
 export function computeIngredientMacros(ingredient: RecipeIngredientFields | RecipeIngredientRecord): IngredientMacros {
+  if (ingredient.source === "recipe") {
+    const n = ingredient.servings;
+    return {
+      protein: round1(ingredient.proteinPerServing * n),
+      calories: round1(ingredient.caloriesPerServing * n),
+      carbs: round1(ingredient.carbsPerServing * n),
+      fat: round1(ingredient.fatPerServing * n),
+    };
+  }
   if (ingredient.source === "manual") {
     return {
       protein: ingredient.protein,
@@ -158,7 +180,19 @@ export async function saveRecipeWithIngredients(
     for (const [index, ing] of ingredients.entries()) {
       const base = { id: makeId("ingredient"), recipeId: id, sortOrder: index, description: ing.description };
       const row: RecipeIngredientRecord =
-        ing.source === "usda"
+        ing.source === "recipe"
+          ? {
+              ...base,
+              source: "recipe",
+              subRecipeId: ing.subRecipeId,
+              servings: ing.servings,
+              proteinPerServing: ing.proteinPerServing,
+              caloriesPerServing: ing.caloriesPerServing,
+              carbsPerServing: ing.carbsPerServing,
+              fatPerServing: ing.fatPerServing,
+              ...(ing.micros ? { micros: ing.micros } : {}),
+            }
+          : ing.source === "usda"
           ? {
               ...base,
               source: "usda",

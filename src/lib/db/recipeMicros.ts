@@ -45,7 +45,9 @@ export async function computeRecipeMicros(ingredients: AnyIngredient[], servings
   let withData = 0;
   for (const ing of ingredients) {
     let values: MicroValues | null = null;
-    if (ing.source === "usda") {
+    if (ing.source === "recipe") {
+      if (ing.micros) values = scaleMicros(ing.micros, ing.servings, 1);
+    } else if (ing.source === "usda") {
       const detail = await db.usdaFoods.get(ing.fdcId);
       if (detail) values = scaleMicros(detail.nutrientsPer100g, ing.quantity * ing.gramsPerUnit);
     } else if (ing.micros && Object.keys(ing.micros).length > 0) {

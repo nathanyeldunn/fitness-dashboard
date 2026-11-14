@@ -17,6 +17,7 @@ import { getAllRecipes } from "../lib/db/nutrition";
 import { recipeMicrosToLogMicros } from "../lib/db/recipeMicros";
 import { missingMicroLabels } from "../lib/micronutrients";
 import type { FoodLogMicrosRecord, UsdaFoodCacheRecord } from "../lib/db/schema";
+import type { RecipeIngredientFields } from "../lib/db/nutrition";
 
 /**
  * One entry to log. USDA/custom matches: `macros` are the totals for the amount eaten and `servings` is 1.
@@ -28,10 +29,15 @@ export interface AiLogEntry {
   micros: FoodLogMicrosRecord | null;
   recipeId: string | null;
   servings: number;
+  /** The same match shaped as a recipe ingredient (USDA / manual-from-custom / sub-recipe), for the recipe builder. */
+  ingredient: RecipeIngredientFields;
 }
 
 interface Props {
   confirmLabel: string;
+  placeholder?: string;
+  /** Recipe being edited; never offered as a match for itself. */
+  excludeRecipeId?: string | null;
   onLog: (entry: AiLogEntry) => void | Promise<void>;
   onDone: () => void;
 }
@@ -158,26 +164,50 @@ function blockReason(item: ReviewItem): string | null {
 
 function buildEntry(item: ReviewItem, amount: number): AiLogEntry | null {
   const c = item.candidates[item.selected];
-  if (!c) return null;
+  const q = parseFloat(item.quantity);
+  const portion = item.portions.find((p) => p.label === item.unitLabel);
+  if (!c || !portion) return null;
   if (c.source === "recipe") {
+    const perServing = macrosForAmount(c, 1);
     return {
       description: c.description,
-      macros: macrosForAmount(c, 1),
+      macros: perServing,
       micros: c.recipeMicros ? recipeMicrosToLogMicros(c.recipeMicros) : null,
       recipeId: c.id,
       servings: amount,
+      ingredient: {
+        source: "recipe", description: c.description, subRecipeId: c.id, servings: amount,
+        proteinPerServing: perServing.protein, caloriesPerServing: perServing.calories,
+        carbsPerServing: perServing.carbs, fatPerServing: perServing.fat,
+        ...(c.recipeMicros ? { micros: c.recipeMicros.values } : {}),
+      },
+    };
+  }
+  const macros = macrosForAmount(c, amount);
+  if (c.source !== "usda") {
+    return {
+      description: c.description, macros, micros: null, recipeId: null, servings: 1,
+      ingredient: {
+        source: "manual", description: c.description, amountLabel: /^\d/.test(item.unitLabel) ? `${q} × ${item.unitLabel}` : `${q} ${item.unitLabel}`,
+        protein: macros.protein, calories: macros.calories, carbs: macros.carbs, fat: macros.fat,
+      },
     };
   }
   return {
     description: c.description,
-    macros: macrosForAmount(c, amount),
-    micros: c.source === "usda" && item.detail ? buildMicrosSnapshot(item.detail, amount) : null,
+    macros,
+    micros: item.detail ? buildMicrosSnapshot(item.detail, amount) : null,
     recipeId: null,
     servings: 1,
+    ingredient: {
+      source: "usda", description: c.description, fdcId: c.id, quantity: q, unitLabel: item.unitLabel,
+      gramsPerUnit: portion.gramsPerUnit, proteinPer100g: c.proteinPer100g, caloriesPer100g: c.caloriesPer100g,
+      carbsPer100g: c.carbsPer100g, fatPer100g: c.fatPer100g,
+    },
   };
 }
 
-export function AiFoodLog({ confirmLabel, onLog, onDone }: Props) {
+export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, onLog, onDone }: Props) {
   const [secret, setSecret] = useState<string | null>(getAppSecret());
   const [secretInput, setSecretInput] = useState("");
   const [online, setOnline] = useState(navigator.onLine);
@@ -251,7 +281,8 @@ export function AiFoodLog({ confirmLabel, onLog, onDone }: Props) {
     patch(item.key, { status: "loading", state, lookupQuery: query });
     try {
       if (!skipLocal) {
-        const [customs, recipes] = await Promise.all([getAllCustomFoods(), getAllRecipes()]);
+        const [customs, allRecipes] = await Promise.all([getAllCustomFoods(), getAllRecipes()]);
+        const recipes = allRecipes.filter((r) => r.id !== excludeRecipeId);
         const remembered = await getConfirmedMatch(query);
         if (remembered) {
           // Own foods/recipes resolve live by id; if one was deleted the stale memory is dropped and we fall through.
@@ -359,7 +390,7 @@ export function AiFoodLog({ confirmLabel, onLog, onDone }: Props) {
     <div className="food-search">
       <textarea
         rows={3}
-        placeholder="e.g. 3 eggs, 1.5 cups cooked rice, a scoop of whey"
+        placeholder={placeholder ?? "e.g. 3 eggs, 1.5 cups cooked rice, a scoop of whey"}
         value={text}
         onChange={(e) => setText(e.target.value)}
       />

@@ -311,7 +311,24 @@ export interface ManualRecipeIngredientRecord extends RecipeIngredientBase {
   micros?: MicroAmounts;
 }
 
-export type RecipeIngredientRecord = UsdaRecipeIngredientRecord | ManualRecipeIngredientRecord;
+/**
+ * A saved recipe used as an ingredient. Per-serving macros/micros are a snapshot taken when the parent
+ * was saved, so later edits to the sub-recipe never change the parent until the parent is re-saved.
+ */
+export interface SubRecipeIngredientRecord extends RecipeIngredientBase {
+  source: "recipe";
+  subRecipeId: string;
+  /** How many servings of the sub-recipe go into this batch. */
+  servings: number;
+  proteinPerServing: number;
+  caloriesPerServing: number;
+  carbsPerServing: number;
+  fatPerServing: number;
+  /** Sub-recipe's per-serving micros at snapshot time; absent when it had none. */
+  micros?: MicroValues;
+}
+
+export type RecipeIngredientRecord = UsdaRecipeIngredientRecord | ManualRecipeIngredientRecord | SubRecipeIngredientRecord;
 
 /**
  * Which meal an entry was logged under. "other" only ever appears on entries
