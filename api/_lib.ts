@@ -78,24 +78,50 @@ function toGeminiSchema(node: unknown): unknown {
   return out;
 }
 
+const GEMINI_FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL ?? "gemini-flash-lite-latest";
+
+async function geminiRequest(model: string, apiKey: string, body: string): Promise<Response> {
+  // 503 = model overloaded (common on free tiers): retry briefly before giving up on this model.
+  let res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+    body,
+  });
+  for (let attempt = 0; attempt < 2 && res.status === 503; attempt++) {
+    await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+      body,
+    });
+  }
+  return res;
+}
+
 async function callGemini<T>(opts: ToolOpts): Promise<T> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("Server is missing GEMINI_API_KEY.");
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: opts.system }] },
-      contents: [{ role: "user", parts: [{ text: opts.user }] }],
-      generationConfig: {
-        responseMimeType: "application/json",
-        responseSchema: toGeminiSchema(opts.schema),
-        maxOutputTokens: Math.max(opts.maxTokens ?? 1024, 1024),
-        temperature: 0,
-      },
-    }),
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: opts.system }] },
+    contents: [{ role: "user", parts: [{ text: opts.user }] }],
+    generationConfig: {
+      responseMimeType: "application/json",
+      responseSchema: toGeminiSchema(opts.schema),
+      maxOutputTokens: Math.max(opts.maxTokens ?? 1024, 1024),
+      temperature: 0,
+    },
   });
-  if (!res.ok) throw new Error(res.status === 429 ? "Gemini free-tier limit reached — try again later." : `Gemini request failed (${res.status})`);
+  let res = await geminiRequest(GEMINI_MODEL, apiKey, body);
+  let usedModel = GEMINI_MODEL;
+  if ((res.status === 503 || res.status === 404) && GEMINI_FALLBACK_MODEL !== GEMINI_MODEL) {
+    res = await geminiRequest(GEMINI_FALLBACK_MODEL, apiKey, body);
+    usedModel = GEMINI_FALLBACK_MODEL;
+  }
+  if (!res.ok) {
+    const detail = ((await res.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message;
+    if (res.status === 429) throw new Error("Gemini free-tier limit reached — try again later.");
+    throw new Error(`Gemini request failed (${res.status}, ${usedModel})${detail ? `: ${detail.slice(0, 160)}` : ""}`);
+  }
   const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
   const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("");
   if (!text) throw new Error("Model returned no structured output.");
