@@ -49,6 +49,25 @@ export async function slotFromImportedDay(dayId: string, label: string): Promise
   return { kind: "workout", label, source: "imported", exercises: await prescriptionsFromSource({ dayId }, true) };
 }
 
+/**
+ * Snapshot a whole imported-plan week into 7 day slots, keeping rest days where
+ * they fall. Fewer than 7 days pads with rest; more than 7 drops rest days
+ * first, then trailing days (`truncated` reports it).
+ */
+export async function slotsFromImportedWeek(weekId: string): Promise<{ slots: CustomPlanSlot[]; truncated: boolean }> {
+  let days = await db.days.where("weekId").equals(weekId).sortBy("order");
+  let truncated = false;
+  if (days.length > DAYS_PER_WEEK) days = days.filter((d) => d.kind === "training");
+  if (days.length > DAYS_PER_WEEK) {
+    days = days.slice(0, DAYS_PER_WEEK);
+    truncated = true;
+  }
+  const slots: CustomPlanSlot[] = [];
+  for (const d of days) slots.push(d.kind === "training" ? await slotFromImportedDay(d.id, d.label) : restSlot());
+  while (slots.length < DAYS_PER_WEEK) slots.push(restSlot());
+  return { slots, truncated };
+}
+
 export function countBlockWeeks(blocks: CustomPlanBlock[]): number {
   return blocks.reduce((sum, b) => sum + b.weeks.length * b.repeat, 0);
 }

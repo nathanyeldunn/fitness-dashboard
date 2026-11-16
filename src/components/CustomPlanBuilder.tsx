@@ -44,7 +44,7 @@ interface Editing {
 export function CustomPlanBuilder({ onSaved }: Props) {
   const [plans, setPlans] = useState<CustomPlanRecord[]>([]);
   const [editing, setEditing] = useState<Editing | null>(null);
-  const [picking, setPicking] = useState<{ block: number; week: number; day: number } | null>(null);
+  const [picking, setPicking] = useState<{ block: number; week: number; day: number | null } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -97,10 +97,19 @@ export function CustomPlanBuilder({ onSaved }: Props) {
   function placeSlot(slot: CustomPlanSlot) {
     if (!picking) return;
     const { block, week, day } = picking;
+    if (day === null) return;
     updateBlock(block, (b) => ({
       ...b,
       weeks: b.weeks.map((w, wi) => (wi === week ? w.map((s, di) => (di === day ? slot : s)) : w)),
     }));
+    setPicking(null);
+  }
+
+  function placeWeek(slots: CustomPlanSlot[], truncated: boolean) {
+    if (!picking) return;
+    const { block, week } = picking;
+    updateBlock(block, (b) => ({ ...b, weeks: b.weeks.map((w, wi) => (wi === week ? slots : w)) }));
+    setNotice(truncated ? "That week had more than 7 days, so the extra days at the end were left out." : null);
     setPicking(null);
   }
 
@@ -158,6 +167,7 @@ export function CustomPlanBuilder({ onSaved }: Props) {
         Plan name
         <input value={editing.name} placeholder="Custom plan" onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
       </label>
+      {notice && <p className="error">{notice}</p>}
       <p className="muted">
         {totalWeeks} weeks · {countTrainingDays(editing.blocks)} workouts. Day 1 lands on the start date you pick when scheduling. Templates are copied in, so later template edits don't change this plan.
       </p>
@@ -182,6 +192,9 @@ export function CustomPlanBuilder({ onSaved }: Props) {
           {block.weeks.map((week, wi) => (
             <details key={wi} open={wi === 0}>
               <summary>Week {wi + 1} of block</summary>
+              <button type="button" className="link-button" onClick={() => setPicking({ block: bi, week: wi, day: null })}>
+                Fill week from imported plan…
+              </button>
               {week.map((slot, di) => (
                 <button type="button" className="list-row" key={di} onClick={() => setPicking({ block: bi, week: wi, day: di })}>
                   <span className="list-row__l">
@@ -231,8 +244,10 @@ export function CustomPlanBuilder({ onSaved }: Props) {
 
       {picking && (
         <PlanSlotPicker
-          title={`${editing.blocks[picking.block].name} · Week ${picking.week + 1} · Day ${picking.day + 1}`}
+          title={`${editing.blocks[picking.block].name} · Week ${picking.week + 1}${picking.day === null ? "" : ` · Day ${picking.day + 1}`}`}
+          mode={picking.day === null ? "week" : "day"}
           onPick={placeSlot}
+          onPickWeek={placeWeek}
           onClose={() => setPicking(null)}
         />
       )}
