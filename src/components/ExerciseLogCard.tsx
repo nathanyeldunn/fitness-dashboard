@@ -10,6 +10,10 @@ import {
 } from "../lib/db/exercises";
 import { getPlanStartingMax, logTrainingMax } from "../lib/db/trainingMaxes";
 import { getLastPerformanceForExercise, type LastPerformance } from "../lib/db/exerciseHistory";
+import { getProgressionForPlanExercise, type ExerciseProgression } from "../lib/db/progressionLookup";
+import { setMethodOverride, setProgressionIncrement } from "../lib/db/progressionSettings";
+import type { ProgressionMethod } from "../lib/progression";
+import { ProgressionSuggestion } from "./ProgressionSuggestion";
 import {
   CANONICAL_LIFTS,
   computeLoadFromPercent,
@@ -50,6 +54,10 @@ interface SetRow {
   rpe: string;
   setRole: PerformedSetRole;
   completed: boolean;
+  /** True once the user has typed in this row — an auto-suggestion never touches a touched row. */
+  touched: boolean;
+  /** True while the row holds a suggested weight/reps that hasn't been saved yet (saved on first commit or tick). */
+  unsavedPrefill: boolean;
   /** This set's own rest-timer duration — seeded from the prescribed rest (or the default) but independently adjustable per set. */
   restSeconds: number;
 }
@@ -111,10 +119,15 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
         rpe: existing?.rpe ?? "",
         setRole: existing?.setRole ?? "working",
         completed: existing ? (existing.completed ?? true) : false,
+        touched: false,
+        unsavedPrefill: false,
         restSeconds: defaultRestSeconds,
       };
     }),
   );
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [progression, setProgression] = useState<ExerciseProgression | null>(null);
+  const [methodChoice, setMethodChoice] = useState<ProgressionMethod | null | undefined>(undefined);
   const [nextSetNumber, setNextSetNumber] = useState(initialCount + 1);
   const [isOneRepMaxTest, setIsOneRepMaxTest] = useState(exercise.isOneRepMaxTest);
   const [setType, setSetType] = useState<ExerciseSetType>(exercise.setType ?? "weightReps");
@@ -160,6 +173,41 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
     };
   }, [name, exercise.dayId]);
 
+  // Suggested weight x reps for the next session, pre-filled into untouched, not-yet-saved rows only.
+  useEffect(() => {
+    if (setType !== "weightReps") {
+      setProgression(null);
+      return;
+    }
+    let cancelled = false;
+    void getProgressionForPlanExercise({ ...exercise, name }, methodChoice).then((result) => {
+      if (cancelled) return;
+      setProgression(result);
+      const { weight, reps } = result?.suggestion ?? { weight: null, reps: null };
+      if (weight === null) return;
+      setRows((prev) =>
+        prev.map((r) => {
+          const fresh = !existingBySet.has(r.setNumber) && r.weight === "" && r.reps === "";
+          const eligible = r.setRole === "working" && !r.completed && !r.touched && (fresh || r.unsavedPrefill);
+          return eligible ? { ...r, weight: String(weight), reps: reps !== null ? String(reps) : r.reps, unsavedPrefill: true } : r;
+        }),
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [name, setType, methodChoice, exercise.id, refreshKey]);
+
+  async function changeMethod(method: ProgressionMethod | null) {
+    setMethodChoice(method);
+    await setMethodOverride(name, method);
+  }
+
+  async function changeIncrement(increment: number) {
+    await setProgressionIncrement(increment);
+    setRefreshKey((k) => k + 1);
+  }
+
   async function commitName(value: string) {
     const trimmed = value.trim();
     if (!trimmed || trimmed === exercise.name) {
@@ -193,7 +241,17 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
   }
 
   function updateRow(setNumber: number, field: "weight" | "reps" | "rpe", value: string) {
-    setRows((prev) => prev.map((r) => (r.setNumber === setNumber ? { ...r, [field]: value } : r)));
+    setRows((prev) =>
+      prev.map((r) => (r.setNumber === setNumber ? { ...r, [field]: value, touched: true } : r)),
+    );
+  }
+
+  /** Saves a still-unsaved suggested weight/reps for this row, so ticking or editing another field never loses them. */
+  async function persistPrefill(setNumber: number) {
+    const row = rows.find((r) => r.setNumber === setNumber);
+    if (!row?.unsavedPrefill) return;
+    setRows((prev) => prev.map((r) => (r.setNumber === setNumber ? { ...r, unsavedPrefill: false } : r)));
+    await upsertPerformedSet(exercise.id, setNumber, { weight: row.weight || null, reps: row.reps || null });
   }
 
   function updateRowRest(setNumber: number, seconds: number) {
@@ -201,6 +259,7 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
   }
 
   async function commitRow(setNumber: number, field: "weight" | "reps" | "rpe", value: string) {
+    await persistPrefill(setNumber);
     await upsertPerformedSet(exercise.id, setNumber, { [field]: value || null });
   }
 
@@ -218,6 +277,7 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
     const row = rows[index];
     const next = !row.completed;
     setRows((prev) => prev.map((r) => (r.setNumber === setNumber ? { ...r, completed: next } : r)));
+    await persistPrefill(setNumber);
     await upsertPerformedSet(exercise.id, setNumber, { completed: next });
 
     if (next && isRestEligible(row, rows[index + 1]) && row.restSeconds > 0) {
@@ -227,16 +287,22 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
     }
   }
 
+  const suggestedWeight = progression?.suggestion.weight ?? null;
+  const suggestedReps = progression?.suggestion.reps ?? null;
+  const suggestedRpe = progression?.suggestion.rpe ?? null;
+
   function addRow() {
     setRows((prev) => [
       ...prev,
       {
         setNumber: nextSetNumber,
-        weight: "",
-        reps: "",
+        weight: suggestedWeight !== null ? String(suggestedWeight) : "",
+        reps: suggestedWeight !== null && suggestedReps !== null ? String(suggestedReps) : "",
         rpe: "",
         setRole: "working",
         completed: false,
+        touched: false,
+        unsavedPrefill: suggestedWeight !== null,
         restSeconds: defaultRestSeconds,
       },
     ]);
@@ -405,6 +471,14 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
         </div>
       )}
 
+      {progression && (
+        <ProgressionSuggestion
+          progression={progression}
+          onMethodChange={(m) => void changeMethod(m)}
+          onIncrementChange={(n) => void changeIncrement(n)}
+        />
+      )}
+
       <table className="set-table">
         <thead>
           <tr>
@@ -455,7 +529,7 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
                 <td>
                   <input
                     className="field field--rpe"
-                    placeholder="–"
+                    placeholder={suggestedRpe !== null ? String(suggestedRpe) : "–"}
                     value={row.rpe}
                     inputMode="decimal"
                     onChange={(e) => updateRow(row.setNumber, "rpe", e.target.value)}

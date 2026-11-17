@@ -11,7 +11,7 @@ export interface LastPerformance {
   sets: LastPerformanceSet[];
 }
 
-interface DatedExercise {
+export interface DatedExercise {
   exerciseId: string;
   name: string;
   date: string;
@@ -24,7 +24,7 @@ interface DatedExercise {
  * Matching across plans/workouts is by exact trimmed/case-insensitive name —
  * the only identity a spreadsheet-parsed exercise carries.
  */
-async function getDatedExercises(): Promise<DatedExercise[]> {
+export async function getDatedExercises(): Promise<DatedExercise[]> {
   const [allExercises, allCalendarDays, allCustomExercises, allCustomWorkouts] = await Promise.all([
     db.exercises.toArray(),
     db.calendarDays.toArray(),

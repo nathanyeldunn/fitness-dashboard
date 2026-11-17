@@ -580,3 +580,17 @@ export interface CustomPlanRecord {
   createdAt: string;
   updatedAt: string;
 }
+
+/**
+ * Auto-progression settings. Two kinds of rows share the table: id "global"
+ * holds the load increment (lbs) that suggestions round to; id
+ * "exercise:<normalized name>" holds one exercise's chosen method. Keyed by the
+ * same trimmed/lowercased name the history lookups match on, so one choice
+ * covers that exercise across every week and plan. `method: null` = use the
+ * default heuristic.
+ */
+export interface ProgressionSettingRecord {
+  id: string;
+  method: "rpe" | "double" | null;
+  increment: number | null;
+}

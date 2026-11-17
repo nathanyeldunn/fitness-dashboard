@@ -3555,3 +3555,51 @@ a:focus-visible,
 :is(.log-row-card, .check-in-section, .week-card) :is(.recipe-row, .food-log-row, .ingredient-row, .day-card) + :is(.recipe-row, .food-log-row, .ingredient-row, .day-card) {
   border-top: 1px solid var(--border-hairline);
 }
+
+.progression-suggestion {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(0, 122, 255, 0.07);
+  font-size: 0.9rem;
+}
+.progression-suggestion__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.progression-suggestion__label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.65;
+}
+.progression-suggestion__flag {
+  color: #b26a00;
+  cursor: help;
+}
+.progression-suggestion__why ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.progression-suggestion__flags {
+  color: #b26a00;
+  list-style: none;
+  padding-left: 0 !important;
+}
+.progression-suggestion__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.progression-suggestion__controls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.progression-suggestion__controls input.field {
+  width: 56px;
+}
