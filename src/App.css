@@ -3689,3 +3689,13 @@ a:focus-visible,
 .tag-row__controls select { width: 100%; }
 .tag-row__actions { display: flex; gap: var(--space-2); }
 .tag-row__actions button { flex: 1; }
+
+/* Calendar color key (above the month grid) */
+.calendar-key { display: flex; flex-wrap: wrap; gap: 6px var(--space-3); margin-bottom: var(--space-2); font-size: 11px; font-weight: 600; color: var(--text-muted); }
+.calendar-key span { display: inline-flex; align-items: center; gap: 5px; }
+.calendar-key__swatch { display: inline-block; width: 12px; height: 12px; border-radius: 4px; border: 1px solid transparent; }
+.calendar-key__swatch--logged { background: var(--accent); border-color: var(--accent); }
+.calendar-key__swatch--new { background: var(--warning); border-color: var(--warning); }
+.calendar-key__swatch--failed { background: var(--danger); border-color: var(--danger); }
+.calendar-key__swatch--today { border: 2px solid var(--accent-dim); }
+.calendar-key__swatch--rest { background: var(--surface); border-color: var(--border-hairline); }

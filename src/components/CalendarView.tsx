@@ -241,6 +241,14 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
 
       {plans.length === 0 && <p className="muted">No workout plans imported yet.</p>}
 
+      <div className="calendar-key" aria-label="Calendar color key">
+        <span><i className="calendar-key__swatch calendar-key__swatch--logged" />Workout logged</span>
+        <span><i className="calendar-key__swatch calendar-key__swatch--new" />New 1RM</span>
+        <span><i className="calendar-key__swatch calendar-key__swatch--failed" />1RM, no gain</span>
+        <span><i className="calendar-key__swatch calendar-key__swatch--today" />Today</span>
+        <span><i className="calendar-key__swatch calendar-key__swatch--rest" />Rest</span>
+      </div>
+
       <div className="month-card">
         <div className="month-grid__header">
           <button type="button" className="link-button" onClick={() => goToMonth(-1)}>
