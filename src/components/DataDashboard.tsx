@@ -1,5 +1,4 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { getTrainingMaxHistory } from "../lib/db/trainingMaxes";
 import { getAllBodyWeightEntries } from "../lib/db/bodyWeight";
 import { computeDailyTotals, getAllFoodLogEntries } from "../lib/db/nutrition";
 import { addDaysISO, todayISO, weekdayOfISO } from "../lib/dateUtils";
@@ -11,7 +10,7 @@ import { OverallStrengthCard } from "./OverallStrengthCard";
 import { MuscleBalanceCard } from "./MuscleBalanceCard";
 import { getCompletedTrainingDaysInRange } from "../lib/db/calendar";
 
-type MetricKey = "squat" | "bench" | "deadlift" | "ohp" | "bodyweight" | "bodyweightAvg" | "protein" | "calories";
+type MetricKey = "bodyweight" | "bodyweightAvg" | "protein" | "calories";
 
 interface MetricDef {
   label: string;
@@ -20,27 +19,11 @@ interface MetricDef {
 }
 
 const METRICS: Record<MetricKey, MetricDef> = {
-  squat: { label: "Squat 1RM", unit: "lbs", colorVar: "var(--series-squat)" },
-  bench: { label: "Bench 1RM", unit: "lbs", colorVar: "var(--series-bench)" },
-  deadlift: { label: "Deadlift 1RM", unit: "lbs", colorVar: "var(--series-deadlift)" },
-  ohp: { label: "OHP 1RM", unit: "lbs", colorVar: "var(--series-ohp)" },
   bodyweight: { label: "Bodyweight", unit: "lbs", colorVar: "var(--series-bodyweight)" },
   bodyweightAvg: { label: "Bodyweight (7-day avg)", unit: "lbs", colorVar: "var(--series-bodyweightAvg)" },
   protein: { label: "Protein (daily)", unit: "g", colorVar: "var(--series-protein)" },
   calories: { label: "Calories (daily)", unit: "kcal", colorVar: "var(--series-calories)" },
 };
-
-function groupTrainingMaxByDay(rows: { value: number; createdAt: string }[]): ChartPoint[] {
-  const byDay = new Map<string, { value: number; createdAt: string }>();
-  for (const r of rows) {
-    const day = r.createdAt.slice(0, 10);
-    const existing = byDay.get(day);
-    if (!existing || r.createdAt > existing.createdAt) byDay.set(day, r);
-  }
-  return Array.from(byDay.entries())
-    .map(([date, r]) => ({ date, value: r.value }))
-    .sort((a, b) => a.date.localeCompare(b.date));
-}
 
 function computeRollingAverageSeries(entries: BodyWeightEntryRecord[]): ChartPoint[] {
   const sorted = [...entries].sort((a, b) => a.loggedDate.localeCompare(b.loggedDate));
@@ -89,10 +72,6 @@ export interface DataDashboardProps {
 export function DataDashboard({ onOpenSettings }: DataDashboardProps) {
   const [selected, setSelected] = useState<Set<MetricKey>>(new Set());
   const [pointsByMetric, setPointsByMetric] = useState<Record<MetricKey, ChartPoint[]>>({
-    squat: [],
-    bench: [],
-    deadlift: [],
-    ohp: [],
     bodyweight: [],
     bodyweightAvg: [],
     protein: [],
@@ -103,19 +82,11 @@ export function DataDashboard({ onOpenSettings }: DataDashboardProps) {
 
   useEffect(() => {
     async function load() {
-      const [squat, bench, deadlift, ohp, weightEntries, foodEntries] = await Promise.all([
-        getTrainingMaxHistory("squat"),
-        getTrainingMaxHistory("bench"),
-        getTrainingMaxHistory("deadlift"),
-        getTrainingMaxHistory("ohp"),
+      const [weightEntries, foodEntries] = await Promise.all([
         getAllBodyWeightEntries(),
         getAllFoodLogEntries(),
       ]);
       setPointsByMetric({
-        squat: groupTrainingMaxByDay(squat),
-        bench: groupTrainingMaxByDay(bench),
-        deadlift: groupTrainingMaxByDay(deadlift),
-        ohp: groupTrainingMaxByDay(ohp),
         bodyweight: weightEntries.map((e) => ({ date: e.loggedDate, value: e.weightLbs })),
         bodyweightAvg: computeRollingAverageSeries(weightEntries),
         protein: groupProteinByDay(foodEntries),
@@ -164,7 +135,7 @@ export function DataDashboard({ onOpenSettings }: DataDashboardProps) {
 
   return (
     <div className="data-dashboard">
-      <PageHeader title="Trends" subtitle="1RM & bodyweight over time" onOpenSettings={onOpenSettings} />
+      <PageHeader title="Trends" subtitle="Bodyweight & nutrition over time" onOpenSettings={onOpenSettings} />
 
       <OverallStrengthCard />
 

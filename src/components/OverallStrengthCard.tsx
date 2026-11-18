@@ -70,7 +70,7 @@ export function OverallStrengthCard() {
           </div>
           <div className="overall-strength__dots">
             <span>DOTS (bodyweight-adjusted)</span>
-            {dots !== null ? <strong>{dots.toFixed(1)}</strong> : <span className="muted">{snap.sex === null ? "Set sex in Calories settings" : "Log your bodyweight"}</span>}
+            {dots !== null ? <strong>{dots.toFixed(1)}</strong> : <span className="muted">{snap.sex === null ? "Set sex in TDEE settings" : "Log your bodyweight"}</span>}
           </div>
         </>
       )}
