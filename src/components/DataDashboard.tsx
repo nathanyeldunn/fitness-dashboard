@@ -135,7 +135,7 @@ export function DataDashboard({ onOpenSettings }: DataDashboardProps) {
 
   return (
     <div className="data-dashboard">
-      <PageHeader title="Trends" subtitle="Bodyweight & nutrition over time" onOpenSettings={onOpenSettings} />
+      <PageHeader title="Trends" onOpenSettings={onOpenSettings} />
 
       <OverallStrengthCard />
 
