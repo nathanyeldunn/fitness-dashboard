@@ -18,6 +18,7 @@ import type {
   PlanScheduleRecord,
   PlanStartingMaxRecord,
   ProgressionSettingRecord,
+  ExerciseMuscleTagRecord,
   RecipeIngredientRecord,
   RecipeRecord,
   SupplementLogEntryRecord,
@@ -61,6 +62,7 @@ export class FitnessDashboardDB extends Dexie {
   customFoods!: Table<CustomFoodRecord, string>;
   foodMatches!: Table<FoodMatchRecord, string>;
   progressionSettings!: Table<ProgressionSettingRecord, string>;
+  exerciseMuscleTags!: Table<ExerciseMuscleTagRecord, string>;
 
   constructor() {
     super("fitness-dashboard");
@@ -277,6 +279,10 @@ export class FitnessDashboardDB extends Dexie {
     // Auto-progression settings (global increment + per-exercise method). Purely additive.
     this.version(17).stores({
       progressionSettings: "id",
+    });
+    // User-confirmed exercise -> muscle group tags (body map). Purely additive.
+    this.version(18).stores({
+      exerciseMuscleTags: "key",
     });
   }
 }

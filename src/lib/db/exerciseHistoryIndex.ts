@@ -19,6 +19,10 @@ export interface ExerciseSession {
   /** The RPE-adjusted per-session e1RM the rest of the app calls Strength Index. Null if no working set had an RPE. */
   strengthIndex: number | null;
   volumeLoad: number;
+  /** Highest reps in a non-warm-up set (weight/reps exercises). Lets bodyweight rep work with no load be tracked. */
+  bestReps: number | null;
+  /** Longest hold in seconds among non-warm-up sets (timed exercises only). */
+  bestHold: number | null;
   /** Working sets at RPE 7 or higher (same definition progressive overload uses). */
   hardSets: number;
 }
@@ -31,6 +35,11 @@ export interface ExerciseHistory {
   setType: ExerciseSetType;
   /** Newest first. */
   sessions: ExerciseSession[];
+}
+
+function maxOrNull(values: (number | null)[]): number | null {
+  const nums = values.filter((v): v is number => v !== null && v > 0);
+  return nums.length === 0 ? null : Math.max(...nums);
 }
 
 function round1(v: number): number {
@@ -119,6 +128,8 @@ export async function getExerciseHistoryIndex(): Promise<ExerciseHistory[]> {
         strengthIndex: rollup?.sessionE1RM == null ? null : round1(rollup.sessionE1RM),
         volumeLoad: Math.round(rollup?.sessionVolumeLoad ?? 0),
         hardSets: rollup?.sessionHardSets ?? 0,
+        bestReps: entry.setType === "weightReps" ? maxOrNull(logged.filter((s) => s.role !== "warmup").map((s) => s.reps)) : null,
+        bestHold: entry.setType === "timed" ? maxOrNull(logged.filter((s) => s.role !== "warmup").map((s) => s.reps)) : null,
       });
     }
     if (sessions.length === 0) continue;

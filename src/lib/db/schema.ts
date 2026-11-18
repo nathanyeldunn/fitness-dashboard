@@ -594,3 +594,11 @@ export interface ProgressionSettingRecord {
   method: "rpe" | "double" | null;
   increment: number | null;
 }
+
+/** User-confirmed muscle tag for an exercise name (lower-cased, trimmed). Same name identity as exercise history. */
+export interface ExerciseMuscleTagRecord {
+  key: string;
+  name: string;
+  primary: import("../muscles").Subgroup;
+  secondary: import("../muscles").Subgroup | null;
+}
