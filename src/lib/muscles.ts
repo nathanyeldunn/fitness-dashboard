@@ -80,8 +80,13 @@ export interface TaggedExercise {
 
 export interface SubProgress {
   pct: number;
-  contributions: { name: string; pct: number; weight: number }[];
+  /** True while no contributing exercise has ESTABLISHED_SESSIONS sessions in the window. */
+  provisional: boolean;
+  contributions: { name: string; pct: number; weight: number; sessions: number }[];
 }
+
+/** Sessions in the window at which an exercise's trend stops being provisional. */
+export const ESTABLISHED_SESSIONS = 4;
 
 export const PROGRESS_WINDOW_DAYS = 84;
 export const SECONDARY_WEIGHT = 0.5;
@@ -90,6 +95,10 @@ export const LAG_THRESHOLD = 2;
 
 /** One exercise's % change in e1RM over the window: mean of its first sessions vs mean of its last (up to 2 each). Null with fewer than 2 sessions or under 14 days apart. */
 export function exerciseProgressPct(sessions: ExerciseSessionPoint[], today: string, addDays: (d: string, n: number) => string): number | null {
+  return exerciseProgress(sessions, today, addDays)?.pct ?? null;
+}
+
+export function exerciseProgress(sessions: ExerciseSessionPoint[], today: string, addDays: (d: string, n: number) => string): { pct: number; sessions: number } | null {
   const start = addDays(today, -(PROGRESS_WINDOW_DAYS - 1));
   const inWindow = sessions.filter((s) => s.date >= start && s.date <= today).sort((a, b) => a.date.localeCompare(b.date));
   if (inWindow.length < 2) return null;
@@ -100,7 +109,7 @@ export function exerciseProgressPct(sessions: ExerciseSessionPoint[], today: str
   const base = mean(inWindow.slice(0, k));
   const now = mean(inWindow.slice(-k));
   if (base <= 0) return null;
-  return ((now - base) / base) * 100;
+  return { pct: ((now - base) / base) * 100, sessions: inWindow.length };
 }
 
 /** Per-subgroup progress: weighted mean of its exercises' % change (primary 1, secondary 0.5). Subgroups with no qualifying exercise are null. */
@@ -109,25 +118,31 @@ export function computeSubProgress(
   today: string,
   addDays: (d: string, n: number) => string,
 ): Record<Subgroup, SubProgress | null> {
-  const acc = {} as Record<Subgroup, { pct: number; weight: number; name: string }[]>;
+  const acc = {} as Record<Subgroup, { pct: number; weight: number; name: string; sessions: number }[]>;
   for (const s of ALL_SUBS) acc[s] = [];
   for (const ex of exercises) {
-    const pct = exerciseProgressPct(ex.sessions, today, addDays);
-    if (pct === null) continue;
-    acc[ex.tag.primary].push({ pct, weight: 1, name: ex.name });
-    if (ex.tag.secondary && ex.tag.secondary !== ex.tag.primary) acc[ex.tag.secondary].push({ pct, weight: SECONDARY_WEIGHT, name: ex.name });
+    const prog = exerciseProgress(ex.sessions, today, addDays);
+    if (prog === null) continue;
+    acc[ex.tag.primary].push({ pct: prog.pct, weight: 1, name: ex.name, sessions: prog.sessions });
+    if (ex.tag.secondary && ex.tag.secondary !== ex.tag.primary) {
+      acc[ex.tag.secondary].push({ pct: prog.pct, weight: SECONDARY_WEIGHT, name: ex.name, sessions: prog.sessions });
+    }
   }
   const out = {} as Record<Subgroup, SubProgress | null>;
   for (const s of ALL_SUBS) {
-    const rows = acc[s];
-    if (rows.length === 0) {
+    const all = acc[s];
+    if (all.length === 0) {
       out[s] = null;
       continue;
     }
+    // Once any exercise has a robust history, only robust exercises count; short histories take over as provisional only while nothing better exists.
+    const solid = all.filter((r) => r.sessions >= ESTABLISHED_SESSIONS);
+    const rows = solid.length > 0 ? solid : all;
     const wsum = rows.reduce((t, r) => t + r.weight, 0);
     out[s] = {
       pct: rows.reduce((t, r) => t + r.pct * r.weight, 0) / wsum,
-      contributions: rows.map((r) => ({ name: r.name, pct: r.pct, weight: r.weight })),
+      provisional: solid.length === 0,
+      contributions: rows.map((r) => ({ name: r.name, pct: r.pct, weight: r.weight, sessions: r.sessions })),
     };
   }
   return out;
@@ -139,6 +154,16 @@ export function groupProgress(sub: Record<Subgroup, SubProgress | null>): Record
   for (const g of GROUP_ORDER) {
     const vals = (MUSCLE_GROUPS[g].subs as readonly Subgroup[]).map((s) => sub[s]?.pct).filter((v): v is number => v !== undefined);
     out[g] = vals.length === 0 ? null : vals.reduce((a, b) => a + b, 0) / vals.length;
+  }
+  return out;
+}
+
+/** A group is provisional until at least one of its subgroups has established data. */
+export function groupProvisional(sub: Record<Subgroup, SubProgress | null>): Record<MuscleGroup, boolean> {
+  const out = {} as Record<MuscleGroup, boolean>;
+  for (const g of GROUP_ORDER) {
+    const subs = (MUSCLE_GROUPS[g].subs as readonly Subgroup[]).map((x) => sub[x]).filter((v): v is SubProgress => v !== null);
+    out[g] = subs.length > 0 && subs.every((v) => v.provisional);
   }
   return out;
 }

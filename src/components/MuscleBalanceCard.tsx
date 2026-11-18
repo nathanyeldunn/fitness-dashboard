@@ -103,7 +103,7 @@ export function MuscleBalanceCard() {
           d={sh.d}
           className={chosen ? "muscle-map__region muscle-map__region--on" : "muscle-map__region"}
           fill={FILL[status]}
-          fillOpacity={dim ? 0.3 : 1}
+          fillOpacity={dim ? 0.25 : snap!.sub[sh.sub]?.provisional ? 0.5 : 1}
           strokeDasharray={status === "none" ? "3 2" : undefined}
           transform={`translate(${mirrored ? ox + 120 : ox} 0)${mirrored ? " scale(-1 1)" : ""}`}
           role="button"
@@ -145,6 +145,7 @@ export function MuscleBalanceCard() {
         <span><i style={{ background: "var(--accent)" }} />On pace</span>
         <span><i style={{ background: "var(--danger)" }} />Lagging</span>
         <span><i className="muscle-map__nodata" />No data</span>
+        <span><i style={{ background: "var(--accent)", opacity: 0.5 }} />Lighter = provisional</span>
       </div>
 
       <div className="muscle-map__groups">
@@ -157,7 +158,7 @@ export function MuscleBalanceCard() {
               className={selGroup === g ? "muscle-map__group muscle-map__group--on" : "muscle-map__group"}
               onClick={() => setSel(selGroup === g ? null : { kind: "group", id: g })}
             >
-              <span>{MUSCLE_GROUPS[g].label}</span>
+              <span>{MUSCLE_GROUPS[g].label}{snap.groupsProvisional[g] ? " (early)" : ""}</span>
               <strong style={{ color: v === null ? undefined : FILL[standing(v, snap.average)] }}>{fmt(v)}</strong>
             </button>
           );
@@ -177,10 +178,13 @@ export function MuscleBalanceCard() {
                   All-muscle average {fmt(snap.average)} · {((snap.sub[selSub]!.pct - (snap.average ?? 0)) >= 0 ? "+" : "")}
                   {(snap.sub[selSub]!.pct - (snap.average ?? 0)).toFixed(1)} pts vs average
                 </p>
+                {snap.sub[selSub]!.provisional && (
+                  <p className="muted">Provisional: based on only a few sessions, so it may shift. It becomes established once an exercise has 4 sessions in the last 12 weeks.</p>
+                )}
                 <ul className="muscle-map__list">
                   {snap.sub[selSub]!.contributions.map((c, i) => (
                     <li key={i}>
-                      <span>{c.name}{c.weight < 1 ? " (secondary)" : ""}</span>
+                      <span>{c.name}{c.weight < 1 ? " (secondary)" : ""} · {c.sessions} sessions</span>
                       <span>{fmt(c.pct)}</span>
                     </li>
                   ))}

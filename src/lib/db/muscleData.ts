@@ -4,6 +4,7 @@ import { addDaysISO, todayISO } from "../dateUtils";
 import {
   computeSubProgress,
   groupProgress,
+  groupProvisional,
   overallAverage,
   progressSeries,
   suggestMuscles,
@@ -24,6 +25,7 @@ export interface UntaggedExercise {
 export interface MuscleSnapshot {
   sub: Record<Subgroup, SubProgress | null>;
   groups: Record<MuscleGroup, number | null>;
+  groupsProvisional: Record<MuscleGroup, boolean>;
   average: number | null;
   /** Every weight/reps exercise with logged history, tagged or not, for the tagging screen. */
   exercises: (UntaggedExercise & { tag: MuscleTag | null })[];
@@ -57,6 +59,7 @@ export async function getMuscleSnapshot(): Promise<MuscleSnapshot> {
   return {
     sub,
     groups: groupProgress(sub),
+    groupsProvisional: groupProvisional(sub),
     average: overallAverage(sub),
     exercises: exercises.sort((a, b) => Number(!!a.tag) - Number(!!b.tag) || a.name.localeCompare(b.name)),
     untaggedCount: exercises.filter((e) => !e.tag).length,

@@ -90,3 +90,25 @@ describe("progressSeries", () => {
     expect(progressSeries("assisted", [sess({ bestReps: 10 })])).toEqual([]);
   });
 });
+
+describe("provisional vs established", () => {
+  const mk = (n: number, end: number) =>
+    Array.from({ length: n }, (_, i) => ({ date: `2026-${i < n / 2 ? "09-2" : "11-0"}${i % 9}`, value: i < n / 2 ? 100 : end }));
+  it("is provisional with fewer than 4 sessions", () => {
+    const sub = computeSubProgress([{ key: "a", name: "A", tag: { primary: "chest", secondary: null }, sessions: mk(2, 110) }], T, addDaysISO);
+    expect(sub.chest?.provisional).toBe(true);
+  });
+  it("established exercises override provisional ones", () => {
+    const sub = computeSubProgress(
+      [
+        { key: "a", name: "A", tag: { primary: "chest", secondary: null }, sessions: mk(4, 110) },
+        { key: "b", name: "B", tag: { primary: "chest", secondary: null }, sessions: mk(2, 150) },
+      ],
+      T,
+      addDaysISO,
+    );
+    expect(sub.chest?.provisional).toBe(false);
+    expect(sub.chest?.pct).toBeCloseTo(10);
+    expect(sub.chest?.contributions).toHaveLength(1);
+  });
+});
