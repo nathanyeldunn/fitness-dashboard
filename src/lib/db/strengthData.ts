@@ -2,28 +2,28 @@ import { db } from "./database";
 import { getExerciseHistoryIndex } from "./exerciseHistoryIndex";
 import { getAllBodyWeightEntries, getRollingAverage } from "./bodyWeight";
 import { getGoalSettings } from "./goals";
+import { getLatestTrainingMax } from "./trainingMaxes";
 import { addDaysISO, todayISO } from "../dateUtils";
 import type { CanonicalLift } from "../lifts";
-import { BIG_3, BIG_4, bestAsOf, strictLiftFromName, type E1RMPoint } from "../strength";
+import { BIG_3, BIG_4, currentE1RM, roundTo5, strictLiftFromName, type E1RMPoint } from "../strength";
 
 export interface StrengthSnapshot {
-  /** Per-lift best-ever e1RM (barbells and the 1000 lb club). Null = no data. */
-  bestEver: Record<CanonicalLift, number | null>;
-  /** Per-lift best over the last 90 days (Trends card and DOTS). */
-  recent: Record<CanonicalLift, number | null>;
-  bestEverTotal: number;
-  /** Big 3 total from the 90-day numbers, or null if any Big 3 lift has no recent data. */
-  recentTotal: number | null;
-  /** Same 90-day total as of 30 days ago, for the trend delta. */
-  recentTotal30dAgo: number | null;
+  /** Per-lift current e1RM, rounded to 5 lb: best of the 4 weeks ending at each lift's latest session. Null = no data. */
+  current: Record<CanonicalLift, number | null>;
+  /** Latest logged training max per lift, rounded to 5 lb. Drives the barbells and the 1000 lb club. */
+  trainingMax: Record<CanonicalLift, number | null>;
+  /** Big 3 total of the training maxes (0 for lifts with none). */
+  trainingMaxTotal: number;
+  /** Big 3 total only if every Big 3 lift has data (needed for DOTS and the Trends total). */
+  fullTotal: number | null;
+  /** Same full total as of 30 days ago, for the trend delta. */
+  fullTotal30dAgo: number | null;
   /** Weekly recent-total samples, oldest first, for the sparkline (null where a lift lacked data). */
   sparkline: (number | null)[];
   bodyweightLbs: number | null;
   sex: "male" | "female" | null;
   weekly: { hardSets: number; tonnage: number };
 }
-
-const RECENT_WINDOW_DAYS = 90;
 
 /** All e1RM data points per lift: per-session Strength Index (or plain Epley when no RPE) plus logged 1RM tests. Falls back to the latest manual training max only when a lift has nothing else. */
 async function collectPoints(): Promise<{ points: Record<CanonicalLift, E1RMPoint[]>; weekly: { hardSets: number; tonnage: number } }> {
@@ -72,24 +72,25 @@ export async function getStrengthSnapshot(): Promise<StrengthSnapshot> {
   const today = todayISO();
   const { points, weekly } = await collectPoints();
 
-  const at = (asOf: string, window: number | null) => {
+  const at = (asOf: string) => {
     const out = {} as Record<CanonicalLift, number | null>;
-    for (const l of BIG_4) out[l] = bestAsOf(points[l], asOf, window, addDaysISO);
-    return out;
-  };
-  const round = (v: number | null) => (v === null ? null : Math.round(v));
-  const roundAll = (r: Record<CanonicalLift, number | null>) => {
-    const out = {} as Record<CanonicalLift, number | null>;
-    for (const l of BIG_4) out[l] = round(r[l]);
+    for (const l of BIG_4) {
+      const v = currentE1RM(points[l], asOf, addDaysISO);
+      out[l] = v === null ? null : roundTo5(v);
+    }
     return out;
   };
 
-  const bestEver = roundAll(at(today, null));
-  const recent = roundAll(at(today, RECENT_WINDOW_DAYS));
-  const bestEverTotal = BIG_3.reduce((s, l) => s + (bestEver[l] ?? 0), 0);
+  const current = at(today);
+
+  const trainingMax = {} as Record<CanonicalLift, number | null>;
+  for (const l of BIG_4) {
+    const latest = await getLatestTrainingMax(l);
+    trainingMax[l] = latest ? roundTo5(latest.value) : null;
+  }
 
   const sparkline: (number | null)[] = [];
-  for (let i = 7; i >= 0; i--) sparkline.push(totalOf(roundAll(at(addDaysISO(today, -7 * i), RECENT_WINDOW_DAYS))));
+  for (let i = 7; i >= 0; i--) sparkline.push(totalOf(at(addDaysISO(today, -7 * i))));
 
   const [avg, allWeights, goals] = await Promise.all([getRollingAverage(today, 7), getAllBodyWeightEntries(), getGoalSettings()]);
   let bodyweightLbs: number | null = null;
@@ -100,11 +101,11 @@ export async function getStrengthSnapshot(): Promise<StrengthSnapshot> {
   }
 
   return {
-    bestEver,
-    recent,
-    bestEverTotal,
-    recentTotal: totalOf(recent),
-    recentTotal30dAgo: totalOf(roundAll(at(addDaysISO(today, -30), RECENT_WINDOW_DAYS))),
+    current,
+    trainingMax,
+    trainingMaxTotal: BIG_3.reduce((sum, l) => sum + (trainingMax[l] ?? 0), 0),
+    fullTotal: totalOf(current),
+    fullTotal30dAgo: totalOf(at(addDaysISO(today, -30))),
     sparkline,
     bodyweightLbs,
     sex: goals.tdeeSex,

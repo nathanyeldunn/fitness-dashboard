@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   achievedMilestone,
   bestAsOf,
+  currentE1RM,
+  roundTo5,
   dotsScore,
   milestoneProgress,
   nextMilestone,
@@ -86,5 +88,29 @@ describe("weakestRelativeLift", () => {
   it("null when balanced or too little data", () => {
     expect(weakestRelativeLift({ squat: 325, bench: 250, deadlift: 390, ohp: 163 })).toBeNull();
     expect(weakestRelativeLift({ squat: 300, bench: 200 })).toBeNull();
+  });
+});
+
+describe("currentE1RM", () => {
+  const deadlift = [
+    { date: "2026-02-01", value: 405 },
+    { date: "2026-08-10", value: 340 },
+    { date: "2026-08-24", value: 350 },
+  ];
+  it("anchors to the last session, so an old peak and a long break both behave", () => {
+    expect(currentE1RM(deadlift, "2026-11-18", addDaysISO)).toBe(350);
+  });
+  it("includes the peak when it was inside the window", () => {
+    expect(currentE1RM(deadlift, "2026-02-10", addDaysISO)).toBe(405);
+  });
+  it("null with no data on or before the date", () => {
+    expect(currentE1RM(deadlift, "2026-01-01", addDaysISO)).toBeNull();
+  });
+});
+
+describe("roundTo5", () => {
+  it("rounds to nearest 5", () => {
+    expect(roundTo5(314)).toBe(315);
+    expect(roundTo5(302.4)).toBe(300);
   });
 });

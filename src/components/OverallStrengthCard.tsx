@@ -35,10 +35,10 @@ export function OverallStrengthCard() {
   }, []);
 
   if (!snap) return null;
-  const total = snap.recentTotal;
-  const delta = total !== null && snap.recentTotal30dAgo !== null ? total - snap.recentTotal30dAgo : null;
-  const weakest = weakestRelativeLift(snap.recent);
-  const maxLift = Math.max(1, ...BIG_4.map((l) => snap.recent[l] ?? 0));
+  const total = snap.fullTotal;
+  const delta = total !== null && snap.fullTotal30dAgo !== null ? total - snap.fullTotal30dAgo : null;
+  const weakest = weakestRelativeLift(snap.current);
+  const maxLift = Math.max(1, ...BIG_4.map((l) => snap.current[l] ?? 0));
   const dots = total !== null && snap.bodyweightLbs !== null && snap.sex !== null ? dotsScore(total, snap.bodyweightLbs, snap.sex) : null;
 
   return (
@@ -54,11 +54,11 @@ export function OverallStrengthCard() {
       </div>
       {help && (
         <p className="muted overall-strength__explain">
-          e1RM total is your best estimated one-rep max for squat, bench and deadlift over the last 90 days, added together. DOTS adjusts that total for bodyweight (7-day average) so it can be compared as you gain or lose weight.
+          e1RM total is your current estimated one-rep max for squat, bench and deadlift added together. Each lift's number is your best from the latest 4 weeks you trained it, so a break keeps your last real number and old peaks drop off. DOTS adjusts that total for bodyweight (7-day average) so it can be compared as you gain or lose weight.
         </p>
       )}
       {total === null ? (
-        <p className="muted">Log squat, bench and deadlift working sets to see your total. Missing: {BIG_4.filter((l) => l !== "ohp" && snap.recent[l] === null).map((l) => LIFT_LABELS[l]).join(", ")}.</p>
+        <p className="muted">Log squat, bench and deadlift working sets to see your total. Missing: {BIG_4.filter((l) => l !== "ohp" && snap.current[l] === null).map((l) => LIFT_LABELS[l]).join(", ")}.</p>
       ) : (
         <>
           <div className="overall-strength__main">
@@ -79,9 +79,9 @@ export function OverallStrengthCard() {
           <div key={l} className="overall-strength__lift">
             <span>{LIFT_LABELS[l]}</span>
             <div className="overall-strength__track">
-              <div style={{ width: `${((snap.recent[l] ?? 0) / maxLift) * 100}%`, background: weakest === l ? "var(--warning)" : LIFT_COLOR[l] }} />
+              <div style={{ width: `${((snap.current[l] ?? 0) / maxLift) * 100}%`, background: weakest === l ? "var(--warning)" : LIFT_COLOR[l] }} />
             </div>
-            <span>{snap.recent[l] ?? "—"}</span>
+            <span>{snap.current[l] ?? "—"}</span>
           </div>
         ))}
       </div>

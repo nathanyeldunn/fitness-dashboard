@@ -36,14 +36,14 @@ export function StrengthStrip({ refreshSignal }: { refreshSignal?: number }) {
     void getStrengthSnapshot().then((s) => {
       if (cancelled) return;
       setSnap(s);
-      const achieved = achievedMilestone(s.bestEverTotal);
+      const achieved = achievedMilestone(s.trainingMaxTotal);
       const stored = readCelebrated();
       if (stored === null) {
         // First run: record where you already are so existing progress doesn't trigger a celebration.
         writeCelebrated(achieved);
       } else if (achieved > stored) {
         writeCelebrated(achieved);
-        setCelebrate({ milestone: achieved, total: s.bestEverTotal });
+        setCelebrate({ milestone: achieved, total: s.trainingMaxTotal });
       }
     });
     return () => {
@@ -51,9 +51,9 @@ export function StrengthStrip({ refreshSignal }: { refreshSignal?: number }) {
     };
   }, [refreshSignal]);
 
-  if (!snap || BIG_3.every((l) => snap.bestEver[l] === null)) return null;
+  if (!snap || BIG_3.every((l) => snap.trainingMax[l] === null)) return null;
 
-  const total = snap.bestEverTotal;
+  const total = snap.trainingMaxTotal;
   const target = nextMilestone(total);
   const toGo = target - total;
 
@@ -78,12 +78,12 @@ export function StrengthStrip({ refreshSignal }: { refreshSignal?: number }) {
             <div key={l}>
               <div className="goal-row strength-strip__lift">
                 <span style={{ color: LIFT_COLOR[l] }}>{LIFT_LABELS[l]}</span>
-                <span>{snap.bestEver[l] !== null ? `${snap.bestEver[l]} lb` : "No data yet"}</span>
+                <span>{snap.trainingMax[l] !== null ? `${snap.trainingMax[l]} lb` : "No data yet"}</span>
               </div>
-              <Barbell weight={snap.bestEver[l] ?? 0} color={LIFT_COLOR[l]} label={LIFT_LABELS[l]} />
+              <Barbell weight={snap.trainingMax[l] ?? 0} color={LIFT_COLOR[l]} label={LIFT_LABELS[l]} />
             </div>
           ))}
-          <p className="strength-strip__note">Best estimated 1RM per lift, ever. Plates load to the nearest 5 lb.</p>
+          <p className="strength-strip__note">Your latest training max for each lift, to the nearest 5 lb.</p>
         </div>
       )}
       {celebrate && <MilestoneCelebration milestone={celebrate.milestone} total={celebrate.total} onClose={() => setCelebrate(null)} />}

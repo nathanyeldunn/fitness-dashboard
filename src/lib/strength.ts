@@ -60,6 +60,13 @@ export function milestoneProgress(total: number): number {
   return Math.min(1, Math.max(0, (total - base) / (target - base)));
 }
 
+/** Rounds an e1RM to the nearest loadable 5 lb. */
+export function roundTo5(value: number): number {
+  return Math.round(value / 5) * 5;
+}
+
+export const CURRENT_WINDOW_DAYS = 28;
+
 export interface E1RMPoint {
   date: string;
   value: number;
@@ -110,4 +117,16 @@ export function weakestRelativeLift(values: Partial<Record<CanonicalLift, number
     }
   }
   return worst;
+}
+
+/**
+ * "Current" e1RM as of a date: the best value within the 28 days ending on that lift's most recent
+ * data point on or before `asOf`. Anchoring to the last time the lift was actually trained (not to today)
+ * means a long break keeps your last real number, while an old peak from before the break drops out.
+ */
+export function currentE1RM(points: E1RMPoint[], asOf: string, addDays: (d: string, n: number) => string): number | null {
+  let latest: string | null = null;
+  for (const p of points) if (p.date <= asOf && (latest === null || p.date > latest)) latest = p.date;
+  if (latest === null) return null;
+  return bestAsOf(points, latest, CURRENT_WINDOW_DAYS, addDays);
 }
