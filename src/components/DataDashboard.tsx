@@ -7,6 +7,7 @@ import type { BodyWeightEntryRecord, FoodLogEntryRecord } from "../lib/db/schema
 import { LineChart, type ChartPoint, type ChartSeries } from "./LineChart";
 import { BarChart, type BarPoint } from "./BarChart";
 import { PageHeader } from "./PageHeader";
+import { OverallStrengthCard } from "./OverallStrengthCard";
 import { getCompletedTrainingDaysInRange } from "../lib/db/calendar";
 
 type MetricKey = "squat" | "bench" | "deadlift" | "ohp" | "bodyweight" | "bodyweightAvg" | "protein" | "calories";
@@ -163,6 +164,8 @@ export function DataDashboard({ onOpenSettings }: DataDashboardProps) {
   return (
     <div className="data-dashboard">
       <PageHeader title="Trends" subtitle="1RM & bodyweight over time" onOpenSettings={onOpenSettings} />
+
+      <OverallStrengthCard />
 
       <div className="chip-row">
         {(Object.keys(METRICS) as MetricKey[]).map((key) => (

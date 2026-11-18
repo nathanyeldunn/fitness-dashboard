@@ -19,6 +19,8 @@ export interface ExerciseSession {
   /** The RPE-adjusted per-session e1RM the rest of the app calls Strength Index. Null if no working set had an RPE. */
   strengthIndex: number | null;
   volumeLoad: number;
+  /** Working sets at RPE 7 or higher (same definition progressive overload uses). */
+  hardSets: number;
 }
 
 export interface ExerciseHistory {
@@ -116,6 +118,7 @@ export async function getExerciseHistoryIndex(): Promise<ExerciseHistory[]> {
         estimated1RM: estimated1RM === null ? null : round1(estimated1RM),
         strengthIndex: rollup?.sessionE1RM == null ? null : round1(rollup.sessionE1RM),
         volumeLoad: Math.round(rollup?.sessionVolumeLoad ?? 0),
+        hardSets: rollup?.sessionHardSets ?? 0,
       });
     }
     if (sessions.length === 0) continue;

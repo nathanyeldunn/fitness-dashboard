@@ -27,6 +27,7 @@ import { IconDumbbell, IconMoon, IconTrophy, IconX } from "./icons";
 import { PageHeader } from "./PageHeader";
 import { LogWorkoutSheet } from "./LogWorkoutSheet";
 import { Sheet } from "./Sheet";
+import { StrengthStrip } from "./StrengthStrip";
 
 interface Props {
   onSelectDay: (dayId: string) => void;
@@ -355,6 +356,8 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
           </div>
         )
       )}
+
+      <StrengthStrip refreshSignal={refreshSignal} />
 
       {showLogSheet && (
         <LogWorkoutSheet

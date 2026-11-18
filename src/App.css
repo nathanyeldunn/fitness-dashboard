@@ -3603,3 +3603,65 @@ a:focus-visible,
 .progression-suggestion__controls input.field {
   width: 56px;
 }
+
+/* Strength strip (1000 lb club) — sits under the Today card; expands in place to the three barbells. */
+.strength-strip {
+  background: var(--surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  margin-top: var(--space-4);
+  overflow: hidden;
+}
+.strength-strip__head {
+  display: block;
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: var(--space-4);
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+}
+.strength-strip__head .label { font-size: 15.5px; font-weight: 700; }
+.strength-strip__pill {
+  background: var(--accent-muted-bg);
+  color: var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 2px 8px;
+  font-size: var(--fs-secondary);
+  font-weight: 600;
+}
+.strength-strip__total { font-size: 30px; font-weight: 800; margin: 2px 0 8px; font-variant-numeric: tabular-nums; }
+.strength-strip__total small { font-size: var(--fs-secondary); font-weight: 400; color: var(--text-muted); }
+.strength-strip__track { height: 6px; border-radius: 3px; background: var(--surface-raised); }
+.strength-strip__track > div { height: 100%; border-radius: 3px; background: var(--success); transition: width 0.4s ease; }
+.strength-strip__bars { padding: 0 var(--space-4) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
+.strength-strip__lift { font-size: var(--fs-secondary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.strength-strip__note { margin: 0; font-size: 12px; color: var(--text-muted); }
+.barbell { width: 100%; display: block; }
+
+/* Milestone celebration */
+.celebrate { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.75); padding: var(--space-4); }
+.celebrate__card { position: relative; background: var(--surface); border: 1px solid var(--accent-border); border-radius: var(--radius-lg); padding: var(--space-6); text-align: center; max-width: 340px; }
+.celebrate__kicker { color: var(--accent); font-weight: 700; font-size: var(--fs-secondary); }
+.celebrate__number { font-size: 44px; font-weight: 800; margin: 4px 0 8px; }
+.celebrate__text { color: var(--text-muted); margin: 0 0 var(--space-3); }
+.celebrate__confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.celebrate__confetti span { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; animation: celebrate-fall linear infinite; }
+@keyframes celebrate-fall { to { transform: translateY(110vh) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) { .celebrate__confetti { display: none; } }
+
+/* Trends: overall strength card */
+.overall-strength__help { width: 20px; height: 20px; padding: 0; border-radius: 50%; font-size: 12px; line-height: 1; background: var(--accent-muted-bg); color: var(--accent); border: 0; vertical-align: middle; }
+.overall-strength__delta { color: var(--success); font-size: var(--fs-secondary); font-weight: 600; }
+.overall-strength__delta--down { color: var(--warning); }
+.overall-strength__main { display: flex; justify-content: space-between; align-items: flex-end; margin: 4px 0 var(--space-3); }
+.overall-strength__total { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.overall-strength__total small { font-size: var(--fs-secondary); font-weight: 400; color: var(--text-muted); }
+.overall-strength__dots { display: flex; justify-content: space-between; align-items: center; background: var(--surface-raised); border-radius: 10px; padding: 8px 10px; margin-bottom: var(--space-3); font-size: var(--fs-secondary); }
+.overall-strength__dots strong { font-size: 18px; }
+.overall-strength__lift { display: grid; grid-template-columns: 64px 1fr 40px; align-items: center; gap: 8px; font-size: var(--fs-secondary); margin-bottom: 6px; }
+.overall-strength__lift > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.overall-strength__track { height: 6px; border-radius: 3px; background: var(--surface-raised); }
+.overall-strength__track > div { height: 100%; border-radius: 3px; }
+.overall-strength__volume { display: flex; justify-content: space-between; width: 100%; margin-top: var(--space-3); background: var(--surface-raised); border: 0; border-radius: 10px; padding: 10px; color: var(--text-muted); font-size: var(--fs-secondary); }
