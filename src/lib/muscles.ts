@@ -206,3 +206,42 @@ export function progressSeries(setType: "weightReps" | "timed" | "assisted", ses
   if (weighted.length > 0) return weighted;
   return sessions.filter((s) => (s.bestReps ?? 0) > 0).map((s) => ({ date: s.date, value: s.bestReps as number }));
 }
+
+export interface WeeklyExerciseVolume {
+  tonnage: number;
+  hardSets: number;
+  tag: MuscleTag | null;
+}
+
+export interface GroupVolume {
+  tonnage: number;
+  hardSets: number;
+}
+
+/**
+ * Splits each exercise's weekly volume across muscle groups. The primary muscle takes 2/3 and the secondary 1/3
+ * (the same 1 : 0.5 weighting used for progress), so group totals always add up to the true total. Untagged exercises
+ * land in `untagged`.
+ */
+export function weeklyVolumeByGroup(rows: WeeklyExerciseVolume[]): { groups: Record<MuscleGroup, GroupVolume>; untagged: GroupVolume } {
+  const groups = {} as Record<MuscleGroup, GroupVolume>;
+  for (const g of GROUP_ORDER) groups[g] = { tonnage: 0, hardSets: 0 };
+  const untagged: GroupVolume = { tonnage: 0, hardSets: 0 };
+  for (const r of rows) {
+    if (!r.tag) {
+      untagged.tonnage += r.tonnage;
+      untagged.hardSets += r.hardSets;
+      continue;
+    }
+    const pg = groupOf(r.tag.primary);
+    const sg = r.tag.secondary ? groupOf(r.tag.secondary) : null;
+    const secShare = sg ? SECONDARY_WEIGHT / (1 + SECONDARY_WEIGHT) : 0;
+    groups[pg].tonnage += r.tonnage * (1 - secShare);
+    groups[pg].hardSets += r.hardSets * (1 - secShare);
+    if (sg) {
+      groups[sg].tonnage += r.tonnage * secShare;
+      groups[sg].hardSets += r.hardSets * secShare;
+    }
+  }
+  return { groups, untagged };
+}

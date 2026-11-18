@@ -3664,7 +3664,8 @@ a:focus-visible,
 .overall-strength__lift > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .overall-strength__track { height: 6px; border-radius: 3px; background: var(--surface-raised); }
 .overall-strength__track > div { height: 100%; border-radius: 3px; }
-.overall-strength__volume { display: flex; justify-content: space-between; width: 100%; margin-top: var(--space-3); background: var(--surface-raised); border: 0; border-radius: 10px; padding: 10px; color: var(--text-muted); font-size: var(--fs-secondary); }
+.overall-strength__volume { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: var(--space-3); background: var(--surface-raised); border-radius: 10px; padding: 6px 10px; color: var(--text-muted); font-size: var(--fs-secondary); }
+.overall-strength__volume-toggle { flex: 1; display: flex; justify-content: space-between; background: none; border: 0; padding: 4px 0; color: inherit; font: inherit; text-align: left; }
 
 /* Muscle balance (Trends) */
 .muscle-map__svg { width: 100%; display: block; margin-top: var(--space-2); }
@@ -3704,3 +3705,6 @@ a:focus-visible,
 .overall-strength__dots-help .muscle-map__list li span:last-child { text-align: right; color: var(--text-muted); }
 .overall-strength__band--you { background: var(--accent-muted-bg); border-radius: 6px; padding-left: 6px !important; padding-right: 6px !important; }
 .overall-strength__band--you span:first-child { color: var(--accent); font-weight: 700; }
+.weekly-volume__row { display: grid; grid-template-columns: 70px 1fr 92px; align-items: center; gap: 8px; font-size: var(--fs-secondary); margin-bottom: 6px; }
+.weekly-volume__row > span:last-child { text-align: right; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.weekly-volume__row small { display: block; font-size: 11px; color: var(--text-muted); }

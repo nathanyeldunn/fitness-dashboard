@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getStrengthSnapshot, type StrengthSnapshot } from "../lib/db/strengthData";
 import { BIG_4, dotsScore, weakestRelativeLift } from "../lib/strength";
 import { LIFT_LABELS, type CanonicalLift } from "../lib/lifts";
+import { GROUP_ORDER, MUSCLE_GROUPS } from "../lib/muscles";
 
 const LIFT_COLOR: Record<CanonicalLift, string> = {
   squat: "var(--series-squat)",
@@ -48,6 +49,7 @@ export function OverallStrengthCard() {
   const [help, setHelp] = useState(false);
   const [dotsHelp, setDotsHelp] = useState(false);
   const [volumeOpen, setVolumeOpen] = useState(false);
+  const [volumeHelp, setVolumeHelp] = useState(false);
 
   useEffect(() => {
     void getStrengthSnapshot().then(setSnap);
@@ -126,15 +128,52 @@ export function OverallStrengthCard() {
         ))}
       </div>
       {weakest && <p className="muted">{LIFT_LABELS[weakest]} is your relative weak point compared with typical lift proportions.</p>}
-      <button type="button" className="overall-strength__volume" aria-expanded={volumeOpen} onClick={() => setVolumeOpen((o) => !o)}>
-        <span>Weekly volume (not part of strength)</span>
-        <span>{volumeOpen ? "⌃" : "›"}</span>
-      </button>
-      {volumeOpen && (
-        <p className="muted">
-          Last 7 days on the main lifts: {snap.weekly.hardSets} hard sets (RPE 7+) and {snap.weekly.tonnage.toLocaleString()} lb of tonnage.
+      <div className="overall-strength__volume">
+        <button type="button" className="overall-strength__volume-toggle" aria-expanded={volumeOpen} onClick={() => setVolumeOpen((o) => !o)}>
+          <span>Weekly volume</span>
+          <span>{volumeOpen ? "⌃" : "›"}</span>
+        </button>
+        <button type="button" className="overall-strength__help" aria-expanded={volumeHelp} aria-label="What is weekly volume?" onClick={() => setVolumeHelp((h) => !h)}>
+          ?
+        </button>
+      </div>
+      {volumeHelp && (
+        <p className="muted overall-strength__explain">
+          Weekly volume is the total work you did over the last 7 days across all weighted exercises. Tonnage is weight × reps added up, and hard sets are working sets at RPE 7 or higher. The bars show each muscle group's share of that work, using your exercise tags (the primary muscle gets two thirds and the secondary one third). It's separate from your strength score: more volume doesn't raise your total, it shows where your training went.
         </p>
       )}
+      {volumeOpen && <WeeklyVolume snap={snap} />}
+    </div>
+  );
+}
+
+function WeeklyVolume({ snap }: { snap: StrengthSnapshot }) {
+  const { groups, untagged } = snap.weeklyByGroup;
+  const rows = [
+    ...GROUP_ORDER.map((g) => ({ key: g, label: MUSCLE_GROUPS[g].label, ...groups[g] })),
+    ...(untagged.tonnage > 0 ? [{ key: "untagged", label: "Untagged", ...untagged }] : []),
+  ];
+  const total = snap.weekly.tonnage;
+  const max = Math.max(1, ...rows.map((r) => r.tonnage));
+  if (total === 0) return <p className="muted">No weighted sets logged in the last 7 days.</p>;
+  return (
+    <div className="weekly-volume">
+      <p className="muted">
+        Last 7 days, all weighted exercises: {total.toLocaleString()} lb total tonnage and {snap.weekly.hardSets} hard sets (RPE 7+). Each bar is that muscle group's share of the week.
+      </p>
+      {rows.map((r) => (
+        <div key={r.key} className="weekly-volume__row">
+          <span>{r.label}</span>
+          <div className="overall-strength__track">
+            <div style={{ width: `${(r.tonnage / max) * 100}%`, background: r.key === "untagged" ? "var(--text-disabled)" : "var(--accent)" }} />
+          </div>
+          <span>
+            {Math.round(r.tonnage).toLocaleString()} lb
+            <small>{Math.round((r.tonnage / total) * 100)}% · {Math.round(r.hardSets)} sets</small>
+          </span>
+        </div>
+      ))}
+      {untagged.tonnage > 0 && <p className="muted">Tag these exercises in Muscle balance to include them in a muscle group.</p>}
     </div>
   );
 }

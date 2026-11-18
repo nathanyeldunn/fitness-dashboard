@@ -5,6 +5,7 @@ import { getGoalSettings } from "./goals";
 import { getLatestTrainingMax } from "./trainingMaxes";
 import { addDaysISO, todayISO } from "../dateUtils";
 import type { CanonicalLift } from "../lifts";
+import { weeklyVolumeByGroup, type GroupVolume, type MuscleGroup, type WeeklyExerciseVolume } from "../muscles";
 import { BIG_3, BIG_4, currentE1RM, roundTo5, strictLiftFromName, type E1RMPoint } from "../strength";
 
 export interface StrengthSnapshot {
@@ -23,26 +24,39 @@ export interface StrengthSnapshot {
   bodyweightLbs: number | null;
   sex: "male" | "female" | null;
   weekly: { hardSets: number; tonnage: number };
+  /** The same weekly volume split across muscle groups using your exercise tags. */
+  weeklyByGroup: { groups: Record<MuscleGroup, GroupVolume>; untagged: GroupVolume };
 }
 
 /** All e1RM data points per lift: per-session Strength Index (or plain Epley when no RPE) plus logged 1RM tests. Falls back to the latest manual training max only when a lift has nothing else. */
-async function collectPoints(): Promise<{ points: Record<CanonicalLift, E1RMPoint[]>; weekly: { hardSets: number; tonnage: number } }> {
+async function collectPoints(): Promise<{ points: Record<CanonicalLift, E1RMPoint[]>; weekly: { hardSets: number; tonnage: number }; weeklyRows: WeeklyExerciseVolume[] }> {
   const points: Record<CanonicalLift, E1RMPoint[]> = { squat: [], bench: [], deadlift: [], ohp: [] };
   const weekly = { hardSets: 0, tonnage: 0 };
+  const weeklyRows: WeeklyExerciseVolume[] = [];
   const weekStart = addDaysISO(todayISO(), -6);
 
-  const [history, trainingMaxes] = await Promise.all([getExerciseHistoryIndex(), db.trainingMaxes.toArray()]);
+  const [history, trainingMaxes, tagRows] = await Promise.all([getExerciseHistoryIndex(), db.trainingMaxes.toArray(), db.exerciseMuscleTags.toArray()]);
+  const tagByKey = new Map(tagRows.map((t) => [t.key, { primary: t.primary, secondary: t.secondary }]));
 
   for (const h of history) {
+    if (h.setType !== "weightReps") continue;
+    // Weekly volume covers every weighted exercise; only the strength e1RM is limited to the competition-style lifts.
+    let exTonnage = 0;
+    let exHard = 0;
+    for (const s of h.sessions) {
+      if (s.date >= weekStart) {
+        exTonnage += s.volumeLoad;
+        exHard += s.hardSets;
+      }
+    }
+    weekly.hardSets += exHard;
+    weekly.tonnage += exTonnage;
+    if (exTonnage > 0 || exHard > 0) weeklyRows.push({ tonnage: exTonnage, hardSets: exHard, tag: tagByKey.get(h.key) ?? null });
     const lift = strictLiftFromName(h.name);
-    if (!lift || h.setType !== "weightReps") continue;
+    if (!lift) continue;
     for (const s of h.sessions) {
       const value = s.strengthIndex ?? s.estimated1RM;
       if (value !== null && value > 0) points[lift].push({ date: s.date, value });
-      if (s.date >= weekStart) {
-        weekly.hardSets += s.hardSets;
-        weekly.tonnage += s.volumeLoad;
-      }
     }
   }
 
@@ -55,7 +69,7 @@ async function collectPoints(): Promise<{ points: Record<CanonicalLift, E1RMPoin
     const latest = manual[manual.length - 1];
     if (latest) points[lift].push({ date: latest.createdAt.slice(0, 10), value: latest.value });
   }
-  return { points, weekly };
+  return { points, weekly, weeklyRows };
 }
 
 function totalOf(values: Record<CanonicalLift, number | null>): number | null {
@@ -70,7 +84,7 @@ function totalOf(values: Record<CanonicalLift, number | null>): number | null {
 
 export async function getStrengthSnapshot(): Promise<StrengthSnapshot> {
   const today = todayISO();
-  const { points, weekly } = await collectPoints();
+  const { points, weekly, weeklyRows } = await collectPoints();
 
   const at = (asOf: string) => {
     const out = {} as Record<CanonicalLift, number | null>;
@@ -110,5 +124,6 @@ export async function getStrengthSnapshot(): Promise<StrengthSnapshot> {
     bodyweightLbs,
     sex: goals.tdeeSex,
     weekly,
+    weeklyByGroup: weeklyVolumeByGroup(weeklyRows),
   };
 }
