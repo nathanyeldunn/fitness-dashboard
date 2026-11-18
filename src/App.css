@@ -3699,3 +3699,8 @@ a:focus-visible,
 .calendar-key__swatch--failed { background: var(--danger); border-color: var(--danger); }
 .calendar-key__swatch--today { border: 2px solid var(--accent-dim); }
 .calendar-key__swatch--rest { background: var(--surface); border-color: var(--border-hairline); }
+.overall-strength__dots-help { margin: calc(var(--space-2) * -1) 0 var(--space-3); }
+.overall-strength__dots-help .muscle-map__list li { gap: var(--space-3); }
+.overall-strength__dots-help .muscle-map__list li span:last-child { text-align: right; color: var(--text-muted); }
+.overall-strength__band--you { background: var(--accent-muted-bg); border-radius: 6px; padding-left: 6px !important; padding-right: 6px !important; }
+.overall-strength__band--you span:first-child { color: var(--accent); font-weight: 700; }

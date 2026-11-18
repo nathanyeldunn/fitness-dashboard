@@ -24,10 +24,29 @@ function Sparkline({ values }: { values: (number | null)[] }) {
   );
 }
 
+const DOTS_BANDS: { min: number; label: string; note: string }[] = [
+  { min: 0, label: "Under 200", note: "Newer lifter, early in structured training" },
+  { min: 200, label: "200–250", note: "Solid recreational or intermediate lifter" },
+  { min: 250, label: "250–300", note: "Strong; a few years of serious training" },
+  { min: 300, label: "300–350", note: "Advanced; competitive at local meets" },
+  { min: 350, label: "350–400", note: "Very strong; regional-level competitor" },
+  { min: 400, label: "400–500", note: "National-level" },
+  { min: 500, label: "500+", note: "World-class" },
+];
+
+function bandIndex(dots: number): number {
+  let idx = 0;
+  DOTS_BANDS.forEach((b, i) => {
+    if (dots >= b.min) idx = i;
+  });
+  return idx;
+}
+
 /** Trends-tab strength summary: Big 3 e1RM total (last 90 days), DOTS, per-lift breakdown, and a separate volume row. */
 export function OverallStrengthCard() {
   const [snap, setSnap] = useState<StrengthSnapshot | null>(null);
   const [help, setHelp] = useState(false);
+  const [dotsHelp, setDotsHelp] = useState(false);
   const [volumeOpen, setVolumeOpen] = useState(false);
 
   useEffect(() => {
@@ -69,9 +88,30 @@ export function OverallStrengthCard() {
             <Sparkline values={snap.sparkline} />
           </div>
           <div className="overall-strength__dots">
-            <span>DOTS (bodyweight-adjusted)</span>
+            <span>
+              DOTS (bodyweight-adjusted){" "}
+              <button type="button" className="overall-strength__help" aria-expanded={dotsHelp} aria-label="What is DOTS?" onClick={() => setDotsHelp((h) => !h)}>
+                ?
+              </button>
+            </span>
             {dots !== null ? <strong>{dots.toFixed(1)}</strong> : <span className="muted">{snap.sex === null ? "Set sex in TDEE settings" : "Log your bodyweight"}</span>}
           </div>
+          {dotsHelp && (
+            <div className="overall-strength__dots-help">
+              <p className="muted">
+                DOTS turns your squat, bench and deadlift total into one score that accounts for your bodyweight, so you can compare yourself over time as your weight changes, or against lifters of other sizes. A higher score means you're stronger for your size. It goes up when your total rises, or when your bodyweight drops while your total holds. Yours uses your current total, your 7-day average bodyweight and the sex in your TDEE settings.
+              </p>
+              <ul className="muscle-map__list">
+                {DOTS_BANDS.map((b, i) => (
+                  <li key={b.label} className={dots !== null && bandIndex(dots) === i ? "overall-strength__band--you" : undefined}>
+                    <span>{b.label}</span>
+                    <span>{b.note}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="muted">These bands are a rough community guide, not an official standard. Use them to see where you sit, and the trend over time to see progress.</p>
+            </div>
+          )}
         </>
       )}
       <div className="overall-strength__lifts">
