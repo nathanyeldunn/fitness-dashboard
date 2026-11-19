@@ -25,7 +25,7 @@ function Sparkline({ values }: { values: (number | null)[] }) {
   );
 }
 
-const DOTS_BANDS: { min: number; label: string; note: string }[] = [
+export const DOTS_BANDS: { min: number; label: string; note: string }[] = [
   { min: 0, label: "Under 200", note: "Newer lifter, early in structured training" },
   { min: 200, label: "200–250", note: "Solid recreational or intermediate lifter" },
   { min: 250, label: "250–300", note: "Strong; a few years of serious training" },
@@ -35,7 +35,7 @@ const DOTS_BANDS: { min: number; label: string; note: string }[] = [
   { min: 500, label: "500+", note: "World-class" },
 ];
 
-function bandIndex(dots: number): number {
+export function bandIndex(dots: number): number {
   let idx = 0;
   DOTS_BANDS.forEach((b, i) => {
     if (dots >= b.min) idx = i;

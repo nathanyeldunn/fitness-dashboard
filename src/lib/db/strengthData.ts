@@ -127,3 +127,51 @@ export async function getStrengthSnapshot(): Promise<StrengthSnapshot> {
     weeklyByGroup: weeklyVolumeByGroup(weeklyRows),
   };
 }
+
+export interface OneRepMaxLift {
+  /** Current e1RM rounded to 5 lb (same number as `StrengthSnapshot.current`). Null = no data. */
+  current: number | null;
+  /** Weekly current-e1RM samples, oldest first, last 12 weeks (null where there was no data yet). */
+  series: (number | null)[];
+  /** Latest logged 1RM test (a training max saved from a test-flagged exercise), or null if never tested. */
+  lastTest: { date: string; value: number } | null;
+  /** current minus the reference value; null when there is no reference. */
+  delta: number | null;
+  /** What the delta is measured against. */
+  deltaBasis: "test" | "4weeks" | null;
+}
+
+export const ONE_RM_SERIES_WEEKS = 12;
+
+/** Per-lift e1RM overview for the 1RMs widget: current value, 12-week series, last test and the change since that test (or since 4 weeks ago when never tested). */
+export async function getOneRepMaxOverview(): Promise<Record<CanonicalLift, OneRepMaxLift>> {
+  const today = todayISO();
+  const [{ points }, trainingMaxes] = await Promise.all([collectPoints(), db.trainingMaxes.toArray()]);
+  const out = {} as Record<CanonicalLift, OneRepMaxLift>;
+  for (const lift of BIG_4) {
+    const at = (asOf: string) => {
+      const v = currentE1RM(points[lift], asOf, addDaysISO);
+      return v === null ? null : roundTo5(v);
+    };
+    const current = at(today);
+    const series: (number | null)[] = [];
+    for (let i = ONE_RM_SERIES_WEEKS - 1; i >= 0; i--) series.push(at(addDaysISO(today, -7 * i)));
+    const tests = trainingMaxes.filter((t) => t.lift === lift && t.sourceExerciseId !== null).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const latest = tests[tests.length - 1];
+    const lastTest = latest ? { date: latest.createdAt.slice(0, 10), value: roundTo5(latest.value) } : null;
+    let delta: number | null = null;
+    let deltaBasis: OneRepMaxLift["deltaBasis"] = null;
+    if (current !== null && lastTest) {
+      delta = current - lastTest.value;
+      deltaBasis = "test";
+    } else if (current !== null) {
+      const prior = at(addDaysISO(today, -28));
+      if (prior !== null) {
+        delta = current - prior;
+        deltaBasis = "4weeks";
+      }
+    }
+    out[lift] = { current, series, lastTest, delta, deltaBasis };
+  }
+  return out;
+}

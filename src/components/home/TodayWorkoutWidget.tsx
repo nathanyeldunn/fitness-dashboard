@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getLastPerformanceForExercise, type LastPerformance } from "../../lib/db/exerciseHistory";
 import type { ExerciseRecord } from "../../lib/db/schema";
 import { getTodayWorkout, startTodayWorkout, type TodayWorkout } from "../../lib/db/todayWorkout";
+import { MethodTag, TargetDelta, loadTargets, num, targetReps, type Target } from "./targets";
 import type { WidgetDefinition, WidgetRenderProps } from "./types";
 
 /** "3 × 8-10" from the parsed set/rep strings; whichever half is missing is simply omitted. */
@@ -31,7 +32,10 @@ function splitLabel(w: TodayWorkout) {
   };
 }
 
-function TodayWorkout({ size, openPlanDay, navigate }: WidgetRenderProps) {
+function TodayWorkout({ size, settings, openPlanDay, navigate }: WidgetRenderProps) {
+  const showTargets = settings.targets !== "off";
+  const [targets, setTargets] = useState<Map<string, Target>>(new Map());
+  const [open, setOpen] = useState<string | null>(null);
   const [workout, setWorkout] = useState<TodayWorkout | null | undefined>(undefined);
   const [lastByExercise, setLast] = useState<Map<string, LastPerformance | null>>(new Map());
 
@@ -53,6 +57,15 @@ function TodayWorkout({ size, openPlanDay, navigate }: WidgetRenderProps) {
       cancelled = true;
     };
   }, [size, workout]);
+
+  useEffect(() => {
+    if (size === "small" || !showTargets || !workout) return;
+    let cancelled = false;
+    void loadTargets(workout).then((rows) => !cancelled && setTargets(new Map(rows.map((t) => [t.id, t]))));
+    return () => {
+      cancelled = true;
+    };
+  }, [size, showTargets, workout]);
 
   if (workout === undefined) return null;
   const more = (
@@ -123,14 +136,67 @@ function TodayWorkout({ size, openPlanDay, navigate }: WidgetRenderProps) {
       <ul className={size === "large" ? "tw__list tw__list--scroll" : "tw__list"}>
         {shown.map((e) => {
           const last = lastByExercise.get(e.id);
+          const t = showTargets ? targets.get(e.id) : undefined;
+          const w = t?.prog.suggestion.weight ?? null;
+          const isOpen = open === e.id;
+          const targetEl = t && (
+            <span>
+              {w === null ? <span className="pw__label">no target</span> : <b className="tt__w">{num(w)}</b>}{" "}
+              {size === "large" && w !== null && <span className="pw__label">{targetReps(t)}</span>} <TargetDelta t={t} />
+            </span>
+          );
+          if (size === "medium") {
+            return (
+              <li key={e.id}>
+                <div className="tw__row">
+                  <span className="tw__ex">{e.name}</span>
+                  <span className="tw__sr">
+                    {setsReps(e)} {targetEl}
+                  </span>
+                </div>
+              </li>
+            );
+          }
+          const lastLine = last ? `Last: ${lastSummary(last)}` : "No history yet";
+          if (!t) {
+            return (
+              <li key={e.id}>
+                <div className="tw__row">
+                  <span className="tw__ex">{e.name}</span>
+                  <span className="tw__sr">{setsReps(e)}</span>
+                </div>
+                <span className="tw__last">{lastLine}</span>
+              </li>
+            );
+          }
           return (
             <li key={e.id}>
-              <div className="tw__row">
-                <span className="tw__ex">{e.name}</span>
-                <span className="tw__sr">{setsReps(e)}</span>
-              </div>
-              {size === "large" && (
-                <span className="tw__last">{last ? `Last: ${lastSummary(last)}` : "No history yet"}</span>
+              <button type="button" className="tt__btn tw__tbtn" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : e.id)}>
+                <span className="tw__tcol">
+                  <span className="tw__row">
+                    <span className="tw__ex">
+                      {e.name} <MethodTag t={t} />
+                      {t.prog.suggestion.flags.length > 0 && <span className="tt__flag"> ⚑</span>}
+                    </span>
+                    <span className="tw__sr">{setsReps(e)}</span>
+                  </span>
+                  <span className="tw__row tw__row--sub">
+                    <span className="tw__last">{lastLine}</span>
+                    {targetEl}
+                  </span>
+                </span>
+              </button>
+              {isOpen && (
+                <div className="tt__why">
+                  {t.prog.suggestion.derivation.map((line, i) => (
+                    <div key={i}>{line}</div>
+                  ))}
+                  {t.prog.suggestion.flags.map((line, i) => (
+                    <div key={`f${i}`} className="tt__why-flag">
+                      {line}
+                    </div>
+                  ))}
+                </div>
               )}
             </li>
           );
@@ -144,9 +210,20 @@ function TodayWorkout({ size, openPlanDay, navigate }: WidgetRenderProps) {
 export const todayWorkoutWidget: WidgetDefinition = {
   id: "today-workout",
   title: "Today's workout",
-  description: "Next plan day with exercises, sets × reps and last-time performance.",
+  description: "Next plan day with exercises, sets × reps, last-time performance and (optionally) suggested loads with the math on tap.",
   sizes: ["small", "medium", "large"],
   defaultSize: "medium",
+  settings: [
+    {
+      key: "targets",
+      label: "Show targets",
+      options: [
+        { value: "on", label: "On: suggested loads" },
+        { value: "off", label: "Off: plan only" },
+      ],
+      default: "on",
+    },
+  ],
   route: "calendar",
   render: (props) => <TodayWorkout {...props} />,
 };
