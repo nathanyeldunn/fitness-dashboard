@@ -1002,3 +1002,34 @@
 .tw__tcol { display: flex; flex-direction: column; gap: 1px; width: 100%; }
 .tw__row--sub { align-items: baseline; font-size: 12px; }
 .tw__row--sub .tw__last { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Micronutrients widget */
+.mn__count { font-size: 28px; font-weight: 500; line-height: 1.1; margin-top: 8px; }
+.mn__lowest { font-size: 13px; }
+.mn__pct { width: 34px; text-align: right; }
+.mn__scroll { overflow-y: auto; flex: 1; min-height: 0; margin-top: 2px; scrollbar-width: none; }
+.mn__scroll::-webkit-scrollbar { display: none; }
+.mn__sodium { margin-top: 8px; }
+.mn__sodium .mn__pct { width: 52px; }
+.mn__foot { margin-top: 6px; }
+
+/* Streak and PRs widget */
+.sk__pr { font-size: 20px; font-weight: 500; margin: 6px 0 2px; }
+.sk__up { color: var(--success); font-size: 12px; }
+.sk__val { font-weight: 500; font-size: 13px; }
+.sk__pair { display: flex; justify-content: space-between; align-items: flex-start; margin: 8px 0 4px; }
+.sk__right { text-align: right; }
+.sk__sub { margin: 10px 0 2px; }
+.sk__list { display: flex; flex-direction: column; }
+.sk__line { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 0.5px solid var(--border-hairline); font-size: 13px; }
+.sk__line:last-child { border-bottom: 0; }
+.sk__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Trend overlay widget */
+.to__small { justify-content: space-between; }
+.to__wrap { gap: 6px; }
+.to__chart { width: 100%; display: block; }
+.to__none { color: var(--text-muted); font-size: 12px; padding: 8px 0; }
+.to__value { font-size: 16px; font-weight: 500; }
+.to__delta { color: var(--success); font-size: 12px; }
+.to__legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: auto; }

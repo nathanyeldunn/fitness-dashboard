@@ -9,12 +9,22 @@ export interface SettingOption {
   label: string;
 }
 
-/** Per-instance setting. Select-only for now; add kinds as real widgets need them. */
+/**
+ * Per-instance setting. A select by default; with `multi` the sheet shows
+ * checkboxes and the value is stored as a comma-separated string of option
+ * values (read it with `parseMulti`).
+ */
 export interface SettingField {
   key: string;
   label: string;
   options: SettingOption[];
   default: string;
+  multi?: boolean;
+}
+
+export function parseMulti(value: string | number | boolean | undefined, fallback: string): string[] {
+  const raw = typeof value === "string" ? value : fallback;
+  return raw.split(",").filter(Boolean);
 }
 
 export interface WidgetPage {

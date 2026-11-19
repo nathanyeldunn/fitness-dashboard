@@ -1,14 +1,14 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { getAllBodyWeightEntries } from "../lib/db/bodyWeight";
-import { computeDailyTotals, getAllFoodLogEntries } from "../lib/db/nutrition";
+import { getAllFoodLogEntries } from "../lib/db/nutrition";
 import { addDaysISO, todayISO, weekdayOfISO } from "../lib/dateUtils";
-import type { BodyWeightEntryRecord, FoodLogEntryRecord } from "../lib/db/schema";
 import { LineChart, type ChartPoint, type ChartSeries } from "./LineChart";
 import { BarChart, type BarPoint } from "./BarChart";
 import { PageHeader } from "./PageHeader";
 import { OverallStrengthCard } from "./OverallStrengthCard";
 import { MuscleBalanceCard } from "./MuscleBalanceCard";
 import { getCompletedTrainingDaysInRange } from "../lib/db/calendar";
+import { computeRollingAverageSeries, groupCaloriesByDay, groupProteinByDay, indexToPercentChange } from "../lib/trendSeries";
 
 type MetricKey = "bodyweight" | "bodyweightAvg" | "protein" | "calories";
 
@@ -24,46 +24,6 @@ const METRICS: Record<MetricKey, MetricDef> = {
   protein: { label: "Protein (daily)", unit: "g", colorVar: "var(--series-protein)" },
   calories: { label: "Calories (daily)", unit: "kcal", colorVar: "var(--series-calories)" },
 };
-
-function computeRollingAverageSeries(entries: BodyWeightEntryRecord[]): ChartPoint[] {
-  const sorted = [...entries].sort((a, b) => a.loggedDate.localeCompare(b.loggedDate));
-  return sorted.map((e) => {
-    const windowStart = addDaysISO(e.loggedDate, -6);
-    const windowEntries = sorted.filter((x) => x.loggedDate >= windowStart && x.loggedDate <= e.loggedDate);
-    const avg = windowEntries.reduce((sum, x) => sum + x.weightLbs, 0) / windowEntries.length;
-    return { date: e.loggedDate, value: Math.round(avg * 10) / 10 };
-  });
-}
-
-function groupFoodEntriesByDay(entries: FoodLogEntryRecord[]): Map<string, FoodLogEntryRecord[]> {
-  const byDate = new Map<string, FoodLogEntryRecord[]>();
-  for (const e of entries) {
-    const list = byDate.get(e.loggedDate) ?? [];
-    list.push(e);
-    byDate.set(e.loggedDate, list);
-  }
-  return byDate;
-}
-
-function groupProteinByDay(entries: FoodLogEntryRecord[]): ChartPoint[] {
-  return Array.from(groupFoodEntriesByDay(entries).entries())
-    .map(([date, list]) => ({ date, value: Math.round(computeDailyTotals(list).protein * 10) / 10 }))
-    .sort((a, b) => a.date.localeCompare(b.date));
-}
-
-function groupCaloriesByDay(entries: FoodLogEntryRecord[]): ChartPoint[] {
-  return Array.from(groupFoodEntriesByDay(entries).entries())
-    .map(([date, list]) => ({ date, value: Math.round(computeDailyTotals(list).calories) }))
-    .sort((a, b) => a.date.localeCompare(b.date));
-}
-
-/** Percent change from each series' own first logged value — used whenever the selected metrics span more than one unit, so everything shares a single axis instead of a banned dual-axis. */
-function indexToPercentChange(points: ChartPoint[]): ChartPoint[] {
-  if (points.length === 0) return points;
-  const baseline = points[0].value;
-  if (baseline === 0) return points.map((p) => ({ ...p, value: 0 }));
-  return points.map((p) => ({ date: p.date, value: Math.round(((p.value - baseline) / baseline) * 1000) / 10 }));
-}
 
 export interface DataDashboardProps {
   onOpenSettings: () => void;

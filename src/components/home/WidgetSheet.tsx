@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { HomeWidgetInstance, HomeWidgetSize } from "../../lib/db/schema";
 import { Sheet } from "../Sheet";
 import { getWidgetDefinition, getWidgetDefinitions } from "./registry";
-import { newInstance, type WidgetDefinition } from "./types";
+import { newInstance, parseMulti, type WidgetDefinition } from "./types";
 
 const SIZE_LABEL: Record<HomeWidgetSize, string> = { small: "Small", medium: "Medium", large: "Large" };
 
@@ -33,21 +33,46 @@ function WidgetConfigForm({ def, instance, onChange }: FormProps) {
         </div>
       </div>
 
-      {(def.settings ?? []).map((f) => (
-        <label key={f.key} className="home-config__group">
-          <h4>{f.label}</h4>
-          <select
-            value={String(instance.settings[f.key] ?? f.default)}
-            onChange={(e) => onChange({ ...instance, settings: { ...instance.settings, [f.key]: e.target.value } })}
-          >
-            {f.options.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      ))}
+      {(def.settings ?? []).map((f) =>
+        f.multi ? (
+          <div key={f.key} className="home-config__group">
+            <h4>{f.label}</h4>
+            <div className="home-config__pages">
+              {f.options.map((o) => {
+                const chosen = parseMulti(instance.settings[f.key], f.default);
+                return (
+                  <label key={o.value} className="home-config__toggle">
+                    <input
+                      type="checkbox"
+                      checked={chosen.includes(o.value)}
+                      onChange={(e) => {
+                        const next = f.options.map((x) => x.value).filter((v) => (v === o.value ? e.target.checked : chosen.includes(v)));
+                        if (next.length === 0) return;
+                        onChange({ ...instance, settings: { ...instance.settings, [f.key]: next.join(",") } });
+                      }}
+                    />
+                    {o.label}
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <label key={f.key} className="home-config__group">
+            <h4>{f.label}</h4>
+            <select
+              value={String(instance.settings[f.key] ?? f.default)}
+              onChange={(e) => onChange({ ...instance, settings: { ...instance.settings, [f.key]: e.target.value } })}
+            >
+              {f.options.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ),
+      )}
 
       {pages.length > 1 && (def.pagedSizes ?? [instance.size]).includes(instance.size) && (
         <div className="home-config__group">
