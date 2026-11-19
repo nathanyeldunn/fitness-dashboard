@@ -11,6 +11,7 @@ import type {
   FoodLogEntryRecord,
   FoodMatchRecord,
   GoalSettingsRecord,
+  HomeLayoutRecord,
   ManualRestDayRecord,
   NutritionSettingsRecord,
   PerformedSetRecord,
@@ -63,6 +64,7 @@ export class FitnessDashboardDB extends Dexie {
   foodMatches!: Table<FoodMatchRecord, string>;
   progressionSettings!: Table<ProgressionSettingRecord, string>;
   exerciseMuscleTags!: Table<ExerciseMuscleTagRecord, string>;
+  homeLayout!: Table<HomeLayoutRecord, string>;
 
   constructor() {
     super("fitness-dashboard");
@@ -283,6 +285,10 @@ export class FitnessDashboardDB extends Dexie {
     // User-confirmed exercise -> muscle group tags (body map). Purely additive.
     this.version(18).stores({
       exerciseMuscleTags: "key",
+    });
+    // Home tab widget layout (singleton record). Purely additive.
+    this.version(19).stores({
+      homeLayout: "id",
     });
   }
 }

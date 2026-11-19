@@ -7,16 +7,18 @@ import { DataDashboard } from "./components/DataDashboard";
 import { WorkoutsView } from "./components/WorkoutsView";
 import { WorkoutDetailView } from "./components/WorkoutDetailView";
 import { SettingsView } from "./components/SettingsView";
-import { IconCalendarTab, IconDumbbell, IconTrends } from "./components/icons";
+import { IconDumbbell, IconHome, IconTrends } from "./components/icons";
+import { HomeView } from "./components/home/HomeView";
+import type { HomeRoute } from "./components/home/types";
 
-type Tab = "calendar" | "workouts" | "trends";
+type Tab = "home" | "calendar" | "workouts" | "trends";
 
 type ActiveWorkout = { type: "plan"; dayId: string } | { type: "custom"; date: string };
 
 type HistoryDetail = { dayId: string | null; customWorkoutId: string | null };
 
 function App() {
-  const [tab, setTab] = useState<Tab>("calendar");
+  const [tab, setTab] = useState<Tab>("home");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [activeWorkout, setActiveWorkout] = useState<ActiveWorkout | null>(null);
   const [calendarRefreshSignal, setCalendarRefreshSignal] = useState(0);
@@ -46,38 +48,46 @@ function App() {
 
   return (
     <main className="app-shell">
-      {tab === "calendar" && (
-        <>
-          <div style={{ display: activeWorkout ? "none" : "block" }}>
-            <CalendarView
-              onSelectDay={(dayId) => setActiveWorkout({ type: "plan", dayId })}
-              onBuildFromScratch={(date) => setActiveWorkout({ type: "custom", date })}
-              onNavigateToImport={() => setSettingsOpen(true)}
-              onOpenSettings={() => setSettingsOpen(true)}
-              refreshSignal={calendarRefreshSignal}
-            />
-          </div>
-          {activeWorkout?.type === "plan" && (
-            <WorkoutLogView
-              dayId={activeWorkout.dayId}
-              onBack={() => {
-                setActiveWorkout(null);
-                setCalendarRefreshSignal((n) => n + 1);
-              }}
-              onBuildFromScratch={(date) => setActiveWorkout({ type: "custom", date })}
-            />
-          )}
-          {activeWorkout?.type === "custom" && (
-            <CustomWorkoutView
-              date={activeWorkout.date}
-              onBack={() => {
-                setActiveWorkout(null);
-                setCalendarRefreshSignal((n) => n + 1);
-              }}
-              onOpenPlanDay={(dayId) => setActiveWorkout({ type: "plan", dayId })}
-            />
-          )}
-        </>
+      <div style={{ display: activeWorkout ? "none" : "block" }}>
+        {tab === "home" && (
+          <HomeView
+            onOpenPlanDay={(dayId) => setActiveWorkout({ type: "plan", dayId })}
+            onNavigate={(route: HomeRoute) => {
+              if (route === "settings") setSettingsOpen(true);
+              else if (route === "nutrition") return;
+              else setTab(route);
+            }}
+          />
+        )}
+        {tab === "calendar" && (
+          <CalendarView
+            onSelectDay={(dayId) => setActiveWorkout({ type: "plan", dayId })}
+            onBuildFromScratch={(date) => setActiveWorkout({ type: "custom", date })}
+            onNavigateToImport={() => setSettingsOpen(true)}
+            onOpenSettings={() => setSettingsOpen(true)}
+            refreshSignal={calendarRefreshSignal}
+          />
+        )}
+      </div>
+      {activeWorkout?.type === "plan" && (
+        <WorkoutLogView
+          dayId={activeWorkout.dayId}
+          onBack={() => {
+            setActiveWorkout(null);
+            setCalendarRefreshSignal((n) => n + 1);
+          }}
+          onBuildFromScratch={(date) => setActiveWorkout({ type: "custom", date })}
+        />
+      )}
+      {activeWorkout?.type === "custom" && (
+        <CustomWorkoutView
+          date={activeWorkout.date}
+          onBack={() => {
+            setActiveWorkout(null);
+            setCalendarRefreshSignal((n) => n + 1);
+          }}
+          onOpenPlanDay={(dayId) => setActiveWorkout({ type: "plan", dayId })}
+        />
       )}
 
       {tab === "workouts" && (
@@ -85,7 +95,7 @@ function App() {
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenWorkout={(entry) => setHistoryDetail(entry)}
           onStartCustomWorkout={(date) => {
-            setTab("calendar");
+            setTab("home");
             setActiveWorkout({ type: "custom", date });
           }}
         />
@@ -106,10 +116,10 @@ function App() {
           <button
             type="button"
             className="bottom-tab-bar__center"
-            aria-current={tab === "calendar"}
-            onClick={() => setTab("calendar")}
+            aria-current={tab === "home"}
+            onClick={() => setTab("home")}
           >
-            <IconCalendarTab className="bottom-tab-bar__center-icon" />
+            <IconHome className="bottom-tab-bar__center-icon" />
           </button>
           <button
             type="button"

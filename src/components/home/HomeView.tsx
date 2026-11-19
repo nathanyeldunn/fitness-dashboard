@@ -1,0 +1,167 @@
+import { useEffect, useRef, useState } from "react";
+import { getHomeLayout, saveHomeLayout } from "../../lib/db/homeLayout";
+import type { HomeWidgetInstance } from "../../lib/db/schema";
+import { IconPlus } from "../icons";
+import { PageHeader } from "../PageHeader";
+import { NutritionSheet } from "./NutritionSheet";
+import { getWidgetDefinition } from "./registry";
+import type { HomeRoute } from "./types";
+import { AddWidgetSheet, EditWidgetSheet } from "./WidgetSheet";
+import { WidgetTile } from "./WidgetTile";
+import "./home.css";
+
+interface Props {
+  onNavigate: (route: HomeRoute) => void;
+  onOpenPlanDay: (dayId: string) => void;
+}
+
+const SWAP_COOLDOWN_MS = 200;
+
+export function HomeView({ onNavigate, onOpenPlanDay }: Props) {
+  const [widgets, setWidgets] = useState<HomeWidgetInstance[] | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [nutritionOpen, setNutritionOpen] = useState(false);
+  /** Bumped when a sheet that can change data closes, so widgets refetch. */
+  const [dataVersion, setDataVersion] = useState(0);
+  const lastSwap = useRef(0);
+  /** Tile just swapped with; ignored until the pointer reaches a different tile (prevents A<->B flip-flop). */
+  const lastTarget = useRef<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getHomeLayout().then((w) => !cancelled && setWidgets(w));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (widgets === null) return null;
+
+  function navigate(route: HomeRoute) {
+    if (route === "nutrition") setNutritionOpen(true);
+    else onNavigate(route);
+  }
+
+  function update(next: HomeWidgetInstance[]) {
+    setWidgets(next);
+    void saveHomeLayout(next);
+  }
+
+  function handleDragOver(id: string, x: number, y: number) {
+    if (!widgets || Date.now() - lastSwap.current < SWAP_COOLDOWN_MS) return;
+    const targetId = document
+      .elementsFromPoint(x, y)
+      .map((el) => (el as HTMLElement).closest<HTMLElement>("[data-widget-id]")?.dataset.widgetId)
+      .find((wid) => wid && wid !== id);
+    if (!targetId) {
+      lastTarget.current = null;
+      return;
+    }
+    if (targetId === lastTarget.current) return;
+    const from = widgets.findIndex((w) => w.id === id);
+    const to = widgets.findIndex((w) => w.id === targetId);
+    if (from < 0 || to < 0) return;
+    const next = [...widgets];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    lastSwap.current = Date.now();
+    lastTarget.current = targetId;
+    update(next);
+  }
+
+  const editingInstance = widgets.find((w) => w.id === editingId) ?? null;
+
+  return (
+    <div className={editing ? "home-view home-view--editing" : "home-view"}>
+      <PageHeader title="Home" onOpenSettings={() => onNavigate("settings")} />
+      <div className="home-toolbar">
+        <button type="button" className="home-pill" onClick={() => onNavigate("calendar")}>
+          Calendar
+        </button>
+        {editing && (
+          <button type="button" className="home-pill" onClick={() => setAdding(true)}>
+            + Add widget
+          </button>
+        )}
+        <button type="button" className="home-pill home-toolbar__edit" onClick={() => setEditing(!editing)}>
+          {editing ? "Done" : "Edit"}
+        </button>
+      </div>
+
+      {widgets.length === 0 ? (
+        <div className="home-empty">
+          <p>Your Home is empty.</p>
+          <p className="muted">Add widgets for the at-a-glance numbers you care about.</p>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => {
+              setEditing(true);
+              setAdding(true);
+            }}
+          >
+            Add widget
+          </button>
+        </div>
+      ) : (
+        <div className="home-grid">
+          {widgets.map((w, i) => (
+            <WidgetTile
+              key={`${w.id}:${dataVersion}`}
+              instance={w}
+              def={getWidgetDefinition(w.type)}
+              index={i}
+              editing={editing}
+              navigate={navigate}
+              openPlanDay={onOpenPlanDay}
+              onEnterEdit={() => setEditing(true)}
+              onEditInstance={() => setEditingId(w.id)}
+              onRemove={() => update(widgets.filter((x) => x.id !== w.id))}
+              onDragOver={handleDragOver}
+              onDragEnd={() => {
+                lastTarget.current = null;
+              }}
+            />
+          ))}
+          {editing && (
+            <button type="button" className="home-tile home-tile--small home-add-tile" onClick={() => setAdding(true)}>
+              <IconPlus width={28} height={28} />
+              <span>Add widget</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {nutritionOpen && (
+        <NutritionSheet
+          onClose={() => {
+            setNutritionOpen(false);
+            setDataVersion((v) => v + 1);
+          }}
+        />
+      )}
+      {adding && (
+        <AddWidgetSheet
+          onClose={() => setAdding(false)}
+          onAdd={(inst) => {
+            update([...widgets, inst]);
+            setAdding(false);
+          }}
+        />
+      )}
+      {editingInstance && (
+        <EditWidgetSheet
+          instance={editingInstance}
+          onChange={(next) => update(widgets.map((w) => (w.id === next.id ? next : w)))}
+          onRemove={() => {
+            update(widgets.filter((w) => w.id !== editingInstance.id));
+            setEditingId(null);
+          }}
+          onClose={() => setEditingId(null)}
+        />
+      )}
+    </div>
+  );
+}

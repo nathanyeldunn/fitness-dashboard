@@ -3708,3 +3708,8 @@ a:focus-visible,
 .weekly-volume__row { display: grid; grid-template-columns: 70px 1fr 92px; align-items: center; gap: 8px; font-size: var(--fs-secondary); margin-bottom: 6px; }
 .weekly-volume__row > span:last-child { text-align: right; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .weekly-volume__row small { display: block; font-size: 11px; color: var(--text-muted); }
+
+/* Home tab uses a wider shell so the widget grid can reach 4 columns on desktop. */
+.app-shell:has(.home-view) {
+  max-width: 880px;
+}

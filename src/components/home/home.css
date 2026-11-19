@@ -1,0 +1,646 @@
+/* Home widget grid — 2 columns on phone, 4 on wide screens. Small 1x1, Medium 2x1, Large 2x2. */
+.home-view {
+  --home-unit: 150px;
+  --home-gap: 12px;
+}
+
+.home-toolbar {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: calc(var(--space-2) * -1) 0 var(--space-4);
+}
+
+.home-toolbar__edit {
+  margin-left: auto;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: var(--home-unit);
+  grid-auto-flow: dense;
+  gap: var(--home-gap);
+}
+
+@media (min-width: 700px) {
+  .home-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.home-tile {
+  position: relative;
+  background: var(--surface);
+  border-radius: 22px;
+  padding: 14px;
+  overflow: hidden;
+  min-width: 0;
+  color: var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.home-tile--small {
+  grid-column: span 1;
+  grid-row: span 1;
+}
+.home-tile--medium {
+  grid-column: span 2;
+  grid-row: span 1;
+}
+.home-tile--large {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.home-tile__body {
+  height: 100%;
+}
+
+/* Paged shell: swipe horizontally through pages, dots at the bottom. */
+.home-tile__pages {
+  display: flex;
+  height: calc(100% + 28px);
+  margin: -14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+}
+.home-tile__pages::-webkit-scrollbar {
+  display: none;
+}
+.home-tile__page {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  padding: 14px;
+  min-width: 0;
+}
+.home-tile__dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  pointer-events: none;
+}
+.home-tile__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text-disabled);
+}
+.home-tile__dot--on {
+  background: var(--text);
+}
+
+/* Edit mode */
+.home-tile--editing {
+  touch-action: none;
+  cursor: grab;
+  animation: home-wiggle 0.28s ease-in-out infinite alternate;
+}
+.home-tile--editing > * {
+  pointer-events: none;
+}
+.home-tile--editing > .home-tile__remove {
+  pointer-events: auto;
+}
+.home-tile--dragging {
+  animation: none;
+  z-index: 20;
+  box-shadow: var(--shadow-raised);
+  cursor: grabbing;
+}
+.home-tile__remove {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+.home-tile__remove:hover {
+  background: var(--danger);
+}
+.home-tile__missing {
+  color: var(--text-muted);
+  font-size: var(--fs-secondary);
+}
+@keyframes home-wiggle {
+  from {
+    transform: rotate(-0.6deg);
+  }
+  to {
+    transform: rotate(0.6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-tile--editing {
+    animation: none;
+  }
+}
+
+.home-add-tile {
+  border: 2px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-size: var(--fs-secondary);
+  animation: none;
+}
+
+.home-empty {
+  background: var(--surface);
+  border-radius: 22px;
+  padding: var(--space-8) var(--space-5);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+.home-empty p {
+  margin: 0;
+}
+
+/* Add / edit sheets */
+.home-gallery {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.home-gallery__item {
+  width: 100%;
+  text-align: left;
+  background: var(--surface-raised);
+  border: none;
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text);
+}
+.home-gallery__item span {
+  color: var(--text-muted);
+  font-size: var(--fs-secondary);
+}
+.home-config {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.home-config__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.home-config__group h4 {
+  margin: 0;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.home-config__chips {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.home-config__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.home-config__pages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: var(--space-4);
+}
+.home-config__remove {
+  width: 100%;
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: none;
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  font-weight: 600;
+}
+
+.home-dev-sample {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+}
+.home-dev-sample span {
+  color: var(--text-muted);
+  font-size: var(--fs-secondary);
+}
+
+/* Today's workout widget */
+.tw {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 4px;
+  min-height: 0;
+}
+.tw__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.tw__eyebrow {
+  display: block;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.tw__name {
+  display: block;
+  font-family: var(--display);
+  font-size: var(--fs-card-title);
+  line-height: 1.2;
+}
+.tw__meta {
+  color: var(--text-muted);
+  font-size: var(--fs-secondary);
+}
+.tw__empty {
+  margin: auto 0;
+  color: var(--text-muted);
+}
+.tw__start {
+  margin-top: auto;
+  align-self: flex-start;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 7px 16px;
+  font-weight: 600;
+  font-size: var(--fs-secondary);
+}
+.tw__head .tw__start {
+  margin-top: 0;
+}
+.tw__list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+}
+.tw__list--scroll {
+  flex: 1;
+  overflow-y: auto;
+  gap: 0;
+}
+.tw__list--scroll li {
+  padding: 6px 0;
+  border-bottom: 0.5px solid var(--border-hairline);
+}
+.tw__list--scroll li:last-child {
+  border-bottom: none;
+}
+.tw__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 14px;
+}
+.tw__ex {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.tw__sr {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.tw__last {
+  display: block;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.home-pill {
+  background: var(--surface-raised);
+  color: var(--accent);
+  border: none;
+  border-radius: 10px;
+  padding: 6px 14px;
+  font-size: var(--fs-secondary);
+  font-weight: 600;
+}
+.home-pill:hover {
+  background: var(--surface);
+}
+
+/* Ring + Protein widget */
+.ring {
+  position: relative;
+  flex: none;
+}
+.ring__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.15;
+}
+.pw {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.pw--center {
+  align-items: center;
+  justify-content: center;
+}
+.pw--row {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+.pw__ring-value {
+  font-size: 18px;
+  font-weight: 600;
+}
+.pw__ring-sub,
+.pw__label {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.pw--center .pw__label {
+  margin-top: 6px;
+}
+.pw__bars {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 9px;
+}
+.pw__bars--tight {
+  gap: 8px;
+}
+.pw__barhead {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+.pw__bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-raised);
+}
+.pw__bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+.pw__top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pw__summary {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.pw__label--list {
+  margin: 12px 0 2px;
+}
+.pw__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.pw__list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 0.5px solid var(--border-hairline);
+  font-size: 13px;
+}
+.pw__list li:last-child {
+  border-bottom: none;
+}
+.pw__meal {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.pw__none {
+  color: var(--text-muted);
+}
+.pw__log {
+  margin-top: 6px;
+  background: var(--surface-raised);
+  color: var(--text);
+  border: none;
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Food logged today (small) */
+.fw__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fw__list {
+  flex: none;
+  margin-top: 2px;
+}
+.fw__list li {
+  padding: 4px 0;
+  font-size: 12.5px;
+}
+.fw__empty {
+  margin: 6px 0;
+  font-size: 12.5px;
+}
+.pw__list .pw__label {
+  white-space: nowrap;
+  flex: none;
+}
+.fw__list li {
+  font-size: 12px;
+  gap: 6px;
+}
+
+/* Water widget */
+.ww__total {
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.1;
+  margin: 6px 0 8px;
+}
+.ww__spacer {
+  flex: 1;
+}
+.ww__presets {
+  display: flex;
+  gap: 8px;
+}
+.ww__preset {
+  flex: 1;
+  margin-top: 0;
+  padding: 7px 0;
+  text-align: center;
+}
+
+/* Bodyweight widget */
+.bw__change {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.bw__change--down {
+  color: var(--success);
+}
+.bw__mid {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+.bw__spark {
+  flex: 1;
+  min-width: 0;
+  max-width: 140px;
+}
+.bw__chart {
+  display: block;
+  width: 100%;
+}
+.bw__nochart {
+  color: var(--text-muted);
+  font-size: 11px;
+  text-align: right;
+}
+.bw__big-chart {
+  margin-top: 8px;
+}
+.bw__log {
+  margin-top: auto;
+  display: flex;
+  gap: 8px;
+}
+.bw__input {
+  flex: 1;
+  min-width: 0;
+  background: var(--surface-raised);
+  color: var(--text);
+  border: none;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.bw__go {
+  margin-top: 0;
+}
+.bw__go:disabled {
+  opacity: 0.5;
+}
+
+/* 1000 lb club widget */
+.cw__pill {
+  background: var(--accent-muted-bg);
+  color: var(--accent);
+  border-radius: 10px;
+  padding: 2px 8px;
+  font-size: 11px;
+}
+.cw__small-label {
+  align-self: flex-start;
+}
+.cw__togo {
+  margin-top: 8px;
+}
+.pw--center .cw__small-label {
+  margin: 0 0 8px;
+}
+.cw__empty {
+  margin-top: 8px;
+  font-size: 12.5px;
+}
+.cw__lifts {
+  display: flex;
+  gap: 6px;
+}
+.cw__lift {
+  flex: 1;
+  background: var(--surface-raised);
+  border-radius: 12px;
+  padding: 3px 10px 4px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.cw__lift-page .barbell {
+  width: 100%;
+  margin-top: auto;
+}
+.cw__bars {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+}
+.cw__bar-head {
+  font-size: 13px;
+}
+.cw__bars .barbell {
+  display: block;
+  width: 100%;
+  height: 40px;
+}
+.ww__last-note {
+  margin-top: auto;
+}

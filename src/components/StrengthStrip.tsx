@@ -3,53 +3,24 @@ import { getStrengthSnapshot, type StrengthSnapshot } from "../lib/db/strengthDa
 import { BIG_3, achievedMilestone, milestoneProgress, nextMilestone } from "../lib/strength";
 import { LIFT_LABELS } from "../lib/lifts";
 import { Barbell } from "./Barbell";
-import { MilestoneCelebration } from "./MilestoneCelebration";
+import { useClubCelebration } from "./useClubCelebration";
 
-const STORAGE_KEY = "strength.celebratedMilestone";
 const LIFT_COLOR = { squat: "var(--accent)", bench: "var(--chart-2)", deadlift: "var(--chart-3)", ohp: "#e8b339" } as const;
-
-function readCelebrated(): number | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw === null ? null : Number(raw);
-  } catch {
-    return null;
-  }
-}
-
-function writeCelebrated(value: number) {
-  try {
-    localStorage.setItem(STORAGE_KEY, String(value));
-  } catch {
-    /* storage unavailable: the celebration may repeat, which is harmless */
-  }
-}
 
 /** Compact 1000 lb club strip (total, progress, lb to go) that expands in place to the three loaded barbells. */
 export function StrengthStrip({ refreshSignal }: { refreshSignal?: number }) {
   const [snap, setSnap] = useState<StrengthSnapshot | null>(null);
   const [open, setOpen] = useState(false);
-  const [celebrate, setCelebrate] = useState<{ milestone: number; total: number } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    void getStrengthSnapshot().then((s) => {
-      if (cancelled) return;
-      setSnap(s);
-      const achieved = achievedMilestone(s.trainingMaxTotal);
-      const stored = readCelebrated();
-      if (stored === null) {
-        // First run: record where you already are so existing progress doesn't trigger a celebration.
-        writeCelebrated(achieved);
-      } else if (achieved > stored) {
-        writeCelebrated(achieved);
-        setCelebrate({ milestone: achieved, total: s.trainingMaxTotal });
-      }
-    });
+    void getStrengthSnapshot().then((s) => !cancelled && setSnap(s));
     return () => {
       cancelled = true;
     };
   }, [refreshSignal]);
+
+  const celebration = useClubCelebration(snap ? snap.trainingMaxTotal : null);
 
   if (!snap || BIG_3.every((l) => snap.trainingMax[l] === null)) return null;
 
@@ -86,7 +57,7 @@ export function StrengthStrip({ refreshSignal }: { refreshSignal?: number }) {
           <p className="strength-strip__note">Your latest training max for each lift, to the nearest 5 lb.</p>
         </div>
       )}
-      {celebrate && <MilestoneCelebration milestone={celebrate.milestone} total={celebrate.total} onClose={() => setCelebrate(null)} />}
+      {celebration}
     </div>
   );
 }

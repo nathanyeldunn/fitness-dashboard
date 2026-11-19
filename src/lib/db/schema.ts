@@ -602,3 +602,31 @@ export interface ExerciseMuscleTagRecord {
   primary: import("../muscles").Subgroup;
   secondary: import("../muscles").Subgroup | null;
 }
+
+/** Home widget grid sizes: small = 1x1, medium = 2x1, large = 2x2. */
+export type HomeWidgetSize = "small" | "medium" | "large";
+
+export type HomeWidgetSettingValue = string | number | boolean;
+
+/**
+ * One placed widget on Home. Holds only layout + per-instance configuration —
+ * never workout/recipe data (the widget reads live from the normal tables).
+ * Array order in HomeLayoutRecord.widgets is the display order.
+ */
+export interface HomeWidgetInstance {
+  id: string;
+  /** Registry id of the widget type (see components/home/registry.ts). */
+  type: string;
+  size: HomeWidgetSize;
+  settings: Record<string, HomeWidgetSettingValue>;
+  /** When true the tile swipes through `pages` (Smart Stack style). */
+  paged: boolean;
+  /** Page ids included when paged, in display order. */
+  pages: string[];
+}
+
+/** Singleton (id: "singleton"). The Home tab's saved widget layout; empty until the user adds widgets. */
+export interface HomeLayoutRecord {
+  id: string;
+  widgets: HomeWidgetInstance[];
+}

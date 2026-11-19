@@ -9,7 +9,7 @@ import {
   logQuickFood,
   updateLogEntryServings,
 } from "../lib/db/nutrition";
-import { deleteWaterEntry, getWaterEntry, logWater } from "../lib/db/water";
+import { addWater, deleteWaterEntry, getWaterEntry } from "../lib/db/water";
 import { addAndLogSupplement, deleteSupplementLogEntry, getSupplementLogEntriesForDate, getSupplements, logSupplement } from "../lib/db/supplements";
 import { AiFoodLog, type AiLogEntry } from "./AiFoodLog";
 import { FoodSearch } from "./FoodSearch";
@@ -135,7 +135,7 @@ export function DailyLog({ date, onChanged }: Props) {
   }
 
   async function handleAddWater(amount: number) {
-    await logWater(date, waterOz + amount);
+    await addWater(date, amount);
     await refresh();
   }
 
