@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { todayISO } from "../../lib/dateUtils";
 import { getGoalSettings } from "../../lib/db/goals";
-import { addWater, getWaterEntry } from "../../lib/db/water";
+import { getWaterEntry } from "../../lib/db/water";
 import type { WaterLogEntryRecord } from "../../lib/db/schema";
-import { emitHomeDataChanged, subscribeHomeData } from "./dataBus";
+import { subscribeHomeData } from "./dataBus";
+import { ProgressRing } from "./ProgressRing";
 import type { WidgetDefinition, WidgetRenderProps } from "./types";
 
 const WATER = "#3b99fc";
@@ -34,11 +35,6 @@ function Water({ size }: WidgetRenderProps) {
   const pct = goalOz > 0 ? Math.min(100, (oz / goalOz) * 100) : 0;
   const toGo = Math.max(0, goalOz - oz);
 
-  async function add(amount: number) {
-    await addWater(today, amount);
-    emitHomeDataChanged();
-  }
-
   const total = (
     <div className="ww__total">
       {r1(oz)}
@@ -58,36 +54,22 @@ function Water({ size }: WidgetRenderProps) {
         {eyebrow}
         {total}
         {bar}
-        <button type="button" className="tw__start" onClick={() => void add(8)}>
-          + 8 oz
-        </button>
+        <span className="pw__label ww__togo">{toGo > 0 ? `${r1(toGo)} oz to go` : "Goal reached"}</span>
       </div>
     );
   }
 
-  const presets = (
-    <div className="ww__presets">
-      {[8, 16, 32].map((n) => (
-        <button key={n} type="button" className="pw__log ww__preset" onClick={() => void add(n)}>
-          + {n}
-        </button>
-      ))}
-    </div>
-  );
-  const head = (
-    <div className="fw__head">
-      {eyebrow}
-      <span className="pw__label">{toGo > 0 ? `${r1(toGo)} oz to go` : "Goal reached"}</span>
-    </div>
-  );
-
   return (
-    <div className="pw">
-      {head}
-      {total}
-      {bar}
-      <div className="ww__spacer" />
-      {presets}
+    <div className="pw pw--row">
+      <ProgressRing size={92} fraction={goalOz > 0 ? oz / goalOz : 0} color={WATER}>
+        <b className="pw__ring-value">{r1(oz)}</b>
+        <span className="pw__ring-sub">of {r1(goalOz)} oz</span>
+      </ProgressRing>
+      <div className="pw__bars">
+        {eyebrow}
+        <span className="ww__total">{toGo > 0 ? `${r1(toGo)} oz to go` : "Goal reached"}</span>
+        {bar}
+      </div>
     </div>
   );
 }
@@ -95,9 +77,9 @@ function Water({ size }: WidgetRenderProps) {
 export const waterWidget: WidgetDefinition = {
   id: "water",
   title: "Water",
-  description: "Today's water against your goal with quick-add buttons.",
+  description: "Today's water against your goal. Tap to add water.",
   sizes: ["small", "medium"],
   defaultSize: "small",
-  route: "nutrition",
+  route: "expand-water",
   render: (props) => <Water {...props} />,
 };

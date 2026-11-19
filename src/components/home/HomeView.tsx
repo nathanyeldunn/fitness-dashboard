@@ -5,6 +5,10 @@ import { IconPlus } from "../icons";
 import { LogWorkoutSheet } from "../LogWorkoutSheet";
 import { PageHeader } from "../PageHeader";
 import { NutritionSheet } from "./NutritionSheet";
+import { WaterExpanded } from "./WaterExpanded";
+import { ProteinExpanded } from "./ProteinExpanded";
+import { CalendarExpanded } from "./CalendarExpanded";
+import { TodayWorkoutExpanded } from "./TodayWorkoutExpanded";
 import { getWidgetDefinition } from "./registry";
 import type { HomeRoute } from "./types";
 import { AddWidgetSheet, EditWidgetSheet } from "./WidgetSheet";
@@ -15,11 +19,15 @@ interface Props {
   onNavigate: (route: HomeRoute) => void;
   onOpenPlanDay: (dayId: string) => void;
   onBuildFromScratch: (date: string) => void;
+  onOpenWorkout: (entry: { dayId: string | null; customWorkoutId: string | null }) => void;
+  /** Which widget's expanded view is open (lives in App so it survives full-screen detours). */
+  expanded: string | null;
+  onExpandedChange: (id: string | null) => void;
 }
 
 const SWAP_COOLDOWN_MS = 200;
 
-export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch }: Props) {
+export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpenWorkout, expanded, onExpandedChange }: Props) {
   const [widgets, setWidgets] = useState<HomeWidgetInstance[] | null>(null);
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -43,7 +51,11 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch }: Prop
   if (widgets === null) return null;
 
   function navigate(route: HomeRoute) {
-    if (route === "nutrition") setNutritionOpen(true);
+    if (route === "expand-today-workout") onExpandedChange("today-workout");
+    else if (route === "expand-calendar") onExpandedChange("calendar");
+    else if (route === "expand-protein") onExpandedChange("protein");
+    else if (route === "expand-water") onExpandedChange("water");
+    else if (route === "nutrition") setNutritionOpen(true);
     else if (route === "log-workout") setLogOpen(true);
     else onNavigate(route);
   }
@@ -75,13 +87,72 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch }: Prop
     update(next);
   }
 
+  if (expanded === "today-workout") {
+    return (
+      <div className="home-view">
+        <TodayWorkoutExpanded
+          onBack={() => {
+            onExpandedChange(null);
+            setDataVersion((v) => v + 1);
+          }}
+          onOpenPlanDay={onOpenPlanDay}
+          onBuildFromScratch={onBuildFromScratch}
+          onUseTemplate={() => {
+            onExpandedChange(null);
+            onNavigate("workouts");
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (expanded === "calendar") {
+    return (
+      <div className="home-view">
+        <CalendarExpanded
+          onBack={() => {
+            onExpandedChange(null);
+            setDataVersion((v) => v + 1);
+          }}
+          onOpenWorkout={onOpenWorkout}
+        />
+      </div>
+    );
+  }
+
+  if (expanded === "protein") {
+    return (
+      <div className="home-view">
+        <ProteinExpanded
+          onBack={() => {
+            onExpandedChange(null);
+            setDataVersion((v) => v + 1);
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (expanded === "water") {
+    return (
+      <div className="home-view">
+        <WaterExpanded
+          onBack={() => {
+            onExpandedChange(null);
+            setDataVersion((v) => v + 1);
+          }}
+        />
+      </div>
+    );
+  }
+
   const editingInstance = widgets.find((w) => w.id === editingId) ?? null;
 
   return (
     <div className={editing ? "home-view home-view--editing" : "home-view"}>
       <PageHeader title="Home" onOpenSettings={() => onNavigate("settings")} />
       <div className="home-toolbar">
-        <button type="button" className="home-pill" onClick={() => onNavigate("calendar")}>
+        <button type="button" className="home-pill" onClick={() => onExpandedChange("calendar")}>
           Calendar
         </button>
         {editing && (

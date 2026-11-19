@@ -1033,3 +1033,89 @@
 .to__value { font-size: 16px; font-weight: 500; }
 .to__delta { color: var(--success); font-size: 12px; }
 .to__legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: auto; }
+
+/* ---- Expanded widget views (shared shell) ---- */
+.expanded { padding-bottom: 24px; }
+.expanded__bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 6px 0 10px; }
+.expanded__back { display: inline-flex; align-items: center; gap: 2px; background: none; border: 0; color: var(--accent); font-size: 15px; padding: 6px 0; justify-self: start; }
+.expanded__title { text-align: center; }
+.expanded__title h1 { font-size: 17px; margin: 0; }
+.expanded__title p { margin: 0; font-size: 12px; color: var(--text-muted); }
+.expanded__body { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.expanded__card { font-size: 14px; background: var(--surface); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.expanded__card h2 { margin: 0; font-size: 22px; font-weight: 600; }
+.expanded__card h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.expanded__eyebrow { margin: 0; font-size: 12px; color: var(--text-muted); }
+.expanded__hero { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.expanded__pill { font-size: 11px; border-radius: 8px; padding: 2px 8px; background: var(--warning-bg); color: var(--warning); white-space: nowrap; }
+.expanded__pill--ok { background: rgba(48, 209, 88, 0.15); color: var(--success); }
+.expanded__primary { background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 12px; font-size: 15px; font-weight: 600; }
+.expanded__actions { display: flex; gap: 8px; }
+.expanded__secondary { flex: 1; background: var(--surface-raised); color: var(--text); border: 0; border-radius: 10px; padding: 10px; font-size: 13px; }
+.expanded__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.expanded__toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
+.expanded__list { list-style: none; margin: 0; padding: 0; }
+.expanded__list li { border-top: 0.5px solid var(--border-hairline); }
+.expanded__exbtn { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 10px 0; background: none; border: 0; color: var(--text); text-align: left; font-size: 14px; }
+.expanded__ex { font-weight: 500; }
+.expanded__sub { font-size: 12px; color: var(--text-muted); align-items: baseline; }
+.expanded__sub .tt__w { color: var(--text); }
+.expanded__hint { margin: 0; font-size: 12px; text-align: center; }
+.expanded__linkrow { background: none; border: 0; color: var(--text); padding: 8px 0; width: 100%; font-size: 14px; }
+
+/* ---- Calendar day history ---- */
+.dh__workout { border-top: 0.5px solid var(--border-hairline); }
+.dh__open { color: var(--accent); font-size: 13px; }
+.dh__section { display: flex; flex-direction: column; gap: 4px; border-top: 0.5px solid var(--border-hairline); padding-top: 10px; font-size: 14px; }
+.dh__label { font-weight: 500; }
+.dh__bar { height: 5px; border-radius: 3px; background: var(--surface-raised); }
+.dh__bar i { display: block; height: 5px; border-radius: 3px; background: var(--success); }
+
+/* Day numbers sit in the same spot in every cell; the badge has its own reserved strip at the bottom. */
+.month-grid__cell { padding-bottom: 13px; }
+.month-grid__cell .month-grid__badge { position: absolute; bottom: 4px; left: 0; right: 0; justify-content: center; }
+.cal__cell { position: relative; padding-bottom: 9px; }
+.cal__cell .cal__badge { position: absolute; bottom: 2px; left: 0; right: 0; justify-content: center; }
+
+/* ---- Date stepper + Protein expanded ---- */
+.stepper { display: flex; align-items: center; justify-content: space-between; background: var(--surface); border-radius: 16px; padding: 4px; }
+.stepper__btn { display: flex; align-items: center; justify-content: center; background: none; border: 0; color: var(--accent); font-size: 26px; line-height: 1; width: 44px; height: 36px; padding: 0 0 4px; }
+.stepper__btn:disabled { color: var(--text-disabled); }
+.stepper__label { background: none; border: 0; color: var(--text); font-size: 15px; font-weight: 500; }
+.pe__hero { align-items: center; text-align: center; padding: 18px 14px; }
+.pe__ring-value { font-size: 34px; font-weight: 600; line-height: 1; }
+.pe__log { align-self: stretch; margin-top: 4px; }
+.pe__note { text-align: left; margin-top: 4px; }
+.pe__chart { position: relative; display: flex; align-items: flex-end; gap: 6px; height: 90px; }
+.pe__col { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.pe__bar { display: block; width: 100%; border-radius: 4px 4px 0 0; background: rgba(48, 209, 88, 0.55); min-height: 2px; }
+.pe__bar--sel { background: var(--success); }
+.pe__goal { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--text-muted); }
+.pe__axis { font-size: 11px; }
+
+/* ---- Log food screen ---- */
+.lf__sticky { position: sticky; top: 0; z-index: 5; background: var(--surface); border-radius: 12px; padding: 8px 12px; margin: 4px 0 8px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.lf__tabs { display: flex; gap: 6px; margin: 4px 0 12px; }
+.lf__plus { width: 32px; height: 32px; border-radius: 10px; border: 0; background: var(--surface-raised); color: var(--accent); font-size: 20px; line-height: 1; padding: 0 0 2px; }
+.lf__entry { display: flex; flex-direction: column; gap: 6px; border-top: 0.5px solid var(--border-hairline); padding-top: 10px; }
+.lf__step { display: inline-flex; align-items: center; gap: 6px; background: var(--surface-raised); border-radius: 8px; padding: 2px 8px; font-size: 13px; }
+.lf__step button { background: none; border: 0; color: var(--accent); font-size: 18px; line-height: 1; padding: 2px 4px; }
+.lf__step input { width: 44px; text-align: center; background: none; border: 0; color: var(--text); font-size: 14px; padding: 2px 0; }
+.lf__remove { color: var(--danger); }
+.lf__options { display: flex; flex-direction: column; gap: 8px; }
+.lf__option { display: flex; flex-direction: column; gap: 2px; text-align: left; background: var(--surface-raised); color: var(--text); border: 0; border-radius: 12px; padding: 12px; font-size: 14px; }
+.ww__togo { margin-top: 6px; }
+.pw--row .ww__total { font-size: 20px; margin: 2px 0 8px; }
+.we__presets { display: flex; gap: 8px; align-self: stretch; margin-top: 4px; }
+.we__presets .expanded__primary { flex: 1; padding: 10px 0; }
+.we__custom { display: flex; gap: 8px; align-self: stretch; align-items: center; }
+.we__custom input { flex: 1; min-width: 0; }
+.we__bar { background: rgba(59, 153, 252, 0.55); }
+.we__bar.pe__bar--sel { background: var(--accent); }
+
+/* The global button:hover fill (App.css) outranks single-class button styles; keep each expanded-view button's own fill on hover. */
+.expanded__primary:hover { background: var(--accent); filter: brightness(1.08); }
+.expanded__secondary:hover { background: var(--surface-raised); filter: brightness(1.15); }
+.expanded__back:hover, .expanded__linkrow:hover, .expanded__exbtn:hover, .stepper__btn:hover, .stepper__label:hover, .lf__step button:hover { background: none; }
+.lf__plus:hover { background: var(--surface-raised); filter: brightness(1.15); }
+.lf__option:hover { background: var(--surface-raised); filter: brightness(1.1); }

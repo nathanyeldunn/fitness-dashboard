@@ -134,6 +134,6 @@ export const proteinWidget: WidgetDefinition = {
   ],
   pagedSizes: ["small"],
   defaultPaged: true,
-  route: "nutrition",
+  route: "expand-protein",
   render: (props) => <Protein {...props} />,
 };

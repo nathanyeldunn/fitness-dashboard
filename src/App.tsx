@@ -23,6 +23,7 @@ function App() {
   const [activeWorkout, setActiveWorkout] = useState<ActiveWorkout | null>(null);
   const [calendarRefreshSignal, setCalendarRefreshSignal] = useState(0);
   const [historyDetail, setHistoryDetail] = useState<HistoryDetail | null>(null);
+  const [homeExpanded, setHomeExpanded] = useState<string | null>(null);
 
   if (settingsOpen) {
     return (
@@ -53,9 +54,12 @@ function App() {
           <HomeView
             onOpenPlanDay={(dayId) => setActiveWorkout({ type: "plan", dayId })}
             onBuildFromScratch={(date) => setActiveWorkout({ type: "custom", date })}
+            onOpenWorkout={(entry) => setHistoryDetail(entry)}
+            expanded={homeExpanded}
+            onExpandedChange={setHomeExpanded}
             onNavigate={(route: HomeRoute) => {
               if (route === "settings") setSettingsOpen(true);
-              else if (route === "nutrition" || route === "log-workout") return;
+              else if (route === "nutrition" || route === "log-workout" || route === "expand-today-workout" || route === "expand-calendar" || route === "expand-protein" || route === "expand-water") return;
               else setTab(route);
             }}
           />

@@ -54,6 +54,6 @@ export const foodLogWidget: WidgetDefinition = {
   description: "Today's meals with the protein in each.",
   sizes: ["small"],
   defaultSize: "small",
-  route: "nutrition",
+  route: "expand-protein",
   render: (props) => <FoodLog {...props} />,
 };

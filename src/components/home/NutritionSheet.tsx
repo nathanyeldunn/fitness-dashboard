@@ -5,9 +5,8 @@ import { NutritionView } from "../NutritionView";
 import { Sheet } from "../Sheet";
 
 /** Today's existing nutrition panel (summary + Log / Recipes / Foods) in a sheet — the "full page" behind the Protein widget. */
-export function NutritionSheet({ onClose }: { onClose: () => void }) {
+export function NutritionSheet({ onClose, date = todayISO() }: { onClose: () => void; date?: string }) {
   const [refresh, setRefresh] = useState(0);
-  const date = todayISO();
   return (
     <Sheet onClose={onClose}>
       <div className="progressive-overload-sheet__header">
