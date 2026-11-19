@@ -59,7 +59,7 @@ function App() {
             onExpandedChange={setHomeExpanded}
             onNavigate={(route: HomeRoute) => {
               if (route === "settings") setSettingsOpen(true);
-              else if (route === "nutrition" || route === "log-workout" || route === "expand-today-workout" || route === "expand-calendar" || route === "expand-protein" || route === "expand-water") return;
+              else if (route === "nutrition" || route === "log-workout" || route === "expand-today-workout" || route === "expand-calendar" || route === "expand-protein" || route === "expand-water" || route === "expand-weekly-training" || route === "expand-supplements" || route === "expand-micronutrients" || route === "expand-bodyweight" || route === "expand-club" || route === "expand-one-rep-max" || route === "expand-strength-score") return;
               else setTab(route);
             }}
           />

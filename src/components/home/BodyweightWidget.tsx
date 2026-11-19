@@ -159,6 +159,6 @@ export const bodyweightWidget: WidgetDefinition = {
   description: "Latest weight, 7-day average and weekly change; larger sizes add a trend chart and weigh-in entry.",
   sizes: ["small", "medium", "large"],
   defaultSize: "small",
-  route: "trends",
+  route: "expand-bodyweight",
   render: (props) => <Bodyweight {...props} />,
 };

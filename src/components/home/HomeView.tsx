@@ -5,6 +5,13 @@ import { IconPlus } from "../icons";
 import { LogWorkoutSheet } from "../LogWorkoutSheet";
 import { PageHeader } from "../PageHeader";
 import { NutritionSheet } from "./NutritionSheet";
+import { WeeklyTrainingExpanded } from "./WeeklyTrainingExpanded";
+import { SupplementsExpanded } from "./SupplementsExpanded";
+import { MicronutrientsExpanded } from "./MicronutrientsExpanded";
+import { BodyweightExpanded } from "./BodyweightExpanded";
+import { ClubExpanded } from "./ClubExpanded";
+import { OneRepMaxExpanded } from "./OneRepMaxExpanded";
+import { StrengthScoreExpanded } from "./StrengthScoreExpanded";
 import { WaterExpanded } from "./WaterExpanded";
 import { ProteinExpanded } from "./ProteinExpanded";
 import { CalendarExpanded } from "./CalendarExpanded";
@@ -55,6 +62,13 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
     else if (route === "expand-calendar") onExpandedChange("calendar");
     else if (route === "expand-protein") onExpandedChange("protein");
     else if (route === "expand-water") onExpandedChange("water");
+    else if (route === "expand-strength-score") onExpandedChange("strength-score");
+    else if (route === "expand-one-rep-max") onExpandedChange("one-rep-max");
+    else if (route === "expand-club") onExpandedChange("club");
+    else if (route === "expand-bodyweight") onExpandedChange("bodyweight");
+    else if (route === "expand-micronutrients") onExpandedChange("micronutrients");
+    else if (route === "expand-supplements") onExpandedChange("supplements");
+    else if (route === "expand-weekly-training") onExpandedChange("weekly-training");
     else if (route === "nutrition") setNutritionOpen(true);
     else if (route === "log-workout") setLogOpen(true);
     else onNavigate(route);
@@ -128,6 +142,99 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
             onExpandedChange(null);
             setDataVersion((v) => v + 1);
           }}
+        />
+      </div>
+    );
+  }
+
+  if (expanded === "weekly-training") {
+    return (
+      <div className="home-view">
+        <WeeklyTrainingExpanded
+          onBack={() => {
+            onExpandedChange(null);
+            setDataVersion((v) => v + 1);
+          }}
+          onOpenWorkout={onOpenWorkout}
+        />
+      </div>
+    );
+  }
+
+  if (expanded === "supplements") {
+    return (
+      <div className="home-view">
+        <SupplementsExpanded
+          onBack={() => {
+            onExpandedChange(null);
+            setDataVersion((v) => v + 1);
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (expanded === "micronutrients") {
+    return (
+      <div className="home-view">
+        <MicronutrientsExpanded
+          onBack={() => {
+            onExpandedChange(null);
+            setDataVersion((v) => v + 1);
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (expanded === "bodyweight") {
+    return (
+      <div className="home-view">
+        <BodyweightExpanded
+          onBack={() => {
+            onExpandedChange(null);
+            setDataVersion((v) => v + 1);
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (expanded === "club") {
+    return (
+      <div className="home-view">
+        <ClubExpanded
+          onBack={() => {
+            onExpandedChange(null);
+            setDataVersion((v) => v + 1);
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (expanded === "one-rep-max") {
+    return (
+      <div className="home-view">
+        <OneRepMaxExpanded
+          onBack={() => {
+            onExpandedChange(null);
+            setDataVersion((v) => v + 1);
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (expanded === "strength-score") {
+    return (
+      <div className="home-view">
+        <StrengthScoreExpanded
+          onBack={() => {
+            onExpandedChange(null);
+            setDataVersion((v) => v + 1);
+          }}
+          onOpenBodyweight={() => onExpandedChange("bodyweight")}
         />
       </div>
     );

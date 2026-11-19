@@ -134,6 +134,6 @@ export const weeklyTrainingWidget: WidgetDefinition = {
   description: "Sessions done this week against your weekly goal, with a dot for each day.",
   sizes: ["small", "medium", "large"],
   defaultSize: "small",
-  route: "calendar",
+  route: "expand-weekly-training",
   render: (props) => <WeeklyTraining {...props} />,
 };

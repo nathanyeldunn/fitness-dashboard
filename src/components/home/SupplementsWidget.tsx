@@ -17,14 +17,14 @@ import type { WidgetDefinition, WidgetRenderProps } from "./types";
  * logged entries are the source of truth.
  */
 const skipKey = (date: string) => `home.supplements.skipped.${date}`;
-function readSkipped(date: string): Set<string> {
+export function readSkipped(date: string): Set<string> {
   try {
     return new Set(JSON.parse(localStorage.getItem(skipKey(date)) ?? "[]") as string[]);
   } catch {
     return new Set();
   }
 }
-function writeSkipped(date: string, ids: Set<string>) {
+export function writeSkipped(date: string, ids: Set<string>) {
   try {
     localStorage.setItem(skipKey(date), JSON.stringify([...ids]));
   } catch {
@@ -119,7 +119,7 @@ function Supplements({ size }: WidgetRenderProps) {
           <span className="pw__label">{summary}</span>
         </div>
         {total === 0 ? (
-          <span className="pw__none sw__empty">Add supplements in the nutrition log</span>
+          <span className="pw__none sw__empty">Tap to add supplements</span>
         ) : (
           <>
             <div className="sw__row">
@@ -140,7 +140,7 @@ function Supplements({ size }: WidgetRenderProps) {
         <span className="pw__label">{summary}</span>
       </div>
       {total === 0 ? (
-        <span className="pw__none sw__empty">Add supplements in the nutrition log</span>
+        <span className="pw__none sw__empty">Tap to add supplements</span>
       ) : (
         <>
           <div className="sw__row">
@@ -174,6 +174,6 @@ export const supplementsWidget: WidgetDefinition = {
   description: "One toggle for \"took my supplements\", with a per-item list to uncheck what you skipped.",
   sizes: ["small", "medium", "large"],
   defaultSize: "small",
-  route: "nutrition",
+  route: "expand-supplements",
   render: (props) => <Supplements {...props} />,
 };

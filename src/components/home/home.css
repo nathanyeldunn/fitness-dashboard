@@ -1119,3 +1119,31 @@
 .expanded__back:hover, .expanded__linkrow:hover, .expanded__exbtn:hover, .stepper__btn:hover, .stepper__label:hover, .lf__step button:hover { background: none; }
 .lf__plus:hover { background: var(--surface-raised); filter: brightness(1.15); }
 .lf__option:hover { background: var(--surface-raised); filter: brightness(1.1); }
+
+/* Weekly training expanded view */
+.wte__stepper { display: flex; align-items: center; justify-content: space-between; text-align: center; }
+.wte__stepper > div { flex: 1; }
+.wte__stepper button { flex: none; width: auto; background: none; border: 0; color: var(--accent); font-size: 24px; padding: 4px 14px; }
+.wte__big { font-size: 32px; font-weight: 600; }
+.wte__bar { position: relative; margin: 8px 0 6px; }
+.wte__bar b { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--text-muted, #8e8e93); }
+.wte__row { width: 100%; }
+.wte__lead { display: flex; align-items: center; gap: 10px; }
+.wte__key { font-size: 12px; padding: 0 2px; }
+.wte__goalline { border-color: #30d158; }
+.wte__col { background: none; border: 0; padding: 0; }
+.wte__stats { display: flex; gap: 10px; }
+.wte__stats .expanded__card { flex: 1; }
+.wte__stat { font-size: 22px; font-weight: 600; }
+.wte__col:hover, .wte__stepper button:hover { background: none; }
+
+/* Micronutrients expanded view */
+.mne__row { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; }
+.mne__group { display: block; font-size: 12px; color: var(--text-muted, #8e8e93); text-transform: uppercase; letter-spacing: 0.04em; margin: 8px 0 0; }
+.mne__note { display: block; font-size: 12px; }
+
+/* Bodyweight expanded view */
+.bwe__chips { display: flex; gap: 6px; margin-bottom: 8px; }
+.bwe__chip { background: var(--surface-raised); color: var(--text-muted, #8e8e93); border: 0; border-radius: 10px; padding: 5px 12px; font-size: 12px; }
+.bwe__chip--on, .bwe__chip--on:hover { background: var(--accent); color: #fff; }
+.bwe__chip:hover { background: var(--surface-raised); }

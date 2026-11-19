@@ -136,6 +136,6 @@ export const micronutrientsWidget: WidgetDefinition = {
   description: "Today's vitamins and minerals against your daily targets, with the biggest gaps first.",
   sizes: ["small", "medium", "large"],
   defaultSize: "small",
-  route: "nutrition",
+  route: "expand-micronutrients",
   render: (props) => <Micronutrients {...props} />,
 };
