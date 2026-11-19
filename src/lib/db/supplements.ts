@@ -96,3 +96,29 @@ export async function getSupplementLogEntriesForDate(loggedDate: string): Promis
 export async function getSupplementLogEntriesInRange(startISO: string, endISO: string): Promise<SupplementLogEntryRecord[]> {
   return db.supplementLogEntries.where("loggedDate").between(startISO, endISO, true, true).toArray();
 }
+
+/** How many saved supplements are logged for the date, matched by supplementId (one-off doses don't count toward the list). */
+export function countTaken(saved: SupplementRecord[], entries: SupplementLogEntryRecord[]): number {
+  const ids = new Set(entries.map((e) => e.supplementId));
+  return saved.filter((s) => ids.has(s.id)).length;
+}
+
+/** "Took my supplements" on: logs every saved supplement not already logged for the date, except `skipIds`. Off: removes the date's entries for saved supplements (one-off doses stay). */
+export async function setAllSupplementsTaken(loggedDate: string, taken: boolean, skipIds: ReadonlySet<string> = new Set()): Promise<void> {
+  const [saved, entries] = await Promise.all([getSupplements(), getSupplementLogEntriesForDate(loggedDate)]);
+  if (taken) {
+    const have = new Set(entries.map((e) => e.supplementId));
+    for (const s of saved) if (!have.has(s.id) && !skipIds.has(s.id)) await logSupplement(s, loggedDate);
+    return;
+  }
+  const ids = new Set(saved.map((s) => s.id));
+  await db.supplementLogEntries.bulkDelete(entries.filter((e) => e.supplementId && ids.has(e.supplementId)).map((e) => e.id));
+}
+
+/** Checks or unchecks one saved supplement for the date. */
+export async function setSupplementTaken(supplement: SupplementRecord, loggedDate: string, taken: boolean): Promise<void> {
+  const entries = await getSupplementLogEntriesForDate(loggedDate);
+  const mine = entries.filter((e) => e.supplementId === supplement.id);
+  if (taken && mine.length === 0) await logSupplement(supplement, loggedDate);
+  if (!taken) await db.supplementLogEntries.bulkDelete(mine.map((e) => e.id));
+}

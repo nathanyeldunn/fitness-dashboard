@@ -1,0 +1,24 @@
+import { IconDumbbell, IconMoon, IconTrophy } from "./icons";
+
+/** One key for the Calendar page and the Home calendar tile: sample cells showing icon + colour together. */
+export function CalendarKey({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className={compact ? "cal-key cal-key--compact" : "cal-key"} aria-label="Calendar key">
+      <span>
+        <i className="cal-key__cell cal-key__cell--logged"><IconDumbbell /></i>Trained
+      </span>
+      <span>
+        <i className="cal-key__cell cal-key__cell--new"><IconTrophy /></i>New 1RM
+      </span>
+      <span>
+        <i className="cal-key__cell cal-key__cell--failed"><IconTrophy /></i>No gain
+      </span>
+      <span>
+        <i className="cal-key__cell cal-key__cell--rest"><IconMoon /></i>Rest
+      </span>
+      <span>
+        <i className="cal-key__cell cal-key__cell--today" />Today
+      </span>
+    </div>
+  );
+}

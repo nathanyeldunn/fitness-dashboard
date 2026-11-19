@@ -25,7 +25,7 @@ import { NutritionView } from "./NutritionView";
 import { WEEKDAY_LABELS } from "../lib/weekdays";
 import { IconDumbbell, IconMoon, IconTrophy, IconX } from "./icons";
 import { PageHeader } from "./PageHeader";
-import { LogWorkoutSheet } from "./LogWorkoutSheet";
+import { CalendarKey } from "./CalendarKey";
 import { Sheet } from "./Sheet";
 import { StrengthStrip } from "./StrengthStrip";
 
@@ -112,7 +112,6 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
   const [manualRestDates, setManualRestDates] = useState<Set<string>>(new Set());
   const [oneRepMaxOutcomeByDate, setOneRepMaxOutcomeByDate] = useState<Map<string, OneRepMaxTestOutcome>>(new Map());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [showLogSheet, setShowLogSheet] = useState(false);
 
   const gridDates = useMemo(() => buildMonthGrid(viewYear, viewMonth), [viewYear, viewMonth]);
 
@@ -241,13 +240,7 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
 
       {plans.length === 0 && <p className="muted">No workout plans imported yet.</p>}
 
-      <div className="calendar-key" aria-label="Calendar color key">
-        <span><i className="calendar-key__swatch calendar-key__swatch--logged" />Workout logged</span>
-        <span><i className="calendar-key__swatch calendar-key__swatch--new" />New 1RM</span>
-        <span><i className="calendar-key__swatch calendar-key__swatch--failed" />1RM, no gain</span>
-        <span><i className="calendar-key__swatch calendar-key__swatch--today" />Today</span>
-        <span><i className="calendar-key__swatch calendar-key__swatch--rest" />Rest</span>
-      </div>
+      <CalendarKey />
 
       <div className="month-card">
         <div className="month-grid__header">
@@ -328,18 +321,6 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
             );
           })}
         </div>
-
-        <div className="month-grid__legend">
-          <span>
-            <IconDumbbell /> Training
-          </span>
-          <span>
-            <IconMoon /> Rest
-          </span>
-          <span>
-            <IconTrophy /> 1RM test
-          </span>
-        </div>
       </div>
 
       {todayEntry ? (
@@ -355,26 +336,9 @@ export function CalendarView({ onSelectDay, onBuildFromScratch, onNavigateToImpo
             Workout complete
           </button>
         </div>
-      ) : (
-        schedules.length > 0 && (
-          <div className="today-card">
-            <button type="button" className="primary" onClick={() => setShowLogSheet(true)}>
-              Log Workout
-            </button>
-          </div>
-        )
-      )}
+      ) : null}
 
       <StrengthStrip refreshSignal={refreshSignal} />
-
-      {showLogSheet && (
-        <LogWorkoutSheet
-          onClose={() => setShowLogSheet(false)}
-          onSelectDay={onSelectDay}
-          onBuildFromScratch={onBuildFromScratch}
-          onChanged={refreshAll}
-        />
-      )}
 
       {selectedDate && (
         <Sheet onClose={() => setSelectedDate(null)}>

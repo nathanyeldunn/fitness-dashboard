@@ -31,7 +31,7 @@ function splitLabel(w: TodayWorkout) {
   };
 }
 
-function TodayWorkout({ size, openPlanDay }: WidgetRenderProps) {
+function TodayWorkout({ size, openPlanDay, navigate }: WidgetRenderProps) {
   const [workout, setWorkout] = useState<TodayWorkout | null | undefined>(undefined);
   const [lastByExercise, setLast] = useState<Map<string, LastPerformance | null>>(new Map());
 
@@ -55,10 +55,18 @@ function TodayWorkout({ size, openPlanDay }: WidgetRenderProps) {
   }, [size, workout]);
 
   if (workout === undefined) return null;
+  const more = (
+    <button type="button" className="tw__more" aria-label="More workout options" onClick={() => navigate("log-workout")}>
+      ⋯
+    </button>
+  );
   if (workout === null) {
     return (
       <div className="tw">
-        <span className="tw__eyebrow">Today's workout</span>
+        <div className="tw__top">
+          <span className="tw__eyebrow">Today's workout</span>
+          {more}
+        </div>
         <p className="tw__empty">No plan scheduled</p>
       </div>
     );
@@ -82,7 +90,10 @@ function TodayWorkout({ size, openPlanDay }: WidgetRenderProps) {
   if (size === "small") {
     return (
       <div className="tw">
-        <span className="tw__eyebrow">{logged ? "Logged today" : "Today"}</span>
+        <div className="tw__top">
+          <span className="tw__eyebrow">{logged ? "Logged today" : "Today"}</span>
+          {more}
+        </div>
         <strong className="tw__name">{name}</strong>
         <span className="tw__meta">
           {n} exercise{n === 1 ? "" : "s"}
@@ -104,7 +115,10 @@ function TodayWorkout({ size, openPlanDay }: WidgetRenderProps) {
           </span>
           <strong className="tw__name">{name}</strong>
         </div>
-        {size === "medium" && button}
+        <div className="tw__top">
+          {size === "medium" && button}
+          {more}
+        </div>
       </div>
       <ul className={size === "large" ? "tw__list tw__list--scroll" : "tw__list"}>
         {shown.map((e) => {

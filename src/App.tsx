@@ -52,9 +52,10 @@ function App() {
         {tab === "home" && (
           <HomeView
             onOpenPlanDay={(dayId) => setActiveWorkout({ type: "plan", dayId })}
+            onBuildFromScratch={(date) => setActiveWorkout({ type: "custom", date })}
             onNavigate={(route: HomeRoute) => {
               if (route === "settings") setSettingsOpen(true);
-              else if (route === "nutrition") return;
+              else if (route === "nutrition" || route === "log-workout") return;
               else setTab(route);
             }}
           />

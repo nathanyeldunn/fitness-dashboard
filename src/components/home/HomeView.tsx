@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { getHomeLayout, saveHomeLayout } from "../../lib/db/homeLayout";
 import type { HomeWidgetInstance } from "../../lib/db/schema";
 import { IconPlus } from "../icons";
+import { LogWorkoutSheet } from "../LogWorkoutSheet";
 import { PageHeader } from "../PageHeader";
 import { NutritionSheet } from "./NutritionSheet";
 import { getWidgetDefinition } from "./registry";
@@ -13,16 +14,18 @@ import "./home.css";
 interface Props {
   onNavigate: (route: HomeRoute) => void;
   onOpenPlanDay: (dayId: string) => void;
+  onBuildFromScratch: (date: string) => void;
 }
 
 const SWAP_COOLDOWN_MS = 200;
 
-export function HomeView({ onNavigate, onOpenPlanDay }: Props) {
+export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch }: Props) {
   const [widgets, setWidgets] = useState<HomeWidgetInstance[] | null>(null);
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [nutritionOpen, setNutritionOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
   /** Bumped when a sheet that can change data closes, so widgets refetch. */
   const [dataVersion, setDataVersion] = useState(0);
   const lastSwap = useRef(0);
@@ -41,6 +44,7 @@ export function HomeView({ onNavigate, onOpenPlanDay }: Props) {
 
   function navigate(route: HomeRoute) {
     if (route === "nutrition") setNutritionOpen(true);
+    else if (route === "log-workout") setLogOpen(true);
     else onNavigate(route);
   }
 
@@ -140,6 +144,14 @@ export function HomeView({ onNavigate, onOpenPlanDay }: Props) {
             setNutritionOpen(false);
             setDataVersion((v) => v + 1);
           }}
+        />
+      )}
+      {logOpen && (
+        <LogWorkoutSheet
+          onClose={() => setLogOpen(false)}
+          onSelectDay={onOpenPlanDay}
+          onBuildFromScratch={onBuildFromScratch}
+          onChanged={async () => setDataVersion((v) => v + 1)}
         />
       )}
       {adding && (
