@@ -6,7 +6,7 @@ interface Props {
   onOpenSettings: () => void;
 }
 
-/** Screen-title row shared by the three bottom-tab screens (Calendar/Goals/Trends) — big bold title + optional subtitle on the left, the persistent ☰ Settings entry point on the right, in one row (REDESIGN-strong.md §2). */
+/** Screen-title row shared by Home and Workouts — big bold title + optional subtitle on the left, the ☰ button that opens the side menu on the right, in one row (REDESIGN-strong.md §2). */
 export function PageHeader({ title, subtitle, onOpenSettings }: Props) {
   return (
     <div className="page-header">

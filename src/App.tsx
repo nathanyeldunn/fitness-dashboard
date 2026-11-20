@@ -2,15 +2,15 @@ import { useState } from "react";
 import "./App.css";
 import { WorkoutLogView } from "./components/WorkoutLogView";
 import { CustomWorkoutView } from "./components/CustomWorkoutView";
-import { DataDashboard } from "./components/DataDashboard";
-import { WorkoutsView } from "./components/WorkoutsView";
+import { WorkoutsView, type WorkoutsTab } from "./components/WorkoutsView";
 import { WorkoutDetailView } from "./components/WorkoutDetailView";
-import { SettingsView } from "./components/SettingsView";
-import { IconDumbbell, IconHome, IconTrends } from "./components/icons";
+import { SettingsView, type SettingsSection } from "./components/SettingsView";
+import { MenuContext } from "./components/MenuContext";
+import { SideMenu, type MenuTarget } from "./components/SideMenu";
 import { HomeView } from "./components/home/HomeView";
 import type { HomeRoute } from "./components/home/types";
 
-type Tab = "home" | "workouts" | "trends";
+type Tab = "home" | "workouts";
 
 type ActiveWorkout = { type: "plan"; dayId: string } | { type: "custom"; date: string };
 
@@ -22,16 +22,39 @@ function App() {
   const [activeWorkout, setActiveWorkout] = useState<ActiveWorkout | null>(null);
   const [historyDetail, setHistoryDetail] = useState<HistoryDetail | null>(null);
   const [homeExpanded, setHomeExpanded] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>("home");
+  const [workoutsTab, setWorkoutsTab] = useState<WorkoutsTab>("workouts");
+  /** Bumped on each menu pick so Workouts/Settings remount on the chosen sub-page. */
+  const [navKey, setNavKey] = useState(0);
+
+  const currentTarget: MenuTarget =
+    tab === "workouts" ? { kind: "workouts", tab: workoutsTab } : homeExpanded ? { kind: "screen", id: homeExpanded } : { kind: "home" };
+
+  function selectFromMenu(t: MenuTarget) {
+    setMenuOpen(false);
+    setNavKey((k) => k + 1);
+    if (t.kind === "settings") {
+      setSettingsSection(t.section);
+      setSettingsOpen(true);
+    } else if (t.kind === "workouts") {
+      setWorkoutsTab(t.tab);
+      setTab("workouts");
+    } else {
+      setHomeExpanded(t.kind === "screen" ? t.id : null);
+      setTab("home");
+    }
+  }
+
+  const menu = menuOpen ? <SideMenu current={currentTarget} onSelect={selectFromMenu} onClose={() => setMenuOpen(false)} /> : null;
 
   if (settingsOpen) {
     return (
       <main className="app-shell">
-        <SettingsView onBack={() => setSettingsOpen(false)} />
+        <SettingsView key={navKey} initialSection={settingsSection} onBack={() => setSettingsOpen(false)} />
       </main>
     );
   }
-
-  const showTabBar = !activeWorkout;
 
   if (historyDetail) {
     return (
@@ -46,6 +69,7 @@ function App() {
   }
 
   return (
+    <MenuContext.Provider value={() => setMenuOpen(true)}>
     <main className="app-shell">
       <div style={{ display: activeWorkout ? "none" : "block" }}>
         {tab === "home" && (
@@ -56,9 +80,9 @@ function App() {
             expanded={homeExpanded}
             onExpandedChange={setHomeExpanded}
             onNavigate={(route: HomeRoute) => {
-              if (route === "settings") setSettingsOpen(true);
+              if (route === "settings") setMenuOpen(true);
               else if (route === "log-workout" || route === "log-food" || route === "expand-today-workout" || route === "expand-calendar" || route === "expand-protein" || route === "expand-water" || route === "expand-weekly-training" || route === "expand-supplements" || route === "expand-micronutrients" || route === "expand-bodyweight" || route === "expand-club" || route === "expand-one-rep-max" || route === "expand-strength-score" || route === "expand-body-map" || route === "expand-weekly-volume" || route === "expand-streak" || route === "expand-trends") return;
-              else setTab(route);
+              else if (route === "trends") { setHomeExpanded("trends"); setTab("home"); } else setTab(route);
             }}
           />
         )}
@@ -84,7 +108,9 @@ function App() {
 
       {tab === "workouts" && (
         <WorkoutsView
-          onOpenSettings={() => setSettingsOpen(true)}
+          key={navKey}
+          initialTab={workoutsTab}
+          onOpenSettings={() => setMenuOpen(true)}
           onOpenWorkout={(entry) => setHistoryDetail(entry)}
           onStartCustomWorkout={(date) => {
             setTab("home");
@@ -93,37 +119,9 @@ function App() {
         />
       )}
 
-      {tab === "trends" && <DataDashboard onOpenSettings={() => setSettingsOpen(true)} />}
-
-      {showTabBar && (
-        <nav className="bottom-tab-bar">
-          <button
-            type="button"
-            className={tab === "workouts" ? "bottom-tab-bar__tab bottom-tab-bar__tab--active" : "bottom-tab-bar__tab"}
-            onClick={() => setTab("workouts")}
-          >
-            <IconDumbbell className="bottom-tab-bar__icon bottom-tab-bar__icon--barbell" />
-            <span>Workouts</span>
-          </button>
-          <button
-            type="button"
-            className="bottom-tab-bar__center"
-            aria-current={tab === "home"}
-            onClick={() => setTab("home")}
-          >
-            <IconHome className="bottom-tab-bar__center-icon" />
-          </button>
-          <button
-            type="button"
-            className={tab === "trends" ? "bottom-tab-bar__tab bottom-tab-bar__tab--active" : "bottom-tab-bar__tab"}
-            onClick={() => setTab("trends")}
-          >
-            <IconTrends className="bottom-tab-bar__icon" />
-            <span>Trends</span>
-          </button>
-        </nav>
-      )}
+      {!activeWorkout && menu}
     </main>
+    </MenuContext.Provider>
   );
 }
 

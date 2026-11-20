@@ -335,9 +335,6 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
     <div className={editing ? "home-view home-view--editing" : "home-view"}>
       <PageHeader title="Home" onOpenSettings={() => onNavigate("settings")} />
       <div className="home-toolbar">
-        <button type="button" className="home-pill" onClick={() => onExpandedChange("calendar")}>
-          Calendar
-        </button>
         {editing && (
           <button type="button" className="home-pill" onClick={() => setAdding(true)}>
             + Add widget

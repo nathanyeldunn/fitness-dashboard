@@ -10,9 +10,11 @@ interface Props {
   onOpenWorkout: (entry: { dayId: string | null; customWorkoutId: string | null }) => void;
   /** Opens the from-scratch/template workout on this date in the logger. */
   onStartCustomWorkout: (date: string) => void;
+  /** Sub-page to show first (from the side menu). */
+  initialTab?: WorkoutsTab;
 }
 
-type WorkoutsTab = "exercises" | "workouts" | "templates" | "plans";
+export type WorkoutsTab = "exercises" | "workouts" | "templates" | "plans";
 
 const TABS: { key: WorkoutsTab; label: string }[] = [
   { key: "exercises", label: "Exercises" },
@@ -22,8 +24,8 @@ const TABS: { key: WorkoutsTab; label: string }[] = [
 ];
 
 /** Home of the bottom bar's Workouts tab: per-exercise history, finished-workout history, and saved templates, and plans. */
-export function WorkoutsView({ onOpenSettings, onOpenWorkout, onStartCustomWorkout }: Props) {
-  const [tab, setTab] = useState<WorkoutsTab>("workouts");
+export function WorkoutsView({ onOpenSettings, onOpenWorkout, onStartCustomWorkout, initialTab = "workouts" }: Props) {
+  const [tab, setTab] = useState<WorkoutsTab>(initialTab);
 
   return (
     <div className="workouts-view">

@@ -5,7 +5,7 @@ import { TdeeSettings } from "./TdeeSettings";
 import { TrainingMaxesSettings } from "./TrainingMaxesSettings";
 import { IconChevronLeft, IconDumbbell, IconGoals, IconLink, IconTrends } from "./icons";
 
-type SettingsSection = "home" | "goals" | "trainingMaxes" | "tdee" | "backup";
+export type SettingsSection = "home" | "goals" | "trainingMaxes" | "tdee" | "backup";
 
 const SECTION_TITLES: Record<Exclude<SettingsSection, "home">, string> = {
   goals: "Daily & Weekly Goals",
@@ -16,10 +16,12 @@ const SECTION_TITLES: Record<Exclude<SettingsSection, "home">, string> = {
 
 export interface SettingsViewProps {
   onBack: () => void;
+  /** Section to open first (from the side menu). */
+  initialSection?: SettingsSection;
 }
 
-export function SettingsView({ onBack }: SettingsViewProps) {
-  const [section, setSection] = useState<SettingsSection>("home");
+export function SettingsView({ onBack, initialSection = "home" }: SettingsViewProps) {
+  const [section, setSection] = useState<SettingsSection>(initialSection);
 
   return (
     <div className="settings-view">
@@ -28,7 +30,7 @@ export function SettingsView({ onBack }: SettingsViewProps) {
           type="button"
           className="page-header__menu-btn"
           aria-label="Back"
-          onClick={() => (section === "home" ? onBack() : setSection("home"))}
+          onClick={() => (section === "home" || section === initialSection ? onBack() : setSection("home"))}
         >
           <IconChevronLeft width={20} height={20} />
         </button>

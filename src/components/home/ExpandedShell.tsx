@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { IconChevronLeft } from "../icons";
+import { IconChevronLeft, IconMenu } from "../icons";
+import { useOpenMenu } from "../MenuContext";
 
 interface Props {
   title: string;
@@ -12,6 +13,7 @@ interface Props {
 
 /** Full-page frame for a widget's expanded view: back to Home, title, content. Shared by every widget's expanded view. */
 export function ExpandedShell({ title, subtitle, onBack, backLabel = "Home", children }: Props) {
+  const openMenu = useOpenMenu();
   return (
     <div className="expanded">
       <div className="expanded__bar">
@@ -23,7 +25,13 @@ export function ExpandedShell({ title, subtitle, onBack, backLabel = "Home", chi
           <h1>{title}</h1>
           {subtitle && <p>{subtitle}</p>}
         </div>
-        <span className="expanded__spacer" />
+        {openMenu ? (
+          <button type="button" className="expanded__menu" aria-label="Menu" onClick={openMenu}>
+            <IconMenu width={20} height={20} />
+          </button>
+        ) : (
+          <span className="expanded__spacer" />
+        )}
       </div>
       {children}
     </div>

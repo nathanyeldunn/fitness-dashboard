@@ -2,7 +2,7 @@
   max-width: 640px;
   margin: 0 auto;
   padding: calc(var(--space-5) + env(safe-area-inset-top)) calc(var(--space-5) + env(safe-area-inset-right))
-    calc(100px + env(safe-area-inset-bottom) * 0.5) calc(var(--space-5) + env(safe-area-inset-left));
+    calc(48px + env(safe-area-inset-bottom) * 0.5) calc(var(--space-5) + env(safe-area-inset-left));
   min-height: 100svh;
 }
 
@@ -46,80 +46,6 @@
 .page-header__menu-btn:hover {
   background: var(--surface);
   color: var(--accent);
-}
-
-/* Bottom tab bar (ROLLOUT-PLAN.md Phase 2) — Goals / Calendar / Trends, with
- * Calendar centered and raised as the app's focal point. Hidden while a
- * workout is actively being logged (full-screen drill-in). */
-.bottom-tab-bar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  max-width: 640px;
-  margin: 0 auto;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-around;
-  background: var(--surface);
-  border-top: 1px solid var(--border-hairline);
-  padding: 6px calc(var(--space-4) + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom) * 0.5)
-    calc(var(--space-4) + env(safe-area-inset-left));
-  z-index: 40;
-}
-
-.bottom-tab-bar__tab {
-  background: transparent;
-  border: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 500;
-  padding: 4px 18px;
-  border-radius: var(--radius-sm);
-  transition: color 0.12s ease;
-}
-
-.bottom-tab-bar__tab:hover {
-  background: transparent;
-  color: var(--text);
-}
-
-.bottom-tab-bar__tab--active {
-  color: var(--accent);
-}
-
-.bottom-tab-bar__icon {
-  width: 24px;
-  height: 24px;
-}
-
-.bottom-tab-bar__center {
-  position: relative;
-  top: -22px;
-  flex-shrink: 0;
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  background: var(--accent);
-  border: 4px solid var(--bg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
-}
-
-.bottom-tab-bar__center:hover {
-  background: var(--accent-hover);
-}
-
-.bottom-tab-bar__center-icon {
-  width: 27px;
-  height: 27px;
 }
 
 /* Settings screen (ROLLOUT-PLAN.md Phase 2 stub — reached via the persistent
@@ -3496,13 +3422,6 @@ a:focus-visible,
   gap: var(--space-3);
 }
 
-/* The filled barbell glyph is short and wide, so it needs a larger box than the outlined icons to carry the same visual weight; negative margin keeps the label baseline aligned. */
-.bottom-tab-bar__icon--barbell {
-  width: 30px;
-  height: 30px;
-  margin: -3px 0;
-}
-
 /* Custom plan builder */
 .custom-plan { display: flex; flex-direction: column; gap: 12px; }
 .custom-plan__block { display: flex; flex-direction: column; gap: 8px; }
@@ -3717,3 +3636,17 @@ a:focus-visible,
 .app-shell:has(.home-view) {
   max-width: 880px;
 }
+
+/* Side menu (replaces the bottom tab bar) */
+.side-menu { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.side-menu--open { pointer-events: auto; }
+.side-menu__backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0); backdrop-filter: blur(0); -webkit-backdrop-filter: blur(0); transition: background 0.22s ease, backdrop-filter 0.22s ease, -webkit-backdrop-filter 0.22s ease; }
+.side-menu--open .side-menu__backdrop { background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.side-menu__panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(82vw, 320px); background: var(--surface); border-radius: 24px 0 0 24px; padding: calc(16px + env(safe-area-inset-top)) 0 calc(16px + env(safe-area-inset-bottom)); overflow-y: auto; transform: translateX(100%); transition: transform 0.22s ease; }
+.side-menu--open .side-menu__panel { transform: translateX(0); }
+.side-menu__head { display: flex; align-items: center; justify-content: space-between; padding: 0 16px 8px; }
+.side-menu__head h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.side-menu__close { background: var(--surface-raised); border: 0; border-radius: 10px; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); padding: 0; }
+.side-menu__label { margin: 14px 16px 4px; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.side-menu__item { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 0; padding: 11px 16px; font-size: 15px; color: var(--text); }
+.side-menu__item--on { background: var(--accent-muted-bg); color: var(--accent); }
