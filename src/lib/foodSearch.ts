@@ -74,10 +74,6 @@ function dataTypePriority(dataType: string | undefined): number {
   return dataType !== undefined && dataType in DATA_TYPE_PRIORITY ? DATA_TYPE_PRIORITY[dataType] : 4;
 }
 
-interface UsdaSearchResponse {
-  foods?: UsdaFood[];
-}
-
 /**
  * A unit a food's amount can be logged in, always expressed as grams-per-one-unit
  * so callers can compute total grams as `quantity * gramsPerUnit`. "Grams" is
@@ -249,17 +245,6 @@ export function portionsFromDetail(data: UsdaFoodCacheRecord): FoodPortion[] {
   }
 
   return portions;
-}
-
-export async function searchUSDA(query: string, apiKey: string): Promise<FoodSearchResult[]> {
-  const url = `https://api.nal.usda.gov/fdc/v1/foods/search?query=${encodeURIComponent(query)}&pageSize=25&api_key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url);
-  if (!res.ok) {
-    if (res.status === 403) throw new Error("USDA API key was rejected — double check it's correct.");
-    throw new Error(`USDA search failed (${res.status})`);
-  }
-  const data: UsdaSearchResponse = await res.json();
-  return parseSearchFoods(data.foods ?? []);
 }
 
 /** Keeps foods with all four macros, USDA-type-prioritized (stable sort); shared by direct and proxied searches. */

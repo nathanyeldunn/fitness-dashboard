@@ -281,17 +281,6 @@ export async function logQuickFood(
   await db.foodLogEntries.add(entry);
 }
 
-const NUTRITION_SETTINGS_ID = "singleton";
-
-export async function getUsdaApiKey(): Promise<string | null> {
-  const settings = await db.nutritionSettings.get(NUTRITION_SETTINGS_ID);
-  return settings?.usdaApiKey ?? null;
-}
-
-export async function setUsdaApiKey(usdaApiKey: string | null): Promise<void> {
-  await db.nutritionSettings.put({ id: NUTRITION_SETTINGS_ID, usdaApiKey });
-}
-
 export async function updateLogEntryServings(entryId: string, servings: number): Promise<void> {
   await db.foodLogEntries.update(entryId, { servings });
 }

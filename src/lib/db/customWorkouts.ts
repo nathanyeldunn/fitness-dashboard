@@ -1,5 +1,5 @@
 import { db } from "./database";
-import type { CanonicalLift, CustomExerciseRecord, CustomWorkoutRecord } from "./schema";
+import type { CustomExerciseRecord, CustomWorkoutRecord } from "./schema";
 
 function makeId(prefix: string): string {
   return `${prefix}_${crypto.randomUUID()}`;
@@ -133,10 +133,6 @@ type CustomExercisePatch = Partial<
 
 export async function updateCustomExercise(id: string, patch: CustomExercisePatch): Promise<void> {
   await db.customExercises.update(id, patch);
-}
-
-export async function setCustomExerciseCanonicalLift(id: string, lift: CanonicalLift | null): Promise<void> {
-  await db.customExercises.update(id, { canonicalLift: lift });
 }
 
 /** Deletes one exercise and its logged performed sets. */

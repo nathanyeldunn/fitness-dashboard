@@ -72,29 +72,12 @@ export async function logSupplement(
   await db.supplementLogEntries.add(entry);
 }
 
-/** Logs a one-off dose without saving it to the reusable supplement list. */
-export async function logQuickSupplement(name: string, doseLabel: string, loggedDate: string): Promise<void> {
-  const entry: SupplementLogEntryRecord = {
-    id: makeId("supplementlog"),
-    supplementId: null,
-    name,
-    doseLabel,
-    loggedDate,
-    loggedAt: new Date().toISOString(),
-  };
-  await db.supplementLogEntries.add(entry);
-}
-
 export async function deleteSupplementLogEntry(entryId: string): Promise<void> {
   await db.supplementLogEntries.delete(entryId);
 }
 
 export async function getSupplementLogEntriesForDate(loggedDate: string): Promise<SupplementLogEntryRecord[]> {
   return db.supplementLogEntries.where("loggedDate").equals(loggedDate).sortBy("loggedAt");
-}
-
-export async function getSupplementLogEntriesInRange(startISO: string, endISO: string): Promise<SupplementLogEntryRecord[]> {
-  return db.supplementLogEntries.where("loggedDate").between(startISO, endISO, true, true).toArray();
 }
 
 /** How many saved supplements are logged for the date, matched by supplementId (one-off doses don't count toward the list). */

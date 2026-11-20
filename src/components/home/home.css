@@ -191,22 +191,6 @@
   flex-direction: column;
   gap: var(--space-2);
 }
-.home-gallery__item {
-  width: 100%;
-  text-align: left;
-  background: var(--surface-raised);
-  border: none;
-  border-radius: var(--radius-md);
-  padding: var(--space-3) var(--space-4);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  color: var(--text);
-}
-.home-gallery__item span {
-  color: var(--text-muted);
-  font-size: var(--fs-secondary);
-}
 .home-config {
   display: flex;
   flex-direction: column;
@@ -525,16 +509,6 @@
 }
 .ww__spacer {
   flex: 1;
-}
-.ww__presets {
-  display: flex;
-  gap: 8px;
-}
-.ww__preset {
-  flex: 1;
-  margin-top: 0;
-  padding: 7px 0;
-  text-align: center;
 }
 
 /* Bodyweight widget */
@@ -983,18 +957,11 @@
 .wv__val--wide { width: 78px; }
 
 /* Today's targets widget */
-.tt__lift { margin-top: 6px; font-size: 16px; font-weight: 500; line-height: 1.2; }
-.tt__big { margin-top: 4px; }
-.tt__none { margin-top: 6px; }
 .tt__w { font-weight: 500; }
 .tt__tag { display: inline-block; border-radius: 8px; padding: 1px 7px; font-size: 11px; font-weight: 400; background: rgba(59, 153, 252, 0.15); color: var(--accent); }
 .tt__tag--double { background: rgba(139, 92, 246, 0.18); color: #a78bfa; }
-.tt__list { list-style: none; margin: 4px 0 0; padding: 0; }
-.tt__list--scroll { overflow-y: auto; flex: 1; min-height: 0; }
-.tt__line, .tt__btn { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; font-size: 13px; border-bottom: 0.5px solid var(--border-hairline); width: 100%; }
-.tt__line:last-child { border-bottom: 0; }
+.tt__btn { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; font-size: 13px; border-bottom: 0.5px solid var(--border-hairline); width: 100%; }
 .tt__btn { background: none; border: 0; border-bottom: 0.5px solid var(--border-hairline); color: inherit; text-align: left; font: inherit; font-size: 13px; cursor: pointer; border-radius: 0; }
-.tt__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tt__flag { color: var(--warning); }
 .tt__why { font-size: 11px; color: var(--text-muted); line-height: 1.35; padding: 2px 0 8px; }
 .tt__why-flag { color: var(--warning); }

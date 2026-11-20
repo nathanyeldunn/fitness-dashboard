@@ -226,7 +226,7 @@ button.btn-toggle {
   background: transparent;
   border: 1px solid var(--accent);
   color: var(--accent);
-  border-radius: var(--radius-pill);
+  border-radius: 10px;
   padding: 11px 22px;
   font-size: var(--fs-body);
   font-weight: 400;
@@ -250,17 +250,6 @@ button.btn-toggle[aria-pressed="true"]:hover {
 button.btn-toggle--sm {
   padding: 6px 14px;
   font-size: var(--fs-secondary);
-}
-
-button.btn-toggle--icon {
-  width: 44px;
-  height: 44px;
-  padding: 0 0 2px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--fs-section);
-  line-height: 1;
 }
 
 button:disabled {
@@ -344,7 +333,7 @@ a:focus-visible,
   border: none;
   background: transparent;
   color: var(--text-muted);
-  border-radius: var(--radius-pill);
+  border-radius: 10px;
   padding: 8px 14px;
 }
 
@@ -528,13 +517,6 @@ a:focus-visible,
   padding: 8px 10px;
 }
 
-.day-card__1rm {
-  font-size: var(--fs-secondary);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .day-card__meta {
   font-size: var(--fs-secondary);
   color: var(--text-muted);
@@ -672,16 +654,6 @@ a:focus-visible,
   background: var(--surface);
 }
 
-.picker__item--rest {
-  color: var(--text);
-  cursor: default;
-}
-
-.picker__item--rest:hover {
-  border-color: var(--border-hairline);
-  background: var(--surface-raised);
-}
-
 /* Independent 1RM tests */
 
 .independent-tests__panel {
@@ -749,27 +721,6 @@ a:focus-visible,
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-}
-
-.training-maxes-settings__plans {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.training-maxes-settings__plan {
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border-hairline);
-}
-
-.training-maxes-settings__plan:first-child {
-  padding-top: 0;
-  border-top: none;
-}
-
-.training-maxes-settings__plan h4 {
-  margin: 0;
-  color: var(--text);
 }
 
 /* Plan starting maxes */
@@ -1426,10 +1377,6 @@ a:focus-visible,
 
 /* Build-a-workout-from-scratch */
 
-.workout-log__from-scratch {
-  margin-top: var(--space-4);
-}
-
 .custom-workout-view__title {
   font-family: var(--display);
   font-size: var(--fs-page-title);
@@ -1455,19 +1402,6 @@ a:focus-visible,
 
 .custom-workout-view__delete {
   margin-top: var(--space-6);
-}
-
-.custom-exercise-card__name {
-  flex: 1 1 100%;
-  font-family: var(--display);
-  font-size: var(--fs-section);
-  font-weight: 600;
-  letter-spacing: normal;
-  color: var(--text);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-raised);
-  padding: 8px 12px;
 }
 
 /* Secondary (variation input, under the exercise name) — small, muted, no
@@ -1518,19 +1452,7 @@ a:focus-visible,
   padding-top: var(--space-3);
 }
 
-.day-detail__manual-rest {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
 /* Calendar */
-
-.calendar-view {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
 
 .calendar-view__toolbar {
   display: flex;
@@ -1574,20 +1496,6 @@ a:focus-visible,
   background: var(--surface-raised);
   color: var(--text);
   font-size: var(--fs-body);
-}
-
-.overlap-warning {
-  border: 1px solid var(--warning-bg);
-  background: var(--warning-bg);
-  border-radius: var(--radius-md);
-  padding: 12px 14px;
-  font-size: var(--fs-secondary);
-  color: var(--warning);
-}
-
-.overlap-warning ul {
-  margin: 6px 0;
-  padding-left: 20px;
 }
 
 .weekday-picker {
@@ -1647,13 +1555,6 @@ a:focus-visible,
 
 /* Wraps the month header + grid + legend as one elevated card (mockup's
  * calendar .card), instead of the grid sitting flat on the page canvas. */
-.month-card {
-  background: var(--surface);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4);
-  margin-top: var(--space-4);
-}
 
 .month-grid__header {
   display: flex;
@@ -1810,15 +1711,6 @@ a:focus-visible,
   color: var(--text);
 }
 
-.month-grid__cell--missed {
-  border-color: var(--warning);
-}
-
-.month-grid__cell--skipped {
-  border-style: dashed;
-  opacity: 0.7;
-}
-
 /* Selected day: solid fill so it stays distinct from other states. */
 .month-grid__cell--selected {
   background: var(--accent);
@@ -1838,26 +1730,6 @@ a:focus-visible,
 }
 
 /* Day-type legend below the grid, inside the same card (mockup .legend-key). */
-.month-grid__legend {
-  display: flex;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-  margin-top: var(--space-3);
-}
-
-.month-grid__legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.month-grid__legend svg {
-  width: 12px;
-  height: 12px;
-}
 
 /* Today card (ROLLOUT-PLAN.md Phase 4) — a lean, always-visible summary of
  * today's scheduled training day sitting right below the month grid, with a
@@ -1865,13 +1737,6 @@ a:focus-visible,
  * day-detail sheet (Nutrition/water/supplements/etc., opened by tapping a
  * grid cell) stays the deeper drill-in — this card only surfaces the fast
  * path for the single most common action: starting today's workout. */
-.today-card {
-  background: var(--surface);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4);
-  margin-top: var(--space-4);
-}
 
 /* Shared "label ... value" row (mockup .goal-row) — used by the Today card
  * and the Trends bar-chart header. */
@@ -1882,62 +1747,11 @@ a:focus-visible,
   gap: var(--space-3);
 }
 
-.goal-row .val {
-  font-size: var(--fs-secondary);
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.today-card .goal-row .label {
-  font-size: 15.5px;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.today-card__footnote {
-  margin: 2px 0 var(--space-3);
-  color: var(--text-muted);
-  font-size: var(--fs-secondary);
-}
-
-.today-card button {
-  width: 100%;
-}
-
 .day-detail {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   align-items: stretch;
-}
-
-.day-detail__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  width: 100%;
-  gap: 12px;
-}
-
-.day-detail__title {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
-
-.day-detail__title p {
-  margin: 0;
-}
-
-.day-detail__header strong {
-  font-family: var(--display);
-  font-size: var(--fs-section);
-  font-weight: 600;
-  letter-spacing: normal;
-  color: var(--text);
 }
 
 .day-detail__actions {
@@ -1957,71 +1771,9 @@ a:focus-visible,
   padding: 0;
 }
 
-.check-in-section .daily-totals__protein {
-  font-family: var(--sans);
-  font-size: var(--fs-card-title);
-  font-weight: 400;
-  letter-spacing: normal;
-  line-height: 1.24;
-}
-
-.check-in-section .nutrition-view {
-  gap: var(--space-3);
-}
-
 .check-in-section .calendar-view__toolbar button {
   padding: 6px 14px;
   font-size: var(--fs-secondary);
-}
-
-.day-detail__no-plan {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.day-detail__rest-days {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.schedule-day__shift {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text);
-}
-
-.schedule-day__shift-input {
-  width: 48px;
-  padding: 3px 6px;
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-sm);
-  background: var(--surface-raised);
-  color: var(--text);
-}
-
-.badge--completed {
-  background: var(--accent-muted-bg);
-  color: var(--accent);
-}
-
-.badge--missed {
-  background: var(--warning-bg);
-  color: var(--warning);
-}
-
-.badge--skipped {
-  background: var(--surface);
-  color: var(--text-muted);
-  text-decoration: line-through;
-}
-
-.badge--scheduled {
-  background: var(--surface);
-  color: var(--text-muted);
 }
 
 .day-sheet-backdrop {
@@ -2100,34 +1852,9 @@ a:focus-visible,
 
 /* Nutrition */
 
-.nutrition-view {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
 /* Sub-tab toggle (Nutrition's Log/Recipes) — was entirely unstyled before
  * this pass, falling back to the generic secondary-button look with no
  * active-state distinction. Now a small chip-pill pair. */
-.app-nav {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 4px;
-}
-
-.app-nav__tab {
-  padding: 6px 14px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  color: var(--text-muted);
-  font-size: var(--fs-secondary);
-  font-weight: 700;
-}
-
-.app-nav__tab--active {
-  background: var(--accent-muted-bg);
-  color: var(--accent);
-}
 
 .recipe-manager__list {
   list-style: none;
@@ -2213,160 +1940,8 @@ a:focus-visible,
   gap: 6px;
 }
 
-.daily-totals__protein {
-  font-family: var(--display);
-  font-size: var(--fs-page-title);
-  font-weight: 600;
-  letter-spacing: normal;
-  color: var(--text);
-  line-height: 1.05;
-}
-
-.daily-totals__protein--met {
-  color: var(--text);
-}
-
-.daily-totals__row {
-  display: flex;
-  gap: var(--space-4);
-  font-size: var(--fs-secondary);
-  color: var(--text-muted);
-  margin-top: 4px;
-}
-
-.food-log__entries {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.food-log-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 10px 12px;
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  font-size: var(--fs-secondary);
-}
-
-.food-log-row__name {
-  font-weight: 600;
-  color: var(--text);
-  flex: 1 1 160px;
-}
-
-.food-log-row__servings {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text);
-}
-
-.food-log-row__servings input {
-  width: 44px;
-  height: 30px;
-  padding: 0 6px;
-  border: none;
-  border-radius: 7px;
-  background: var(--surface-raised);
-  color: var(--text);
-  font-weight: 700;
-  text-align: center;
-}
-
-.food-log-row__macros {
-  flex-shrink: 0;
-}
-
 /* Daily log — Supplements/Breakfast/Lunch/Dinner/Snacks/Water rows, each its
  * own card (day-detail panel, replacing the old flat food-log list). */
-.daily-log {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.log-row-card {
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  padding: 14px 15px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.log-row-card__header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.log-row-card__icon {
-  display: flex;
-  color: var(--text-muted);
-  flex: none;
-}
-
-.log-row-card__label {
-  font-size: 14.5px;
-  font-weight: 700;
-  color: var(--text);
-  flex: 1;
-}
-
-.log-row-card__summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  color: var(--text-muted);
-}
-
-.log-row-card__header--button {
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  color: inherit;
-}
-
-.log-row-card__chevron {
-  display: flex;
-  flex: none;
-  color: var(--text-muted);
-  transition: transform 0.15s ease;
-}
-
-.log-row-card__chevron--open {
-  transform: rotate(180deg);
-}
-
-.water-row__clear {
-  font-size: 11.5px;
-}
-
-.water-row__presets {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.water-row__custom-input {
-  width: 64px;
-  height: 34px;
-  padding: 0 8px;
-}
 
 /* Recipe builder (Step 3: ingredient-based recipes) */
 
@@ -2525,72 +2100,9 @@ a:focus-visible,
   color: var(--text);
 }
 
-.check-in-weight-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 /* Tap-target exception (REDESIGN-strong.md §1) — bodyweight/water numeric
  * inputs stay at Strong's own real size even though the surrounding layout
  * is dense, so they're easy to hit mid-log. */
-.check-in-weight-row input {
-  width: 100px;
-  height: 44px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 9px;
-  background: var(--surface-raised);
-  color: var(--text);
-  font-size: 15px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.check-in-weight-row button:not(.link-button) {
-  height: 44px;
-  padding: 0 18px;
-  border-radius: 10px;
-  background: var(--accent);
-  color: var(--text);
-  font-weight: 700;
-  font-size: 13.5px;
-}
-
-.check-in-weight-row button:not(.link-button):hover {
-  background: var(--accent-hover);
-}
-
-.check-in-weight-row button:not(.link-button):disabled {
-  background: var(--surface-raised);
-  color: var(--text-disabled);
-}
-
-.check-in-checklist {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-}
-
-.check-in-checklist__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: var(--fs-secondary);
-}
-
-.check-in-checklist__list label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 
 .supplement-manager {
   display: flex;
@@ -2632,19 +2144,6 @@ a:focus-visible,
 
 /* Goals view */
 
-.goals-view {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.goals-view__header {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  margin-top: -8px;
-}
-
 .goals-view__edit {
   display: flex;
   flex-direction: column;
@@ -2675,52 +2174,6 @@ a:focus-visible,
 
 /* Single-column stacked cards, each a compact "label ... value" row (mockup
  * screen 3) — not the previous big-number 2-column tile grid. */
-.goals-view__cards {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.goal-card {
-  position: relative;
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-lg);
-  padding: 14px 15px;
-  background: var(--surface);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.goal-card .goal-row .label {
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.goal-card__val--met {
-  color: var(--success);
-}
-
-.goal-card__footnote {
-  display: flex;
-  gap: 14px;
-  font-size: 11.5px;
-  color: var(--text-muted);
-}
-
-.goal-card__bar {
-  height: 7px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  overflow: hidden;
-}
-
-.goal-card__bar-fill {
-  height: 100%;
-  background: var(--accent);
-  border-radius: var(--radius-pill);
-}
 
 /* Nutrition summary card (day-detail panel) — calorie ring + protein/carbs/
  * fat/water bars for whichever date is open. Colors are scoped here rather
@@ -2729,197 +2182,16 @@ a:focus-visible,
  * duplicate the hex values .data-dashboard uses for --series-protein/
  * --series-bodyweightAvg (those are scoped to .data-dashboard, not global)
  * so this card's macro colors stay visually consistent with Trends. */
-.nutrition-summary {
-  --nutrition-protein: #fb923c;
-  --nutrition-carbs: var(--chart-3);
-  --nutrition-fat: var(--chart-2);
-  --nutrition-water: #14b8a6;
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.nutrition-summary__top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.nutrition-summary__hero {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
 
 /* Bodyweight — pinned to the summary card's top-right corner, deliberately
  * small (this card's focus is calories/macros, not weight trend — that's
  * Trends' job) with auto-save-on-blur instead of its own button/row. */
-.nutrition-summary__weight {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
-  flex: none;
-}
-
-.nutrition-summary__weight-label {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-.nutrition-summary__weight-input {
-  width: 56px;
-  height: 26px;
-  padding: 0 6px;
-  font-size: 12.5px;
-  font-weight: 700;
-  text-align: right;
-}
-
-.nutrition-summary__weight-avg {
-  font-size: 10px;
-  color: var(--text-muted);
-}
-
-.nutrition-summary__ring {
-  position: relative;
-  width: 108px;
-  height: 108px;
-  flex: none;
-}
-
-.nutrition-summary__ring-center {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-}
-
-.nutrition-summary__ring-value {
-  font-family: var(--display);
-  font-size: 22px;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.nutrition-summary__ring-goal {
-  font-size: 10.5px;
-  color: var(--text-muted);
-}
-
-.nutrition-summary__hero-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.nutrition-summary__hero-label {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.nutrition-summary__hero-value {
-  font-family: var(--display);
-  font-size: 26px;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.nutrition-summary__hero-unit {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
-.nutrition-summary__bars {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.nutrition-summary__bar-label {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--text);
-}
 
 /* Data dashboard */
-
-.data-dashboard {
-  /* Categorical line palette (ROLLOUT-PLAN.md Phase 9) — each metric gets its
-   * own assigned color per REDESIGN-strong.md §3 "Charts": --accent primary,
-   * --chart-2 purple, --chart-3 green, plus distinct standalone hues (not
-   * reused from --warning/--danger/--success) for the rest, all tuned to read
-   * clearly against a black canvas. Scoped here (not on .dashboard-chart) so
-   * the metric toggle chips above the chart can also read these as their
-   * own --chip-accent, keeping a metric's pill and its chart line the same
-   * color (ROLLOUT-PLAN.md Phase 12 §1). */
-  --series-squat: var(--accent);
-  --series-bench: var(--chart-2);
-  --series-deadlift: var(--chart-3);
-  --series-ohp: #e8b339;
-  --series-bodyweight: #ec4899;
-  --series-bodyweightAvg: #14b8a6;
-  --series-protein: #fb923c;
-  --series-calories: #22d3ee;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
 
 /* Per-metric colored toggle chips (ROLLOUT-PLAN.md Phase 9) — each metric's
  * pill highlights in that same metric's own chart-line color when active, via
  * the --chip-accent custom property set inline per chip (mockup .chip/.on-a). */
-.chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.chip {
-  padding: 6px 12px 6px 10px;
-  border-radius: var(--radius-pill);
-  font-size: 11.5px;
-  font-weight: 700;
-  background: transparent;
-  border: 1px solid var(--border-hairline);
-  color: var(--text-muted);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.chip:hover {
-  background: var(--surface-raised);
-}
-
-.chip__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex: none;
-}
-
-.chip--on {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--chip-accent) 18%, transparent);
-  color: var(--chip-accent);
-}
-
-.chip--on:hover {
-  background: color-mix(in srgb, var(--chip-accent) 26%, transparent);
-}
 
 .dashboard-chart__label {
   font-size: 13.5px;
@@ -3199,32 +2471,6 @@ a:focus-visible,
 }
 
 /* Micronutrient list inside the nutrition summary card. */
-.micro-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-top: 4px;
-}
-
-.micro-list__group {
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-top: 4px;
-}
-
-.micro-list__note {
-  font-size: 11.5px;
-  color: var(--text-muted);
-  line-height: 1.4;
-}
-
-.micro-list__over {
-  color: var(--danger);
-  font-weight: 700;
-}
 
 /* Nutrient-amount editor (supplement doses, manual recipe ingredients). */
 .micro-editor {
@@ -3524,39 +2770,6 @@ a:focus-visible,
 }
 
 /* Strength strip (1000 lb club) — sits under the Today card; expands in place to the three barbells. */
-.strength-strip {
-  background: var(--surface);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-lg);
-  margin-top: var(--space-4);
-  overflow: hidden;
-}
-.strength-strip__head {
-  display: block;
-  width: 100%;
-  background: none;
-  border: 0;
-  padding: var(--space-4);
-  color: var(--text);
-  text-align: left;
-  font: inherit;
-}
-.strength-strip__head .label { font-size: 15.5px; font-weight: 700; }
-.strength-strip__pill {
-  background: var(--accent-muted-bg);
-  color: var(--accent);
-  border-radius: var(--radius-sm);
-  padding: 2px 8px;
-  font-size: var(--fs-secondary);
-  font-weight: 600;
-}
-.strength-strip__total { font-size: 30px; font-weight: 800; margin: 2px 0 8px; font-variant-numeric: tabular-nums; }
-.strength-strip__total small { font-size: var(--fs-secondary); font-weight: 400; color: var(--text-muted); }
-.strength-strip__track { height: 6px; border-radius: 3px; background: var(--surface-raised); }
-.strength-strip__track > div { height: 100%; border-radius: 3px; background: var(--success); transition: width 0.4s ease; }
-.strength-strip__bars { padding: 0 var(--space-4) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
-.strength-strip__lift { font-size: var(--fs-secondary); font-weight: 600; font-variant-numeric: tabular-nums; }
-.strength-strip__note { margin: 0; font-size: 12px; color: var(--text-muted); }
 .barbell { width: 100%; display: block; }
 
 /* Milestone celebration */
@@ -3597,11 +2810,9 @@ a:focus-visible,
 .muscle-map__group { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--surface-raised); border: 1px solid transparent; color: var(--text); font-size: var(--fs-secondary); }
 .muscle-map__group strong { font-variant-numeric: tabular-nums; }
 .muscle-map__group--on { border-color: var(--accent); }
-.muscle-map__detail { margin-top: var(--space-3); }
 .muscle-map__list { list-style: none; margin: 6px 0 0; padding: 0; font-size: var(--fs-secondary); }
 .muscle-map__list li { display: flex; justify-content: space-between; padding: 4px 0; border-top: 1px solid var(--border-hairline); }
 .muscle-map__list button { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; }
-.muscle-map__tag-btn { width: 100%; margin-top: var(--space-3); }
 .tag-sheet { display: flex; flex-direction: column; gap: var(--space-3); padding-bottom: var(--space-4); }
 .tag-row { background: var(--surface-raised); border-radius: var(--radius-md); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
 .tag-row__controls { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
