@@ -24,6 +24,7 @@ export const devSampleWidget: WidgetDefinition = {
     { id: "b", label: "Page B" },
     { id: "c", label: "Page C" },
   ],
+  category: "Dev",
   route: "trends",
   render: ({ size, settings, page }) => (
     <div className="home-dev-sample" style={{ color: `var(--${String(settings.tone)})` }}>

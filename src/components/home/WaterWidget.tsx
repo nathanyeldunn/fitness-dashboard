@@ -80,6 +80,7 @@ export const waterWidget: WidgetDefinition = {
   description: "Today's water against your goal. Tap to add water.",
   sizes: ["small", "medium"],
   defaultSize: "small",
+  category: "Nutrition",
   route: "expand-water",
   render: (props) => <Water {...props} />,
 };

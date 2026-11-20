@@ -42,6 +42,8 @@ export interface WidgetRenderProps {
   openPlanDay: (dayId: string) => void;
 }
 
+export type WidgetCategory = "Training" | "Nutrition" | "Body" | "Strength" | "Trends" | "Dev";
+
 /** One entry per widget type. Adding a widget = one entry here plus its component. */
 export interface WidgetDefinition {
   id: string;
@@ -56,6 +58,8 @@ export interface WidgetDefinition {
   pagedSizes?: HomeWidgetSize[];
   /** New instances start paged (all pages included). */
   defaultPaged?: boolean;
+  /** Group in the widget directory. */
+  category: WidgetCategory;
   /** Where tapping the widget body goes. */
   route: HomeRoute;
   render: (props: WidgetRenderProps) => ReactNode;

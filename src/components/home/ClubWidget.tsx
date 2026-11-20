@@ -148,6 +148,7 @@ export const clubWidget: WidgetDefinition = {
     { id: "deadlift", label: "Deadlift" },
   ],
   pagedSizes: ["small"],
+  category: "Strength",
   route: "expand-club",
   render: (props) => <Club {...props} />,
 };

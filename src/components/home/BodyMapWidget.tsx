@@ -158,6 +158,7 @@ export const bodyMapWidget: WidgetDefinition = {
   description: "Front and back body map shaded by 12-week e1RM progress per muscle. Small names your most lagging muscle.",
   sizes: ["small", "medium", "large"],
   defaultSize: "medium",
+  category: "Body",
   route: "expand-body-map",
   render: (props) => <BodyMap {...props} />,
 };

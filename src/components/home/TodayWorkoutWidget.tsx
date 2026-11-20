@@ -224,6 +224,7 @@ export const todayWorkoutWidget: WidgetDefinition = {
       default: "on",
     },
   ],
+  category: "Training",
   route: "expand-today-workout",
   render: (props) => <TodayWorkout {...props} />,
 };

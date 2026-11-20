@@ -147,6 +147,7 @@ export const strengthScoreWidget: WidgetDefinition = {
   description: "Big 3 e1RM total, DOTS (bodyweight-adjusted), 30-day change and your per-lift breakdown.",
   sizes: ["small", "medium", "large"],
   defaultSize: "small",
+  category: "Strength",
   route: "expand-strength-score",
   render: (props) => <StrengthScore {...props} />,
 };

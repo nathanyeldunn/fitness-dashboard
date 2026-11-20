@@ -118,6 +118,7 @@ export const weeklyVolumeWidget: WidgetDefinition = {
   description: "Tonnage and hard sets over the last 7 days, with each muscle group's share of the work.",
   sizes: ["small", "medium", "large"],
   defaultSize: "small",
+  category: "Training",
   route: "expand-weekly-volume",
   render: (props) => <WeeklyVolume {...props} />,
 };

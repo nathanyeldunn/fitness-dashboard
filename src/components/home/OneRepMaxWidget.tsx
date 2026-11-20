@@ -139,6 +139,7 @@ export const oneRepMaxWidget: WidgetDefinition = {
   pages: BIG_4.map((l) => ({ id: l, label: LIFT_LABELS[l] })),
   pagedSizes: ["small"],
   defaultPaged: true,
+  category: "Strength",
   route: "expand-one-rep-max",
   render: (props) => <OneRepMax {...props} />,
 };

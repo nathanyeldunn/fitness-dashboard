@@ -1174,3 +1174,112 @@
 .tre__chips { flex-wrap: wrap; }
 .tre__sum { text-align: right; font-size: 12px; }
 .tre__chips .bwe__chip--on .bm__dot { box-shadow: 0 0 0 1.5px #fff; }
+
+/* Widget directory */
+.home-chip {
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--surface-raised);
+  border: none;
+  color: var(--text);
+  white-space: nowrap;
+}
+.home-chip--on {
+  background: var(--accent);
+  color: #fff;
+}
+.home-dir__search {
+  width: 100%;
+  margin: 0 0 var(--space-2);
+}
+.home-dir__chips {
+  scrollbar-width: none;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-bottom: var(--space-2);
+  padding-bottom: 2px;
+}
+.home-dir__group {
+  margin: var(--space-4) 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.home-dir__row {
+  width: 100%;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-bottom: 0.5px solid var(--border-hairline);
+  padding: 10px 0;
+  color: var(--text);
+}
+.home-dir__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.home-dir__text > span {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.home-dir__thumb {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  pointer-events: none;
+  background: #000;
+  border-radius: 14px;
+}
+.home-dir__chips::-webkit-scrollbar {
+  display: none;
+}
+.home-dir__thumb-inner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: center;
+}
+.home-dir__thumb-inner .home-grid {
+  display: block;
+  height: 100%;
+}
+.home-dir__thumb-inner .home-tile {
+  height: 100%;
+}
+.home-dir__badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--accent-muted-bg);
+  color: var(--accent);
+  vertical-align: 1px;
+}
+.home-dir__note {
+  margin: 0 0 var(--space-3);
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--accent-muted-bg);
+  color: var(--accent);
+  font-size: 13px;
+}
+.home-preview {
+  margin-bottom: var(--space-4);
+  background: #000;
+  border-radius: 16px;
+  padding: 14px;
+  justify-content: center;
+}

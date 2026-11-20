@@ -402,6 +402,7 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
       )}
       {adding && (
         <AddWidgetSheet
+          placed={widgets}
           onClose={() => setAdding(false)}
           onAdd={(inst) => {
             update([...widgets, inst]);

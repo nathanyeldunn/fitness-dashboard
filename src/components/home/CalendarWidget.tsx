@@ -93,6 +93,7 @@ export const calendarWidget: WidgetDefinition = {
   description: "Your training calendar: logged days, 1RM results and rest days. Opens the full Calendar.",
   sizes: ["medium", "large"],
   defaultSize: "large",
+  category: "Training",
   route: "expand-calendar",
   render: (props) => <CalendarTile {...props} />,
 };

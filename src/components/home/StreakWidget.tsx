@@ -160,6 +160,7 @@ export const streakWidget: WidgetDefinition = {
   description: "Your protein-goal and training-week streaks, plus your latest estimated-1RM personal records.",
   sizes: ["small", "medium", "large"],
   defaultSize: "small",
+  category: "Strength",
   route: "expand-streak",
   render: (props) => <Streak {...props} />,
 };

@@ -174,6 +174,7 @@ export const supplementsWidget: WidgetDefinition = {
   description: "One toggle for \"took my supplements\", with a per-item list to uncheck what you skipped.",
   sizes: ["small", "medium", "large"],
   defaultSize: "small",
+  category: "Nutrition",
   route: "expand-supplements",
   render: (props) => <Supplements {...props} />,
 };

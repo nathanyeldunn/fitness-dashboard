@@ -2,9 +2,61 @@ import { useState } from "react";
 import type { HomeWidgetInstance, HomeWidgetSize } from "../../lib/db/schema";
 import { Sheet } from "../Sheet";
 import { getWidgetDefinition, getWidgetDefinitions } from "./registry";
-import { newInstance, parseMulti, type WidgetDefinition } from "./types";
+import { WidgetTile } from "./WidgetTile";
+import { newInstance, parseMulti, type WidgetCategory, type WidgetDefinition } from "./types";
 
+const CATEGORIES: WidgetCategory[] = ["Training", "Nutrition", "Body", "Strength", "Trends", "Dev"];
 const SIZE_LABEL: Record<HomeWidgetSize, string> = { small: "Small", medium: "Medium", large: "Large" };
+
+
+const noop = () => {};
+
+/** The real widget at its real size, fed by live data. Taps and drags do nothing. */
+function WidgetPreview({ instance, def }: { instance: HomeWidgetInstance; def: WidgetDefinition }) {
+  return (
+    <div className="home-grid home-preview" style={{ ["--home-unit" as string]: "150px", ["--home-gap" as string]: "12px" }}>
+      <WidgetTile
+        instance={instance}
+        def={def}
+        index={0}
+        editing={false}
+        navigate={noop}
+        openPlanDay={noop}
+        onEnterEdit={noop}
+        onEditInstance={noop}
+        onRemove={noop}
+        onDragOver={noop}
+        onDragEnd={noop}
+      />
+    </div>
+  );
+}
+
+const THUMB = 64;
+const TILE_W: Record<HomeWidgetSize, number> = { small: 156, medium: 324, large: 324 };
+const TILE_H: Record<HomeWidgetSize, number> = { small: 150, medium: 150, large: 312 };
+
+/** Directory thumbnail: the smallest size, shrunk to fit a square. */
+function WidgetThumb({ def }: { def: WidgetDefinition }) {
+  const size = def.sizes.includes("small") ? "small" : def.sizes[0];
+  const scale = Math.min(THUMB / TILE_W[size], THUMB / TILE_H[size]);
+  const inst = { ...newInstance(def), size };
+  return (
+    <div className="home-dir__thumb" aria-hidden="true">
+      <div
+        className="home-dir__thumb-inner"
+        style={{ width: TILE_W[size], height: TILE_H[size], transform: `translate(-50%, -50%) scale(${scale})` }}
+      >
+        <WidgetPreview instance={inst} def={def} />
+      </div>
+    </div>
+  );
+}
+
+function OnHomeBadge({ count }: { count: number }) {
+  if (count === 0) return null;
+  return <span className="home-dir__badge">{count === 1 ? "On Home" : `On Home \u00d7${count}`}</span>;
+}
 
 interface FormProps {
   def: WidgetDefinition;
@@ -24,7 +76,7 @@ function WidgetConfigForm({ def, instance, onChange }: FormProps) {
             <button
               key={s}
               type="button"
-              className={instance.size === s ? "chip chip--on" : "chip"}
+              className={instance.size === s ? "home-chip home-chip--on" : "home-chip"}
               onClick={() => onChange({ ...instance, size: s })}
             >
               {SIZE_LABEL[s]}
@@ -111,15 +163,26 @@ function WidgetConfigForm({ def, instance, onChange }: FormProps) {
 }
 
 interface AddProps {
+  /** Widgets already on Home. Shown as a note only; adding another is never blocked. */
+  placed: HomeWidgetInstance[];
   onAdd: (instance: HomeWidgetInstance) => void;
   onClose: () => void;
 }
 
-/** Widget gallery: pick a type, configure it, add it. */
-export function AddWidgetSheet({ onAdd, onClose }: AddProps) {
+/** Widget directory: search and browse by category, open one to pick size and options, then add it. */
+export function AddWidgetSheet({ placed, onAdd, onClose }: AddProps) {
   const defs = getWidgetDefinitions();
   const [draft, setDraft] = useState<HomeWidgetInstance | null>(null);
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<WidgetCategory | "All">("All");
   const draftDef = draft ? getWidgetDefinition(draft.type) : undefined;
+  const countOf = (id: string) => placed.filter((w) => w.type === id).length;
+
+  const q = query.trim().toLowerCase();
+  const visible = defs.filter(
+    (d) => (category === "All" || d.category === category) && (!q || d.title.toLowerCase().includes(q) || d.description.toLowerCase().includes(q)),
+  );
+  const present = CATEGORIES.filter((c) => defs.some((d) => d.category === c));
 
   return (
     <Sheet onClose={onClose}>
@@ -132,6 +195,12 @@ export function AddWidgetSheet({ onAdd, onClose }: AddProps) {
       {draft && draftDef ? (
         <>
           <p className="muted">{draftDef.description}</p>
+          {countOf(draftDef.id) > 0 && (
+            <p className="home-dir__note">
+              Already on Home{countOf(draftDef.id) > 1 ? ` (${countOf(draftDef.id)})` : ""}. You can still add another.
+            </p>
+          )}
+          <WidgetPreview key={`${draft.size}-${draft.paged}`} instance={draft} def={draftDef} />
           <WidgetConfigForm def={draftDef} instance={draft} onChange={setDraft} />
           <button
             type="button"
@@ -145,16 +214,47 @@ export function AddWidgetSheet({ onAdd, onClose }: AddProps) {
       ) : defs.length === 0 ? (
         <p className="muted">No widgets available yet.</p>
       ) : (
-        <ul className="home-gallery">
-          {defs.map((d) => (
-            <li key={d.id}>
-              <button type="button" className="home-gallery__item" onClick={() => setDraft(newInstance(d))}>
-                <strong>{d.title}</strong>
-                <span>{d.description}</span>
+        <>
+          <input
+            type="search"
+            className="home-dir__search"
+            placeholder="Search widgets"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <div className="home-dir__chips">
+            {(["All", ...present] as const).map((c) => (
+              <button key={c} type="button" className={category === c ? "home-chip home-chip--on" : "home-chip"} onClick={() => setCategory(c)}>
+                {c}
               </button>
-            </li>
-          ))}
-        </ul>
+            ))}
+          </div>
+          {visible.length === 0 && <p className="muted">No widgets match.</p>}
+          {present.map((c) => {
+            const group = visible.filter((d) => d.category === c);
+            if (group.length === 0) return null;
+            return (
+              <section key={c}>
+                <h4 className="home-dir__group">{c}</h4>
+                <ul className="home-gallery">
+                  {group.map((d) => (
+                    <li key={d.id}>
+                      <button type="button" className="home-dir__row" onClick={() => setDraft(newInstance(d))}>
+                        <WidgetThumb def={d} />
+                        <span className="home-dir__text">
+                          <strong>
+                            {d.title} <OnHomeBadge count={countOf(d.id)} />
+                          </strong>
+                          <span>{d.description}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </>
       )}
     </Sheet>
   );
@@ -177,6 +277,7 @@ export function EditWidgetSheet({ instance, onChange, onRemove, onClose }: EditP
           Done
         </button>
       </div>
+      {def && <WidgetPreview key={`${instance.size}-${instance.paged}`} instance={instance} def={def} />}
       {def && <WidgetConfigForm def={def} instance={instance} onChange={onChange} />}
       <button type="button" className="home-config__remove" onClick={onRemove}>
         Remove widget
