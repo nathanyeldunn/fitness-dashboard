@@ -1147,3 +1147,30 @@
 .bwe__chip { background: var(--surface-raised); color: var(--text-muted, #8e8e93); border: 0; border-radius: 10px; padding: 5px 12px; font-size: 12px; }
 .bwe__chip--on, .bwe__chip--on:hover { background: var(--accent); color: #fff; }
 .bwe__chip:hover { background: var(--surface-raised); }
+.bwe__chip--on, .bwe__chip--on:hover { background: var(--accent); color: #fff; }
+
+/* Body map expanded view */
+.bme__counts { display: flex; gap: 14px; font-size: 13px; }
+.bme__tag { width: 100%; background: var(--surface-raised); color: var(--text); border: 0; border-radius: 10px; padding: 12px; font-size: 14px; }
+.bme__tag:hover { background: var(--surface-raised); filter: brightness(1.1); }
+.muscle-map__group:hover { background: var(--surface-raised); }
+
+/* Weekly volume expanded view */
+.wve__big { font-size: 26px; font-weight: 600; display: block; }
+.wve__chart { display: flex; align-items: flex-end; gap: 10px; height: 150px; padding-top: 6px; }
+.wve__col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; font-size: 11px; }
+.wve__col i { display: block; width: 100%; border-radius: 4px; }
+.wve__val { font-size: 11px; }
+
+/* Streak and PRs expanded view */
+.ske__unit { font-size: 14px; font-weight: 400; }
+.ske__strip { display: flex; gap: 4px; }
+.ske__cell { flex: 1; height: 16px; border-radius: 4px; background: var(--surface-raised); }
+.ske__cell--hit { background: var(--success); }
+.ske__cell--train { background: var(--accent); }
+.ske__pr { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border-hairline); }
+
+/* Trends expanded view */
+.tre__chips { flex-wrap: wrap; }
+.tre__sum { text-align: right; font-size: 12px; }
+.tre__chips .bwe__chip--on .bm__dot { box-shadow: 0 0 0 1.5px #fff; }

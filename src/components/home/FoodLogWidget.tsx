@@ -40,7 +40,7 @@ function FoodLog({ navigate }: WidgetRenderProps) {
       )}
       {hidden > 0 && <span className="pw__label">+{hidden} more</span>}
       {entries.length === 0 && (
-        <button type="button" className="pw__log" onClick={() => navigate("nutrition")}>
+        <button type="button" className="pw__log" onClick={() => navigate("log-food")}>
           + Log meal
         </button>
       )}

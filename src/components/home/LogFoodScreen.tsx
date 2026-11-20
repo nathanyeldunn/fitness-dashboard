@@ -38,10 +38,12 @@ function macroLine(entries: FoodLogEntryRecord[]): string {
 interface Props {
   date: string;
   onBack: () => void;
+  /** Text next to the back chevron; defaults to the Protein view it is normally opened from. */
+  backLabel?: string;
 }
 
 /** Log food: the meal-by-meal log reached from the Protein view's Log food button, plus Recipes and Foods management. */
-export function LogFoodScreen({ date, onBack }: Props) {
+export function LogFoodScreen({ date, onBack, backLabel = "Protein" }: Props) {
   const [tab, setTab] = useState<Tab>("log");
   const [entries, setEntries] = useState<FoodLogEntryRecord[]>([]);
   const [recipes, setRecipes] = useState<RecipeRecord[]>([]);
@@ -70,7 +72,7 @@ export function LogFoodScreen({ date, onBack }: Props) {
   const addingLabel = MEALS.find((m) => m.type === adding)?.label ?? "";
 
   return (
-    <ExpandedShell title="Log food" backLabel="Protein" onBack={onBack}>
+    <ExpandedShell title="Log food" backLabel={backLabel} onBack={onBack}>
       {snap && (
         <div className="lf__sticky">
           <div className="expanded__row">

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { HomeWidgetInstance, HomeWidgetSettingValue, HomeWidgetSize } from "../../lib/db/schema";
 
 /** Where tapping a widget (or a shortcut inside one) can send the user. */
-export type HomeRoute = "home" | "calendar" | "workouts" | "trends" | "settings" | "nutrition" | "log-workout" | "expand-today-workout" | "expand-calendar" | "expand-protein" | "expand-water" | "expand-weekly-training" | "expand-supplements" | "expand-micronutrients" | "expand-bodyweight" | "expand-club" | "expand-one-rep-max" | "expand-strength-score";
+export type HomeRoute = "home" | "workouts" | "trends" | "settings" | "log-workout" | "log-food" | "expand-today-workout" | "expand-calendar" | "expand-protein" | "expand-water" | "expand-weekly-training" | "expand-supplements" | "expand-micronutrients" | "expand-bodyweight" | "expand-club" | "expand-one-rep-max" | "expand-strength-score" | "expand-body-map" | "expand-weekly-volume" | "expand-streak" | "expand-trends";
 
 export interface SettingOption {
   value: string;

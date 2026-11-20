@@ -197,6 +197,6 @@ export const trendOverlayWidget: WidgetDefinition = {
       ],
     },
   ],
-  route: "trends",
+  route: "expand-trends",
   render: (props) => <TrendOverlay {...props} />,
 };

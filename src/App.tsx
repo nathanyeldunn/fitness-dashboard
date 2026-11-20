@@ -1,6 +1,5 @@
 import { useState } from "react";
 import "./App.css";
-import { CalendarView } from "./components/CalendarView";
 import { WorkoutLogView } from "./components/WorkoutLogView";
 import { CustomWorkoutView } from "./components/CustomWorkoutView";
 import { DataDashboard } from "./components/DataDashboard";
@@ -11,7 +10,7 @@ import { IconDumbbell, IconHome, IconTrends } from "./components/icons";
 import { HomeView } from "./components/home/HomeView";
 import type { HomeRoute } from "./components/home/types";
 
-type Tab = "home" | "calendar" | "workouts" | "trends";
+type Tab = "home" | "workouts" | "trends";
 
 type ActiveWorkout = { type: "plan"; dayId: string } | { type: "custom"; date: string };
 
@@ -21,7 +20,6 @@ function App() {
   const [tab, setTab] = useState<Tab>("home");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [activeWorkout, setActiveWorkout] = useState<ActiveWorkout | null>(null);
-  const [calendarRefreshSignal, setCalendarRefreshSignal] = useState(0);
   const [historyDetail, setHistoryDetail] = useState<HistoryDetail | null>(null);
   const [homeExpanded, setHomeExpanded] = useState<string | null>(null);
 
@@ -59,18 +57,9 @@ function App() {
             onExpandedChange={setHomeExpanded}
             onNavigate={(route: HomeRoute) => {
               if (route === "settings") setSettingsOpen(true);
-              else if (route === "nutrition" || route === "log-workout" || route === "expand-today-workout" || route === "expand-calendar" || route === "expand-protein" || route === "expand-water" || route === "expand-weekly-training" || route === "expand-supplements" || route === "expand-micronutrients" || route === "expand-bodyweight" || route === "expand-club" || route === "expand-one-rep-max" || route === "expand-strength-score") return;
+              else if (route === "log-workout" || route === "log-food" || route === "expand-today-workout" || route === "expand-calendar" || route === "expand-protein" || route === "expand-water" || route === "expand-weekly-training" || route === "expand-supplements" || route === "expand-micronutrients" || route === "expand-bodyweight" || route === "expand-club" || route === "expand-one-rep-max" || route === "expand-strength-score" || route === "expand-body-map" || route === "expand-weekly-volume" || route === "expand-streak" || route === "expand-trends") return;
               else setTab(route);
             }}
-          />
-        )}
-        {tab === "calendar" && (
-          <CalendarView
-            onSelectDay={(dayId) => setActiveWorkout({ type: "plan", dayId })}
-            onBuildFromScratch={(date) => setActiveWorkout({ type: "custom", date })}
-            onNavigateToImport={() => setSettingsOpen(true)}
-            onOpenSettings={() => setSettingsOpen(true)}
-            refreshSignal={calendarRefreshSignal}
           />
         )}
       </div>
@@ -79,7 +68,6 @@ function App() {
           dayId={activeWorkout.dayId}
           onBack={() => {
             setActiveWorkout(null);
-            setCalendarRefreshSignal((n) => n + 1);
           }}
           onBuildFromScratch={(date) => setActiveWorkout({ type: "custom", date })}
         />
@@ -89,7 +77,6 @@ function App() {
           date={activeWorkout.date}
           onBack={() => {
             setActiveWorkout(null);
-            setCalendarRefreshSignal((n) => n + 1);
           }}
           onOpenPlanDay={(dayId) => setActiveWorkout({ type: "plan", dayId })}
         />

@@ -112,7 +112,7 @@ function Protein({ size, page, navigate }: WidgetRenderProps) {
           </li>
         ))}
       </ul>
-      <button type="button" className="pw__log" onClick={() => navigate("nutrition")}>
+      <button type="button" className="pw__log" onClick={() => navigate("log-food")}>
         + Log meal
       </button>
     </div>

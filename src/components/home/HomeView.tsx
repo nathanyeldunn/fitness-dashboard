@@ -4,7 +4,8 @@ import type { HomeWidgetInstance } from "../../lib/db/schema";
 import { IconPlus } from "../icons";
 import { LogWorkoutSheet } from "../LogWorkoutSheet";
 import { PageHeader } from "../PageHeader";
-import { NutritionSheet } from "./NutritionSheet";
+import { todayISO } from "../../lib/dateUtils";
+import { LogFoodScreen } from "./LogFoodScreen";
 import { WeeklyTrainingExpanded } from "./WeeklyTrainingExpanded";
 import { SupplementsExpanded } from "./SupplementsExpanded";
 import { MicronutrientsExpanded } from "./MicronutrientsExpanded";
@@ -12,6 +13,10 @@ import { BodyweightExpanded } from "./BodyweightExpanded";
 import { ClubExpanded } from "./ClubExpanded";
 import { OneRepMaxExpanded } from "./OneRepMaxExpanded";
 import { StrengthScoreExpanded } from "./StrengthScoreExpanded";
+import { BodyMapExpanded } from "./BodyMapExpanded";
+import { WeeklyVolumeExpanded } from "./WeeklyVolumeExpanded";
+import { StreakExpanded } from "./StreakExpanded";
+import { TrendsExpanded } from "./TrendsExpanded";
 import { WaterExpanded } from "./WaterExpanded";
 import { ProteinExpanded } from "./ProteinExpanded";
 import { CalendarExpanded } from "./CalendarExpanded";
@@ -63,13 +68,17 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
     else if (route === "expand-protein") onExpandedChange("protein");
     else if (route === "expand-water") onExpandedChange("water");
     else if (route === "expand-strength-score") onExpandedChange("strength-score");
+    else if (route === "expand-body-map") onExpandedChange("body-map");
+    else if (route === "expand-weekly-volume") onExpandedChange("weekly-volume");
+    else if (route === "expand-streak") onExpandedChange("streak");
+    else if (route === "expand-trends") onExpandedChange("trends");
     else if (route === "expand-one-rep-max") onExpandedChange("one-rep-max");
     else if (route === "expand-club") onExpandedChange("club");
     else if (route === "expand-bodyweight") onExpandedChange("bodyweight");
     else if (route === "expand-micronutrients") onExpandedChange("micronutrients");
     else if (route === "expand-supplements") onExpandedChange("supplements");
     else if (route === "expand-weekly-training") onExpandedChange("weekly-training");
-    else if (route === "nutrition") setNutritionOpen(true);
+    else if (route === "log-food") setNutritionOpen(true);
     else if (route === "log-workout") setLogOpen(true);
     else onNavigate(route);
   }
@@ -213,6 +222,21 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
     );
   }
 
+  if (nutritionOpen) {
+    return (
+      <div className="home-view">
+        <LogFoodScreen
+          date={todayISO()}
+          backLabel="Home"
+          onBack={() => {
+            setNutritionOpen(false);
+            setDataVersion((v) => v + 1);
+          }}
+        />
+      </div>
+    );
+  }
+
   if (expanded === "one-rep-max") {
     return (
       <div className="home-view">
@@ -235,6 +259,58 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
             setDataVersion((v) => v + 1);
           }}
           onOpenBodyweight={() => onExpandedChange("bodyweight")}
+        />
+      </div>
+    );
+  }
+
+  if (expanded === "trends") {
+    return (
+      <div className="home-view">
+        <TrendsExpanded
+          onBack={() => {
+            onExpandedChange(null);
+            setDataVersion((v) => v + 1);
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (expanded === "streak") {
+    return (
+      <div className="home-view">
+        <StreakExpanded
+          onBack={() => {
+            onExpandedChange(null);
+            setDataVersion((v) => v + 1);
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (expanded === "weekly-volume") {
+    return (
+      <div className="home-view">
+        <WeeklyVolumeExpanded
+          onBack={() => {
+            onExpandedChange(null);
+            setDataVersion((v) => v + 1);
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (expanded === "body-map") {
+    return (
+      <div className="home-view">
+        <BodyMapExpanded
+          onBack={() => {
+            onExpandedChange(null);
+            setDataVersion((v) => v + 1);
+          }}
         />
       </div>
     );
@@ -316,14 +392,6 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
         </div>
       )}
 
-      {nutritionOpen && (
-        <NutritionSheet
-          onClose={() => {
-            setNutritionOpen(false);
-            setDataVersion((v) => v + 1);
-          }}
-        />
-      )}
       {logOpen && (
         <LogWorkoutSheet
           onClose={() => setLogOpen(false)}
