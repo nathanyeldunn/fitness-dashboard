@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { db } from "../lib/db/database";
-import type { ExerciseSetType, PerformedSetRecord, PerformedSetRole } from "../lib/db/schema";
+import type { CanonicalLift, ExerciseSetType, PerformedSetRecord, PerformedSetRole } from "../lib/db/schema";
 import { hasWeightColumn, setTypePlaceholders } from "../lib/setTypes";
 import { IconChevronLeft } from "./icons";
+import { RetroOneRepMaxTest } from "./RetroOneRepMaxTest";
 import { SaveTemplateSheet } from "./SaveTemplateSheet";
 
 /** Structural subset shared by ExerciseRecord and CustomExerciseRecord — everything this read-only view needs to render either one identically. */
@@ -19,6 +20,9 @@ interface ExerciseLike {
   percent1RM: string | null;
   rpe: string | null;
   rest: string | null;
+  isOneRepMaxTest: boolean;
+  /** Plan exercises: canonicalLiftOverride. Custom: canonicalLift. */
+  liftChoice: CanonicalLift | "none" | null;
 }
 
 interface Props {
@@ -67,6 +71,7 @@ export function WorkoutDetailView({ dayId, customWorkoutId, onBack }: Props) {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [savingTemplate, setSavingTemplate] = useState(false);
+  const [planId, setPlanId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -108,7 +113,8 @@ export function WorkoutDetailView({ dayId, customWorkoutId, onBack }: Props) {
         setTitle([week?.label, day.label].filter(Boolean).join(" ") || day.displayId);
         setDate(calDay?.scheduledDate ?? null);
         setDurationMs(startedAt && calDay?.endedAt ? new Date(calDay.endedAt).getTime() - new Date(startedAt).getTime() : null);
-        setExercises(ex);
+        setPlanId(week?.planId ?? null);
+        setExercises(ex.map((e) => ({ ...e, liftChoice: e.canonicalLiftOverride ?? null })));
         setPerformedByExercise(grouped);
         setLoading(false);
       } else if (customWorkoutId) {
@@ -127,7 +133,7 @@ export function WorkoutDetailView({ dayId, customWorkoutId, onBack }: Props) {
         setTitle(workout.title);
         setDate(workout.date);
         setDurationMs(workout.endedAt ? new Date(workout.endedAt).getTime() - new Date(workout.createdAt).getTime() : null);
-        setExercises(ex);
+        setExercises(ex.map((e) => ({ ...e, liftChoice: e.canonicalLift })));
         setPerformedByExercise(grouped);
         setLoading(false);
       } else {
@@ -241,6 +247,14 @@ export function WorkoutDetailView({ dayId, customWorkoutId, onBack }: Props) {
                   </tbody>
                 </table>
               )}
+              <RetroOneRepMaxTest
+                exercise={{ id: ex.id, name: ex.name, isOneRepMaxTest: ex.isOneRepMaxTest, liftChoice: ex.liftChoice }}
+                kind={dayId ? "plan" : "custom"}
+                date={date}
+                planId={planId}
+                dayId={dayId}
+                sets={sets}
+              />
             </div>
           );
         })}

@@ -11,8 +11,8 @@ import {
 import { getPlanStartingMax, logTrainingMax } from "../lib/db/trainingMaxes";
 import { getLastPerformanceForExercise, type LastPerformance } from "../lib/db/exerciseHistory";
 import { getProgressionForPlanExercise, type ExerciseProgression } from "../lib/db/progressionLookup";
-import { setMethodOverride, setProgressionIncrement } from "../lib/db/progressionSettings";
-import { parsePrescribedRpe, parseRepRange, type ProgressionMethod } from "../lib/progression";
+import { getMethodOverride, getProgressionIncrement, setMethodOverride, setProgressionIncrement } from "../lib/db/progressionSettings";
+import { defaultMethodFor, parsePrescribedRpe, parseRepRange, type ProgressionMethod } from "../lib/progression";
 import { db } from "../lib/db/database";
 import { ProgressionControls, ProgressionSuggestion } from "./ProgressionSuggestion";
 import {
@@ -135,6 +135,7 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
   const [isOneRepMaxTest, setIsOneRepMaxTest] = useState(exercise.isOneRepMaxTest);
   const [setType, setSetType] = useState<ExerciseSetType>(exercise.setType ?? "weightReps");
   const [showOptions, setShowOptions] = useState(false);
+  const [loadControl, setLoadControl] = useState<{ override: ProgressionMethod | null; defaultMethod: ProgressionMethod; increment: number } | null>(null);
   const [showTrend, setShowTrend] = useState(false);
   const [showDetail, setShowDetail] = useState(false);
   const [showPrescribed, setShowPrescribed] = useState(true);
@@ -228,6 +229,17 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
       cancelled = true;
     };
   }, [name, setType, methodChoice, exercise.id, refreshKey, liveLoad?.low, liveLoad?.high]);
+
+  // Method / rounding settings are independent of whether a suggestion exists (no calendar date, or a %1RM target in charge).
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.all([getMethodOverride(name), getProgressionIncrement()]).then(([override, increment]) => {
+      if (!cancelled) setLoadControl({ override: methodChoice === undefined ? override : methodChoice, defaultMethod: defaultMethodFor(name, exercise.reps), increment });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [name, methodChoice, refreshKey, exercise.reps]);
 
   async function changeMethod(method: ProgressionMethod | null) {
     setMethodChoice(method);
@@ -434,9 +446,10 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
           </select>
         </label>
           )}
-          {progression && !liveLoad && (
+          {liveLoad && <span className="muted">A %1RM target is set, so it overrides method and rounding for this exercise.</span>}
+          {setType === "weightReps" && loadControl && (
             <ProgressionControls
-              progression={progression}
+              control={loadControl}
               onMethodChange={(m) => void changeMethod(m)}
               onIncrementChange={(n) => void changeIncrement(n)}
             />

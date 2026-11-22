@@ -62,8 +62,17 @@ export function ProgressionSuggestion({ progression }: Pick<Props, "progression"
 }
 
 /** Method + rounding controls for the load suggestion; lives in the exercise options menu. */
-export function ProgressionControls({ progression, onMethodChange, onIncrementChange }: Props) {
-  const { method, override, defaultMethod, increment } = progression;
+export function ProgressionControls({
+  control,
+  onMethodChange,
+  onIncrementChange,
+}: {
+  control: { override: ProgressionMethod | null; defaultMethod: ProgressionMethod; increment: number };
+  onMethodChange: (method: ProgressionMethod | null) => void;
+  onIncrementChange: (increment: number) => void;
+}) {
+  const { override, defaultMethod, increment } = control;
+  const method = override ?? defaultMethod;
   const [incrementText, setIncrementText] = useState(String(increment));
 
   return (
