@@ -15,10 +15,9 @@ function num(n: number): string {
 }
 
 /** "Suggested 102.5 lb x 8 @ RPE 9" with the method toggle and a "why" breakdown. Display only — the card pre-fills the set rows. */
-export function ProgressionSuggestion({ progression, onMethodChange, onIncrementChange }: Props) {
-  const { suggestion, method, override, defaultMethod, increment } = progression;
+export function ProgressionSuggestion({ progression }: Pick<Props, "progression">) {
+  const { suggestion } = progression;
   const [showWhy, setShowWhy] = useState(false);
-  const [incrementText, setIncrementText] = useState(String(increment));
 
   return (
     <div className="progression-suggestion">
@@ -58,7 +57,17 @@ export function ProgressionSuggestion({ progression, onMethodChange, onIncrement
           )}
         </div>
       )}
-      <div className="progression-suggestion__controls">
+    </div>
+  );
+}
+
+/** Method + rounding controls for the load suggestion; lives in the exercise options menu. */
+export function ProgressionControls({ progression, onMethodChange, onIncrementChange }: Props) {
+  const { method, override, defaultMethod, increment } = progression;
+  const [incrementText, setIncrementText] = useState(String(increment));
+
+  return (
+    <div className="progression-suggestion__controls">
         <label>
           Method
           <select
@@ -87,6 +96,5 @@ export function ProgressionSuggestion({ progression, onMethodChange, onIncrement
         </label>
         <span className="muted">Using {METHOD_LABELS[method]}</span>
       </div>
-    </div>
   );
 }

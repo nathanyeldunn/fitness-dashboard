@@ -128,7 +128,7 @@ export async function getExerciseHistoryIndex(): Promise<ExerciseHistory[]> {
         strengthIndex: rollup?.sessionE1RM == null ? null : round1(rollup.sessionE1RM),
         volumeLoad: Math.round(rollup?.sessionVolumeLoad ?? 0),
         hardSets: rollup?.sessionHardSets ?? 0,
-        bestReps: entry.setType === "weightReps" ? maxOrNull(logged.filter((s) => s.role !== "warmup").map((s) => s.reps)) : null,
+        bestReps: entry.setType === "weightReps" || entry.setType === "repsOnly" ? maxOrNull(logged.filter((s) => s.role !== "warmup").map((s) => s.reps)) : null,
         bestHold: entry.setType === "timed" ? maxOrNull(logged.filter((s) => s.role !== "warmup").map((s) => s.reps)) : null,
       });
     }

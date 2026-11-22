@@ -38,7 +38,7 @@ export interface DayRecord {
  * Per-exercise and manually toggled — never auto-detected by name, consistent
  * with never inferring workout structure.
  */
-export type ExerciseSetType = "weightReps" | "timed" | "assisted";
+export type ExerciseSetType = "weightReps" | "timed" | "assisted" | "repsOnly";
 
 export interface ExerciseRecord {
   id: string;

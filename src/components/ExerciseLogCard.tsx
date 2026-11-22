@@ -12,8 +12,9 @@ import { getPlanStartingMax, logTrainingMax } from "../lib/db/trainingMaxes";
 import { getLastPerformanceForExercise, type LastPerformance } from "../lib/db/exerciseHistory";
 import { getProgressionForPlanExercise, type ExerciseProgression } from "../lib/db/progressionLookup";
 import { setMethodOverride, setProgressionIncrement } from "../lib/db/progressionSettings";
-import type { ProgressionMethod } from "../lib/progression";
-import { ProgressionSuggestion } from "./ProgressionSuggestion";
+import { parsePrescribedRpe, parseRepRange, type ProgressionMethod } from "../lib/progression";
+import { db } from "../lib/db/database";
+import { ProgressionControls, ProgressionSuggestion } from "./ProgressionSuggestion";
 import {
   CANONICAL_LIFTS,
   computeLoadFromPercent,
@@ -24,7 +25,7 @@ import {
   type CanonicalLift,
 } from "../lib/lifts";
 import { DEFAULT_REST_SECONDS, parseRestSeconds } from "../lib/restTimer";
-import { setTypePlaceholders, SET_TYPE_OPTIONS } from "../lib/setTypes";
+import { hasWeightColumn, setTypePlaceholders, SET_TYPE_OPTIONS } from "../lib/setTypes";
 import { ProgressiveOverloadSheet } from "./ProgressiveOverloadSheet";
 import { ExerciseDetailSheet } from "./ExerciseDetailSheet";
 import { PlanStartingMaxForLift } from "./PlanStartingMaxForLift";
@@ -78,6 +79,7 @@ const NEXT_SET_ROLE: Record<PerformedSetRole, PerformedSetRole> = {
  * a run of them).
  */
 function isRestEligible(row: SetRow, nextRow: SetRow | undefined): boolean {
+  if (row.setRole === "warmup") return true;
   return (row.setRole === "working" || row.setRole === "dropSet") && (!nextRow || nextRow.setRole !== "dropSet");
 }
 
@@ -95,6 +97,7 @@ function formatPreviousForSlot(last: LastPerformance | null, setNumber: number, 
     const duration = s.reps ? `${s.reps}s` : "—";
     return s.weight ? `${duration} (+${s.weight})` : duration;
   }
+  if (setType === "repsOnly") return s.reps ? `${s.reps} reps` : "—";
   if (setType === "assisted") {
     const reps = s.reps ? `${s.reps} reps` : "—";
     return s.weight ? `${reps} (−${s.weight} assist)` : reps;
@@ -131,6 +134,7 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
   const [nextSetNumber, setNextSetNumber] = useState(initialCount + 1);
   const [isOneRepMaxTest, setIsOneRepMaxTest] = useState(exercise.isOneRepMaxTest);
   const [setType, setSetType] = useState<ExerciseSetType>(exercise.setType ?? "weightReps");
+  const [showOptions, setShowOptions] = useState(false);
   const [showTrend, setShowTrend] = useState(false);
   const [showDetail, setShowDetail] = useState(false);
   const [showPrescribed, setShowPrescribed] = useState(true);
@@ -149,6 +153,13 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
     null,
   );
 
+  // A prescribed %1RM on a lift with a known plan max always supersedes history-based progression.
+  const liveLoad =
+    lift && planMax !== null && exercise.percent1RM ? computeLoadFromPercent(planMax, exercise.percent1RM) : null;
+  const percentReps = parseRepRange(exercise.reps)?.low ?? null;
+  const percentRpe = parsePrescribedRpe(exercise.rpe);
+  const percentRange = liveLoad ? (liveLoad.low === liveLoad.high ? `${liveLoad.low}` : `${liveLoad.low}–${liveLoad.high}`) : null;
+
   useEffect(() => {
     if (!lift) {
       setPlanMax(null);
@@ -162,6 +173,11 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
       cancelled = true;
     };
   }, [planId, lift]);
+
+  // Already logged for this exercise (e.g. marked as a test after the fact earlier)? Don't offer to log it twice.
+  useEffect(() => {
+    void db.trainingMaxes.filter((t) => t.sourceExerciseId === exercise.id).count().then((n) => setMaxApplied(n > 0));
+  }, [exercise.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -177,6 +193,21 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
   useEffect(() => {
     if (setType !== "weightReps") {
       setProgression(null);
+      return;
+    }
+    if (liveLoad) {
+      setProgression(null);
+      // A single percentage pre-fills its exact load; a range is left blank (shown as the placeholder) for autoregulation.
+      if (liveLoad.low !== liveLoad.high) return;
+      setRows((prev) =>
+        prev.map((r) => {
+          const fresh = !existingBySet.has(r.setNumber) && r.weight === "" && r.reps === "";
+          const eligible = r.setRole === "working" && !r.completed && !r.touched && (fresh || r.unsavedPrefill);
+          return eligible
+            ? { ...r, weight: String(liveLoad.low), reps: percentReps !== null ? String(percentReps) : r.reps, unsavedPrefill: true }
+            : r;
+        }),
+      );
       return;
     }
     let cancelled = false;
@@ -196,7 +227,7 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [name, setType, methodChoice, exercise.id, refreshKey]);
+  }, [name, setType, methodChoice, exercise.id, refreshKey, liveLoad?.low, liveLoad?.high]);
 
   async function changeMethod(method: ProgressionMethod | null) {
     setMethodChoice(method);
@@ -287,9 +318,13 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
     }
   }
 
-  const suggestedWeight = progression?.suggestion.weight ?? null;
-  const suggestedReps = progression?.suggestion.reps ?? null;
-  const suggestedRpe = progression?.suggestion.rpe ?? null;
+  const suggestedWeight = liveLoad
+    ? liveLoad.low === liveLoad.high
+      ? liveLoad.low
+      : null
+    : (progression?.suggestion.weight ?? null);
+  const suggestedReps = liveLoad ? percentReps : (progression?.suggestion.reps ?? null);
+  const suggestedRpe = liveLoad ? percentRpe : (progression?.suggestion.rpe ?? null);
 
   function addRow() {
     setRows((prev) => [
@@ -315,9 +350,6 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
     if (restTimer?.setNumber === setNumber) setRestTimer(null);
   }
 
-  const liveLoad =
-    lift && planMax !== null && exercise.percent1RM ? computeLoadFromPercent(planMax, exercise.percent1RM) : null;
-
   const calculatedMax = (() => {
     if (!isOneRepMaxTest) return null;
     const results = rows
@@ -333,7 +365,11 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
 
   async function applyCalculatedMax() {
     if (!lift || calculatedMax === null) return;
-    await logTrainingMax(lift, calculatedMax, "epley", { planId, dayId: exercise.dayId, exerciseId: exercise.id });
+    // Back-dated to the workout's calendar date when it's in the past, so a retroactively marked test lands in the right spot in the 1RM history.
+    const calDay = await db.calendarDays.where("dayId").equals(exercise.dayId).first();
+    const today = new Date().toLocaleDateString("en-CA");
+    const createdAt = calDay && calDay.scheduledDate < today ? `${calDay.scheduledDate}T12:00:00.000Z` : undefined;
+    await logTrainingMax(lift, calculatedMax, "epley", { planId, dayId: exercise.dayId, exerciseId: exercise.id, createdAt });
     setMaxApplied(true);
   }
 
@@ -358,6 +394,20 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
           onChange={(e) => setVariation(e.target.value)}
           onBlur={(e) => void commitVariation(e.target.value)}
         />
+        <label className="exercise-log-card__1rm-toggle">
+          <input
+            type="checkbox"
+            checked={isOneRepMaxTest}
+            onChange={(e) => void toggleOneRepMaxTest(e.target.checked)}
+          />
+          1RM test
+        </label>
+        <button type="button" className="link-button" aria-expanded={showOptions} onClick={() => setShowOptions((v) => !v)}>
+          {showOptions ? "Hide options" : "Exercise options"}
+        </button>
+      </div>
+      {showOptions && (
+        <div className="exercise-log-card__options">
         <label className="exercise-log-card__set-type">
           Set type
           <select value={setType} onChange={(e) => void updateSetType(e.target.value as ExerciseSetType)}>
@@ -368,17 +418,7 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
             ))}
           </select>
         </label>
-        <label className="exercise-log-card__1rm-toggle">
-          <input
-            type="checkbox"
-            checked={isOneRepMaxTest}
-            onChange={(e) => void toggleOneRepMaxTest(e.target.checked)}
-          />
-          1RM test
-        </label>
-      </div>
-      {exercise.notes && <p className="exercise-log-card__notes">Notes: {exercise.notes}</p>}
-      {showLiftPicker && (
+          {showLiftPicker && (
         <label className="exercise-log-card__lift-picker">
           Training max
           <select value={liftOverride ?? "auto"} onChange={(e) => void updateLiftOverride(e.target.value)}>
@@ -393,7 +433,17 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
             <option value="none">None</option>
           </select>
         </label>
+          )}
+          {progression && !liveLoad && (
+            <ProgressionControls
+              progression={progression}
+              onMethodChange={(m) => void changeMethod(m)}
+              onIncrementChange={(n) => void changeIncrement(n)}
+            />
+          )}
+        </div>
       )}
+      {exercise.notes && <p className="exercise-log-card__notes">Notes: {exercise.notes}</p>}
       {isOneRepMaxTest && (
         <div className="exercise-log-card__1rm-hint">
           {!lift && <p>Can't tell which lift this is from its name, so there's no training max to update.</p>}
@@ -471,12 +521,24 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
         </div>
       )}
 
-      {progression && (
-        <ProgressionSuggestion
-          progression={progression}
-          onMethodChange={(m) => void changeMethod(m)}
-          onIncrementChange={(n) => void changeIncrement(n)}
-        />
+      {liveLoad && lift && (
+        <div className="progression-suggestion">
+          <div className="progression-suggestion__main">
+            <span className="progression-suggestion__label">Target</span>
+            <strong>
+              {percentRange} lb{percentReps !== null && ` × ${percentReps}`}
+              {percentRpe !== null && ` @ RPE ${Math.round(percentRpe * 10) / 10}`}
+            </strong>
+            <span className="muted">
+              {" "}
+              ({exercise.percent1RM} of {planMax} lb {LIFT_LABELS[lift]} max
+              {liveLoad.low !== liveLoad.high ? " — pick a load in this range by feel" : ""})
+            </span>
+          </div>
+        </div>
+      )}
+      {!liveLoad && progression && (
+        <ProgressionSuggestion progression={progression} />
       )}
 
       <table className="set-table">
@@ -484,7 +546,7 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
           <tr>
             <th>Set</th>
             <th>Previous</th>
-            <th>{setTypePlaceholders(setType).weight}</th>
+            {hasWeightColumn(setType) && <th>{setTypePlaceholders(setType).weight}</th>}
             <th>{setTypePlaceholders(setType).reps}</th>
             <th>RPE</th>
             <th> </th>
@@ -506,16 +568,18 @@ export function ExerciseLogCard({ exercise, performedSets, planId }: Props) {
                   </button>
                 </td>
                 <td className="prev">{formatPreviousForSlot(lastPerformance, row.setNumber, setType)}</td>
+                {hasWeightColumn(setType) && (
                 <td>
-                  <input
-                    className="field"
-                    placeholder={setTypePlaceholders(setType).weight}
-                    value={row.weight}
-                    inputMode="decimal"
-                    onChange={(e) => updateRow(row.setNumber, "weight", e.target.value)}
-                    onBlur={(e) => void commitRow(row.setNumber, "weight", e.target.value)}
-                  />
-                </td>
+                    <input
+                      className="field"
+                      placeholder={percentRange && setType === "weightReps" ? percentRange : setTypePlaceholders(setType).weight}
+                      value={row.weight}
+                      inputMode="decimal"
+                      onChange={(e) => updateRow(row.setNumber, "weight", e.target.value)}
+                      onBlur={(e) => void commitRow(row.setNumber, "weight", e.target.value)}
+                    />
+                  </td>
+                )}
                 <td>
                   <input
                     className="field"

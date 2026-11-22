@@ -18,21 +18,24 @@ function formatShortDate(dateISO: string): string {
   return new Date(`${dateISO}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
-function formatSet(s: ExerciseSession["sets"][number], timed: boolean): string {
+function formatSet(s: ExerciseSession["sets"][number], timed: boolean, repsOnly = false): string {
   const w = s.weight !== null ? `${s.weight}` : "—";
   const r = s.reps !== null ? `${s.reps}` : "—";
   if (timed) return s.weight ? `${r}s (+${w})` : `${r}s`;
+  if (repsOnly) return `${r} reps`;
   return `${w} × ${r}`;
 }
 
-function bestSetLabel(session: ExerciseSession, timed: boolean): string {
+function bestSetLabel(session: ExerciseSession, timed: boolean, repsOnly = false): string {
   const working = session.sets.filter((s) => s.role !== "warmup");
   const pool = working.length > 0 ? working : session.sets;
   let best = pool[0];
   for (const s of pool) {
-    if ((s.weight ?? 0) * (s.reps ?? 0) > (best.weight ?? 0) * (best.reps ?? 0)) best = s;
+    const score = repsOnly ? (s.reps ?? 0) : (s.weight ?? 0) * (s.reps ?? 0);
+    const bestScore = repsOnly ? (best.reps ?? 0) : (best.weight ?? 0) * (best.reps ?? 0);
+    if (score > bestScore) best = s;
   }
-  return formatSet(best, timed);
+  return formatSet(best, timed, repsOnly);
 }
 
 function current1RM(h: ExerciseHistory): number | null {
@@ -113,6 +116,7 @@ function ExerciseSheet({ history, onClose }: { history: ExerciseHistory; onClose
   const [testedMax, setTestedMax] = useState<number | null>(null);
   const lift = detectCanonicalLift(history.name);
   const timed = history.setType === "timed";
+  const repsOnly = history.setType === "repsOnly";
   const hasOneRM = history.setType === "weightReps";
 
   useEffect(() => {
@@ -127,7 +131,7 @@ function ExerciseSheet({ history, onClose }: { history: ExerciseHistory; onClose
   const oneRMPoints: ChartPoint[] = chronological
     .filter((s) => s.estimated1RM !== null)
     .map((s) => ({ date: s.date, value: s.estimated1RM as number }));
-  const volumePoints: ChartPoint[] = chronological.map((s) => ({ date: s.date, value: s.volumeLoad }));
+  const volumePoints: ChartPoint[] = chronological.map((s) => ({ date: s.date, value: repsOnly ? (s.bestReps ?? 0) : s.volumeLoad }));
   const showOneRM = hasOneRM && mode === "1rm";
   const series: ChartSeries[] = showOneRM
     ? [{ key: "e1rm", label: "Est. 1RM", color: "var(--series-e1rm)", points: oneRMPoints }]
@@ -166,7 +170,7 @@ function ExerciseSheet({ history, onClose }: { history: ExerciseHistory; onClose
           </div>
         </div>
       ) : (
-        <p className="muted">{timed ? "Timed exercise — no 1RM estimate." : "Assisted exercise — no 1RM estimate."}</p>
+        <p className="muted">{timed ? "Timed exercise — no 1RM estimate." : repsOnly ? "Reps-only exercise — progress is best reps in a set." : "Assisted exercise — no 1RM estimate."}</p>
       )}
       {lift && testedMax !== null && (
         <span className="badge progressive-overload-sheet__tested-badge">
@@ -195,7 +199,7 @@ function ExerciseSheet({ history, onClose }: { history: ExerciseHistory; onClose
       )}
       {chartPoints.length >= 2 ? (
         <div className="progressive-overload-sheet__chart">
-          <LineChart series={series} yAxisLabel={showOneRM ? "lbs" : "lbs × reps"} />
+          <LineChart series={series} yAxisLabel={showOneRM ? "lbs" : repsOnly ? "best reps" : "lbs × reps"} />
         </div>
       ) : (
         <p className="muted">Log this exercise in at least two sessions to see a trend.</p>
@@ -209,13 +213,13 @@ function ExerciseSheet({ history, onClose }: { history: ExerciseHistory; onClose
             <li key={s.date} className="exercise-sessions__item">
               <button type="button" className="exercise-sessions__head" aria-expanded={isOpen} onClick={() => toggle(s.date)}>
                 <span>{formatDate(s.date)}</span>
-                <span className="muted">Best {bestSetLabel(s, timed)}</span>
+                <span className="muted">Best {bestSetLabel(s, timed, repsOnly)}</span>
               </button>
               {isOpen && (
                 <ol className="exercise-sessions__sets">
                   {s.sets.map((set) => (
                     <li key={set.setNumber}>
-                      {formatSet(set, timed)}
+                      {formatSet(set, timed, repsOnly)}
                       {set.rpe !== null && <span className="muted"> @ RPE {set.rpe}</span>}
                       {set.role !== "working" && <span className="muted"> · {set.role === "warmup" ? "warm-up" : "drop set"}</span>}
                     </li>

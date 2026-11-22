@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { db } from "../lib/db/database";
 import type { ExerciseSetType, PerformedSetRecord, PerformedSetRole } from "../lib/db/schema";
-import { setTypePlaceholders } from "../lib/setTypes";
+import { hasWeightColumn, setTypePlaceholders } from "../lib/setTypes";
 import { IconChevronLeft } from "./icons";
 import { SaveTemplateSheet } from "./SaveTemplateSheet";
 
@@ -216,7 +216,7 @@ export function WorkoutDetailView({ dayId, customWorkoutId, onBack }: Props) {
                   <thead>
                     <tr>
                       <th>Set</th>
-                      <th>{placeholders.weight}</th>
+                      {hasWeightColumn(ex.setType) && <th>{placeholders.weight}</th>}
                       <th>{placeholders.reps}</th>
                       <th>RPE</th>
                       <th> </th>
@@ -230,7 +230,7 @@ export function WorkoutDetailView({ dayId, customWorkoutId, onBack }: Props) {
                             {setRoleBadgeLabel(s.setRole ?? "working", s.setNumber)}
                           </span>
                         </td>
-                        <td>{s.weight || "—"}</td>
+                        {hasWeightColumn(ex.setType) && <td>{s.weight || "—"}</td>}
                         <td>{s.reps || "—"}</td>
                         <td>{s.rpe || "—"}</td>
                         <td>

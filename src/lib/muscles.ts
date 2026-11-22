@@ -195,7 +195,7 @@ export interface RawSession {
  * e1RM, or best reps when no load was ever used (bodyweight work). If an exercise has both kinds of session
  * (e.g. pull-ups that later gain weight), only the e1RM sessions are used so the scales never mix.
  */
-export function progressSeries(setType: "weightReps" | "timed" | "assisted", sessions: RawSession[]): ExerciseSessionPoint[] {
+export function progressSeries(setType: "weightReps" | "timed" | "assisted" | "repsOnly", sessions: RawSession[]): ExerciseSessionPoint[] {
   if (setType === "assisted") return [];
   if (setType === "timed") {
     return sessions.filter((s) => (s.bestHold ?? 0) > 0).map((s) => ({ date: s.date, value: s.bestHold as number }));

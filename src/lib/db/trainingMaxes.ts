@@ -21,6 +21,8 @@ interface TrainingMaxSource {
   planId?: string;
   dayId?: string;
   exerciseId?: string;
+  /** ISO timestamp override, used to back-date a test marked after the fact. Defaults to now. */
+  createdAt?: string;
 }
 
 /** Appends to the training-max history log. Does not affect any plan's fixed starting maxes. */
@@ -38,7 +40,7 @@ export async function logTrainingMax(
     sourcePlanId: refs.planId ?? null,
     sourceDayId: refs.dayId ?? null,
     sourceExerciseId: refs.exerciseId ?? null,
-    createdAt: new Date().toISOString(),
+    createdAt: refs.createdAt ?? new Date().toISOString(),
   };
   await db.trainingMaxes.add(record);
   return record;

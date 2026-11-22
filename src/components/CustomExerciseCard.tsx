@@ -13,7 +13,7 @@ import {
   type CanonicalLift,
 } from "../lib/lifts";
 import { DEFAULT_REST_SECONDS, parseRestSeconds } from "../lib/restTimer";
-import { setTypePlaceholders, SET_TYPE_OPTIONS } from "../lib/setTypes";
+import { hasWeightColumn, setTypePlaceholders, SET_TYPE_OPTIONS } from "../lib/setTypes";
 import { ProgressiveOverloadSheet } from "./ProgressiveOverloadSheet";
 import { ExerciseDetailSheet } from "./ExerciseDetailSheet";
 import { PlanStartingMaxForLift } from "./PlanStartingMaxForLift";
@@ -64,6 +64,7 @@ const NEXT_SET_ROLE: Record<PerformedSetRole, PerformedSetRole> = {
  * a run of them).
  */
 function isRestEligible(row: SetRow, nextRow: SetRow | undefined): boolean {
+  if (row.setRole === "warmup") return true;
   return (row.setRole === "working" || row.setRole === "dropSet") && (!nextRow || nextRow.setRole !== "dropSet");
 }
 
@@ -78,6 +79,7 @@ function formatPreviousForSlot(last: LastPerformance | null, setNumber: number, 
   const s = last?.sets.find((s) => s.setNumber === setNumber);
   if (!s) return "—";
   if (setType === "timed") return s.weight ? `${s.reps || "—"}s (+${s.weight})` : `${s.reps || "—"}s`;
+  if (setType === "repsOnly") return `${s.reps || "—"} reps`;
   if (setType === "assisted") return s.weight ? `${s.reps || "—"} reps (−${s.weight} assist)` : `${s.reps || "—"} reps`;
   return `${s.weight || "—"}${s.reps ? `x${s.reps}` : ""}`;
 }
@@ -462,7 +464,7 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
           <tr>
             <th>Set</th>
             <th>Previous</th>
-            <th>{placeholders.weight}</th>
+            {hasWeightColumn(setType) && <th>{placeholders.weight}</th>}
             <th>{placeholders.reps}</th>
             <th>RPE</th>
             <th> </th>
@@ -484,6 +486,7 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
                   </button>
                 </td>
                 <td className="prev">{formatPreviousForSlot(lastPerformance, row.setNumber, setType)}</td>
+                {hasWeightColumn(setType) && (
                 <td>
                   <input
                     className="field"
@@ -494,6 +497,7 @@ export function CustomExerciseCard({ exercise, performedSets, workoutDate, onCha
                     onBlur={(e) => commitRow(row.setNumber, "weight", e.target.value)}
                   />
                 </td>
+                )}
                 <td>
                   <input
                     className="field"
