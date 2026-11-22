@@ -147,6 +147,20 @@ export function WorkoutDetailView({ dayId, customWorkoutId, onBack }: Props) {
     };
   }, [dayId, customWorkoutId]);
 
+  /** Fix a forgotten tick after the fact. Leaves updatedAt alone so the session's recorded start/duration don't shift. */
+  async function toggleSetCompleted(set: PerformedSetRecord) {
+    const next = !(set.completed ?? true);
+    await db.performedSets.update(set.id, { completed: next });
+    setPerformedByExercise((prev) => {
+      const map = new Map(prev);
+      map.set(
+        set.exerciseId,
+        (map.get(set.exerciseId) ?? []).map((s) => (s.id === set.id ? { ...s, completed: next } : s)),
+      );
+      return map;
+    });
+  }
+
   if (loading) return <p className="muted">Loading…</p>;
   if (notFound) return <p className="error">Couldn't find that workout.</p>;
 
@@ -240,7 +254,14 @@ export function WorkoutDetailView({ dayId, customWorkoutId, onBack }: Props) {
                         <td>{s.reps || "—"}</td>
                         <td>{s.rpe || "—"}</td>
                         <td>
-                          <span className={(s.completed ?? true) ? "check check--complete" : "check"}>✓</span>
+                          <button
+                            type="button"
+                            className={(s.completed ?? true) ? "check check--complete" : "check"}
+                            title={(s.completed ?? true) ? "Done — tap to mark not done" : "Not marked done — tap to mark done"}
+                            onClick={() => void toggleSetCompleted(s)}
+                          >
+                            ✓
+                          </button>
                         </td>
                       </tr>
                     ))}
