@@ -3,10 +3,12 @@ import { addDaysISO, todayISO, weekdayOfISO } from "../../lib/dateUtils";
 import { getBodyWeightEntry } from "../../lib/db/bodyWeight";
 import { getCalendarCells, type CalendarCell } from "../../lib/db/calendarCells";
 import { addManualRestDay, isManualRestDay, removeManualRestDay } from "../../lib/db/calendar";
-import type { SupplementLogEntryRecord, SupplementRecord, WaterLogEntryRecord } from "../../lib/db/schema";
+import type { SleepEntryRecord, SupplementLogEntryRecord, SupplementRecord, WaterLogEntryRecord } from "../../lib/db/schema";
 import { getSupplementLogEntriesForDate, getSupplements } from "../../lib/db/supplements";
 import { getNutritionSnapshot, type NutritionSnapshot } from "../../lib/db/todayNutrition";
 import { getWaterEntry } from "../../lib/db/water";
+import { getRecoveryEntriesInRange } from "../../lib/db/recovery";
+import { getSleepEntry } from "../../lib/db/sleep";
 import { getWorkoutHistory, type WorkoutHistoryEntry } from "../../lib/db/workoutHistory";
 import { WEEKDAY_LABELS } from "../../lib/weekdays";
 import { CalendarKey } from "../CalendarKey";
@@ -46,10 +48,12 @@ function formatDuration(ms: number | null): string | null {
 interface Props {
   onBack: () => void;
   onOpenWorkout: (entry: { dayId: string | null; customWorkoutId: string | null }) => void;
+  /** Opens the Recovery view on a date, to log or fix sleep, cardio and sauna. */
+  onOpenRecovery?: (date: string) => void;
 }
 
 /** Expanded view of the Calendar widget: the month grid plus a read-only history of whichever day is selected. */
-export function CalendarExpanded({ onBack, onOpenWorkout }: Props) {
+export function CalendarExpanded({ onBack, onOpenWorkout, onOpenRecovery }: Props) {
   const today = todayISO();
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
@@ -149,7 +153,7 @@ export function CalendarExpanded({ onBack, onOpenWorkout }: Props) {
           <CalendarKey />
         </section>
 
-        <DayHistory date={selected} cell={cells.get(selected)} version={version} onOpenWorkout={onOpenWorkout} onRestChanged={() => setVersion((v) => v + 1)} />
+        <DayHistory date={selected} cell={cells.get(selected)} version={version} onOpenWorkout={onOpenWorkout} onOpenRecovery={onOpenRecovery} onRestChanged={() => setVersion((v) => v + 1)} />
       </div>
     </ExpandedShell>
   );
@@ -163,6 +167,9 @@ interface DayData {
   supplements: SupplementRecord[];
   supplementEntries: SupplementLogEntryRecord[];
   weight: number | null;
+  sleep: SleepEntryRecord | undefined;
+  cardioMin: number;
+  saunaMin: number;
 }
 
 function DayHistory({
@@ -170,12 +177,14 @@ function DayHistory({
   cell,
   version,
   onOpenWorkout,
+  onOpenRecovery,
   onRestChanged,
 }: {
   date: string;
   cell: CalendarCell | undefined;
   version: number;
   onOpenWorkout: Props["onOpenWorkout"];
+  onOpenRecovery?: Props["onOpenRecovery"];
   onRestChanged: () => void;
 }) {
   const [data, setData] = useState<DayData | null>(null);
@@ -191,7 +200,9 @@ function DayHistory({
       getSupplements(),
       getSupplementLogEntriesForDate(date),
       getBodyWeightEntry(date),
-    ]).then(([history, manualRest, nutrition, water, supplements, supplementEntries, weight]) => {
+      getSleepEntry(date),
+      getRecoveryEntriesInRange(date, date),
+    ]).then(([history, manualRest, nutrition, water, supplements, supplementEntries, weight, sleep, recovery]) => {
       if (cancelled) return;
       setData({
         workouts: history.filter((h) => h.date === date),
@@ -201,6 +212,9 @@ function DayHistory({
         supplements,
         supplementEntries,
         weight: weight?.weightLbs ?? null,
+        sleep,
+        cardioMin: recovery.find((r) => r.kind === "cardio")?.minutes ?? 0,
+        saunaMin: recovery.find((r) => r.kind === "sauna")?.minutes ?? 0,
       });
     });
     return () => {
@@ -209,7 +223,7 @@ function DayHistory({
   }, [date, version, local]);
 
   if (!data) return null;
-  const { workouts, manualRest, nutrition, water, supplements, supplementEntries, weight } = data;
+  const { workouts, manualRest, nutrition, water, supplements, supplementEntries, weight, sleep, cardioMin, saunaMin } = data;
   const { totals, goals, calorieGoal } = nutrition;
   const proteinPct = Math.min(100, goals.proteinGoalG > 0 ? (totals.protein / goals.proteinGoalG) * 100 : 0);
   const logged = totals.calories > 0 || totals.protein > 0;
@@ -308,6 +322,26 @@ function DayHistory({
           <span>Bodyweight</span>
           <span className={weight !== null ? "" : "muted"}>{weight !== null ? `${weight} lb` : "Not logged"}</span>
         </div>
+        <div className="expanded__row">
+          <span>Sleep</span>
+          <span className={sleep ? "" : "muted"}>
+            {sleep ? `${Math.floor(sleep.durationMin / 60)}h ${String(Math.round(sleep.durationMin % 60)).padStart(2, "0")}m${sleep.rested !== null ? ` · ${sleep.rested}/10` : ""}` : "Not logged"}
+          </span>
+        </div>
+        <div className="expanded__row">
+          <span>Cardio</span>
+          <span className={cardioMin > 0 ? "" : "muted"}>{cardioMin > 0 ? `${Math.round(cardioMin)} min` : "Not logged"}</span>
+        </div>
+        <div className="expanded__row">
+          <span>Sauna</span>
+          <span className={saunaMin > 0 ? "" : "muted"}>{saunaMin > 0 ? `${Math.round(saunaMin)} min` : "Not logged"}</span>
+        </div>
+        {onOpenRecovery && (
+          <button type="button" className="expanded__row expanded__linkrow" onClick={() => onOpenRecovery(date)}>
+            <span>Log sleep, cardio or sauna</span>
+            <span className="muted">›</span>
+          </button>
+        )}
       </div>
     </section>
   );

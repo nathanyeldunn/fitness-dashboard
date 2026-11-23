@@ -82,6 +82,19 @@ function totalOf(values: Record<CanonicalLift, number | null>): number | null {
   return sum;
 }
 
+/** Big 3 e1RM total (rounded like the snapshot) as of each date; null where any lift has no data yet. One history read for all dates. */
+export async function getBigThreeTotalsAt(dates: string[]): Promise<(number | null)[]> {
+  const { points } = await collectPoints();
+  return dates.map((asOf) => {
+    const out = {} as Record<CanonicalLift, number | null>;
+    for (const l of BIG_4) {
+      const v = currentE1RM(points[l], asOf, addDaysISO);
+      out[l] = v === null ? null : roundTo5(v);
+    }
+    return totalOf(out);
+  });
+}
+
 export async function getStrengthSnapshot(): Promise<StrengthSnapshot> {
   const today = todayISO();
   const { points, weekly, weeklyRows } = await collectPoints();

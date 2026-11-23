@@ -5,7 +5,7 @@ import { getWidgetDefinition, getWidgetDefinitions } from "./registry";
 import { WidgetTile } from "./WidgetTile";
 import { newInstance, parseMulti, type WidgetCategory, type WidgetDefinition } from "./types";
 
-const CATEGORIES: WidgetCategory[] = ["Training", "Nutrition", "Body", "Strength", "Trends", "Dev"];
+const CATEGORIES: WidgetCategory[] = ["Status", "Training", "Nutrition", "Body", "Strength", "Trends", "Dev"];
 const SIZE_LABEL: Record<HomeWidgetSize, string> = { small: "Small", medium: "Medium", large: "Large" };
 
 

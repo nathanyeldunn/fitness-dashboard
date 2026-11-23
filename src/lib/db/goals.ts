@@ -14,6 +14,12 @@ const DEFAULT_GOALS: Omit<GoalSettingsRecord, "id"> = {
   tdeeHeightIn: null,
   tdeeActivityMultiplier: null,
   smoker: false,
+  sleepTargetMinH: 7.5,
+  sleepTargetMaxH: 9,
+  cardioMinutesGoal: 10,
+  cardioDaysGoal: 5,
+  saunaMinutesGoal: 20,
+  saunaDaysGoal: 5,
 };
 
 /** Defaults are spread first so a record saved before a given field existed still returns a usable value for it. */

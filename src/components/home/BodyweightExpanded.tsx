@@ -6,6 +6,7 @@ import { buildTrend, spanChange, trailingAverage, weeklyChange, type WeightPoint
 import { LineChart } from "../LineChart";
 import { DateStepper } from "./DateStepper";
 import { ExpandedShell } from "./ExpandedShell";
+import { GoalModeCard } from "./GoalModeCard";
 import { emitHomeDataChanged } from "./dataBus";
 
 const RANGES: { label: string; days: number | null }[] = [
@@ -93,6 +94,8 @@ export function BodyweightExpanded({ onBack }: { onBack: () => void }) {
             </button>
           </form>
         </section>
+
+        <GoalModeCard version={version} />
 
         <section className="expanded__card">
           <div className="bwe__chips">

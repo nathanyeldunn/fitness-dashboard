@@ -1252,3 +1252,58 @@
 }
 
 .expanded__menu { justify-self: end; background: var(--surface-raised); border: 0; border-radius: 10px; width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
+
+/* Recovery expanded view */
+.rc__big { font-size: 34px; font-weight: 600; line-height: 1.1; }
+.rc__unit { font-size: 14px; font-weight: 400; color: var(--text-muted); }
+.rc__times { display: flex; gap: 10px; }
+.rc__times label { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); }
+.rc__times input { font-size: 16px; }
+.rc__rate { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 6px; }
+.rc__rate-btn { background: var(--surface-raised); color: var(--text); border: 0; border-radius: 8px; padding: 8px 0; font-size: 13px; }
+.rc__rate-btn--on, .rc__rate-btn--on:hover { background: var(--accent); color: #fff; }
+.rc__rate-btn:hover { background: var(--surface-raised); filter: brightness(1.15); }
+.rc__save { flex: 1; }
+.rc__error { color: var(--danger); font-size: 13px; }
+.rc__bar { background: rgba(139, 92, 246, 0.55); }
+.rc__bar.pe__bar--sel { background: #8b5cf6; }
+
+/* Goal mode card (Bodyweight expanded view) */
+.gm__step { display: inline-flex; align-items: center; gap: 12px; }
+.gm__btn { background: var(--surface-raised); color: var(--text); border: 0; border-radius: 10px; width: 34px; height: 34px; padding: 0; font-size: 18px; }
+.gm__btn:hover { background: var(--surface-raised); filter: brightness(1.15); }
+.gm__btn:disabled { opacity: 0.35; }
+.expanded__primary:disabled { opacity: 0.4; }
+
+/* Daily status expanded view */
+.ds__hero { align-items: center; text-align: center; }
+.ds__score { font-size: 44px; font-weight: 600; line-height: 1; }
+.ds__cap { border: 1px solid rgba(255, 159, 10, 0.4); }
+.ds__row { display: flex; flex-direction: column; gap: 4px; align-items: stretch; text-align: left; background: none; border: 0; border-top: 0.5px solid var(--border-hairline); border-radius: 0; padding: 10px 0 0; color: var(--text); font-size: 14px; }
+.ds__row:hover { background: none; }
+.ds__bar { height: 6px; border-radius: 3px; background: var(--surface-raised); overflow: hidden; display: block; }
+.ds__bar i { display: block; height: 100%; }
+.ds__prompt { color: var(--accent); }
+.ds__flag { font-size: 12px; color: var(--warning); }
+.ds__trend { display: flex; gap: 6px; align-items: flex-end; }
+.ds__day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; padding: 4px 0; font-size: 11px; border-radius: 10px; color: var(--text); }
+.ds__day:hover { background: none; }
+.ds__day--on, .ds__day--on:hover { background: var(--surface-raised); }
+.ds__col { width: 16px; height: 70px; border-radius: 4px; background: var(--surface-raised); display: flex; align-items: flex-end; overflow: hidden; }
+.ds__col i { display: block; width: 100%; background: var(--accent); }
+.ds__num { font-size: 12px; }
+.ds__info { padding: 4px 4px 16px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.ds__info h2 { margin: 0; font-size: 20px; }
+.ds__info ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+
+/* Swipeable pages + bottom bar */
+.home-pager { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.home-pager::-webkit-scrollbar { display: none; }
+.home-pager--locked { overflow-x: hidden; }
+.home-pager__page { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.home-page { --home-unit: 150px; --home-gap: 12px; }
+.home-tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; justify-content: center; gap: 4px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: rgba(0, 0, 0, 0.82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 0.5px solid var(--border-hairline); }
+.home-tabbar__tab { flex: 1; max-width: 120px; background: none; border: 0; border-radius: 10px; padding: 8px 0; font-size: 12px; color: var(--text-muted); }
+.home-tabbar__tab--on, .home-tabbar__tab--on:hover { color: var(--accent); background: var(--accent-muted-bg); }
+.home-tabbar__tab:hover { background: none; }
+.app-shell:has(.home-pager) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }

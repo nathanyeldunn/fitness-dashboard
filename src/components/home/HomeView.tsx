@@ -1,9 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { getHomeLayout, saveHomeLayout } from "../../lib/db/homeLayout";
-import type { HomeWidgetInstance } from "../../lib/db/schema";
-import { IconPlus } from "../icons";
+import { useLayoutEffect, useRef, useState } from "react";
 import { LogWorkoutSheet } from "../LogWorkoutSheet";
-import { PageHeader } from "../PageHeader";
 import { todayISO } from "../../lib/dateUtils";
 import { LogFoodScreen } from "./LogFoodScreen";
 import { WeeklyTrainingExpanded } from "./WeeklyTrainingExpanded";
@@ -18,13 +14,14 @@ import { WeeklyVolumeExpanded } from "./WeeklyVolumeExpanded";
 import { StreakExpanded } from "./StreakExpanded";
 import { TrendsExpanded } from "./TrendsExpanded";
 import { WaterExpanded } from "./WaterExpanded";
+import { RecoveryExpanded } from "./RecoveryExpanded";
+import { DailyStatusExpanded } from "./DailyStatusExpanded";
 import { ProteinExpanded } from "./ProteinExpanded";
 import { CalendarExpanded } from "./CalendarExpanded";
 import { TodayWorkoutExpanded } from "./TodayWorkoutExpanded";
-import { getWidgetDefinition } from "./registry";
+import { HOME_PAGES, type HomePageId } from "./pages";
+import { WidgetPage } from "./WidgetPage";
 import type { HomeRoute } from "./types";
-import { AddWidgetSheet, EditWidgetSheet } from "./WidgetSheet";
-import { WidgetTile } from "./WidgetTile";
 import "./home.css";
 
 interface Props {
@@ -35,38 +32,62 @@ interface Props {
   /** Which widget's expanded view is open (lives in App so it survives full-screen detours). */
   expanded: string | null;
   onExpandedChange: (id: string | null) => void;
+  /** Menu request to show a page; `n` changes on every request so the same page can be asked for twice. */
+  pageRequest?: { id: HomePageId; n: number } | null;
 }
 
-const SWAP_COOLDOWN_MS = 200;
-
-export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpenWorkout, expanded, onExpandedChange }: Props) {
-  const [widgets, setWidgets] = useState<HomeWidgetInstance[] | null>(null);
+export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpenWorkout, expanded, onExpandedChange: setExpanded, pageRequest }: Props) {
+  const [activePage, setActivePage] = useState<HomePageId>("status");
   const [editing, setEditing] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
   const [nutritionOpen, setNutritionOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
+  /** Date the Recovery view opens on (set when opened from a Calendar day). */
+  const [recoveryDate, setRecoveryDate] = useState<string | undefined>(undefined);
   /** Bumped when a sheet that can change data closes, so widgets refetch. */
   const [dataVersion, setDataVersion] = useState(0);
-  const lastSwap = useRef(0);
-  /** Tile just swapped with; ignored until the pointer reaches a different tile (prevents A<->B flip-flop). */
-  const lastTarget = useRef<string | null>(null);
+  const pagerRef = useRef<HTMLDivElement>(null);
+  const showingPager = expanded === null && !nutritionOpen;
 
-  useEffect(() => {
-    let cancelled = false;
-    void getHomeLayout().then((w) => !cancelled && setWidgets(w));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  /** Coming back from an expanded view, return to the page you left. */
+  useLayoutEffect(() => {
+    const el = pagerRef.current;
+    if (el) el.scrollLeft = HOME_PAGES.findIndex((p) => p.id === activePage) * el.clientWidth;
+  }, [showingPager]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (widgets === null) return null;
+  /** View a detail view was opened from, so Back returns there (one level). */
+  const originRef = useRef<string | null>(null);
+
+  /** Opening a view from inside another remembers the origin; closing returns to it. */
+  function onExpandedChange(id: string | null) {
+    const origin = originRef.current;
+    if (id === null) {
+      originRef.current = null;
+      setExpanded(origin);
+    } else if (id === origin) {
+      originRef.current = null;
+      setExpanded(id);
+    } else {
+      originRef.current = expanded !== null && expanded !== id ? expanded : null;
+      setExpanded(id);
+    }
+  }
+
+  /** Menu asked for a page: show it. */
+  useLayoutEffect(() => {
+    if (!pageRequest) return;
+    originRef.current = null;
+    setActivePage(pageRequest.id);
+    const el = pagerRef.current;
+    if (el) el.scrollLeft = HOME_PAGES.findIndex((p) => p.id === pageRequest.id) * el.clientWidth;
+  }, [pageRequest]);
 
   function navigate(route: HomeRoute) {
     if (route === "expand-today-workout") onExpandedChange("today-workout");
     else if (route === "expand-calendar") onExpandedChange("calendar");
     else if (route === "expand-protein") onExpandedChange("protein");
     else if (route === "expand-water") onExpandedChange("water");
+    else if (route === "expand-recovery") onExpandedChange("recovery");
+    else if (route === "expand-daily-status") onExpandedChange("daily-status");
     else if (route === "expand-strength-score") onExpandedChange("strength-score");
     else if (route === "expand-body-map") onExpandedChange("body-map");
     else if (route === "expand-weekly-volume") onExpandedChange("weekly-volume");
@@ -81,33 +102,6 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
     else if (route === "log-food") setNutritionOpen(true);
     else if (route === "log-workout") setLogOpen(true);
     else onNavigate(route);
-  }
-
-  function update(next: HomeWidgetInstance[]) {
-    setWidgets(next);
-    void saveHomeLayout(next);
-  }
-
-  function handleDragOver(id: string, x: number, y: number) {
-    if (!widgets || Date.now() - lastSwap.current < SWAP_COOLDOWN_MS) return;
-    const targetId = document
-      .elementsFromPoint(x, y)
-      .map((el) => (el as HTMLElement).closest<HTMLElement>("[data-widget-id]")?.dataset.widgetId)
-      .find((wid) => wid && wid !== id);
-    if (!targetId) {
-      lastTarget.current = null;
-      return;
-    }
-    if (targetId === lastTarget.current) return;
-    const from = widgets.findIndex((w) => w.id === id);
-    const to = widgets.findIndex((w) => w.id === targetId);
-    if (from < 0 || to < 0) return;
-    const next = [...widgets];
-    const [moved] = next.splice(from, 1);
-    next.splice(to, 0, moved);
-    lastSwap.current = Date.now();
-    lastTarget.current = targetId;
-    update(next);
   }
 
   if (expanded === "today-workout") {
@@ -138,6 +132,10 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
             setDataVersion((v) => v + 1);
           }}
           onOpenWorkout={onOpenWorkout}
+          onOpenRecovery={(d) => {
+            setRecoveryDate(d);
+            onExpandedChange("recovery");
+          }}
         />
       </div>
     );
@@ -316,6 +314,36 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
     );
   }
 
+  if (expanded === "daily-status") {
+    return (
+      <div className="home-view">
+        <DailyStatusExpanded
+          onBack={() => {
+            onExpandedChange(null);
+            setDataVersion((v) => v + 1);
+          }}
+          onOpen={(id) => onExpandedChange(id)}
+        />
+      </div>
+    );
+  }
+
+  if (expanded === "recovery") {
+    return (
+      <div className="home-view">
+        <RecoveryExpanded
+          initialDate={recoveryDate}
+          onBack={() => {
+            const backToCalendar = recoveryDate !== undefined;
+            setRecoveryDate(undefined);
+            onExpandedChange(backToCalendar ? "calendar" : null);
+            setDataVersion((v) => v + 1);
+          }}
+        />
+      </div>
+    );
+  }
+
   if (expanded === "water") {
     return (
       <div className="home-view">
@@ -329,65 +357,53 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
     );
   }
 
-  const editingInstance = widgets.find((w) => w.id === editingId) ?? null;
+
+  const pageIndex = HOME_PAGES.findIndex((p) => p.id === activePage);
 
   return (
-    <div className={editing ? "home-view home-view--editing" : "home-view"}>
-      <PageHeader title="Home" onOpenSettings={() => onNavigate("settings")} />
-      <div className="home-toolbar">
-        {editing && (
-          <button type="button" className="home-pill" onClick={() => setAdding(true)}>
-            + Add widget
-          </button>
-        )}
-        <button type="button" className="home-pill home-toolbar__edit" onClick={() => setEditing(!editing)}>
-          {editing ? "Done" : "Edit"}
-        </button>
-      </div>
-
-      {widgets.length === 0 ? (
-        <div className="home-empty">
-          <p>Your Home is empty.</p>
-          <p className="muted">Add widgets for the at-a-glance numbers you care about.</p>
-          <button
-            type="button"
-            className="primary"
-            onClick={() => {
-              setEditing(true);
-              setAdding(true);
-            }}
-          >
-            Add widget
-          </button>
-        </div>
-      ) : (
-        <div className="home-grid">
-          {widgets.map((w, i) => (
-            <WidgetTile
-              key={`${w.id}:${dataVersion}`}
-              instance={w}
-              def={getWidgetDefinition(w.type)}
-              index={i}
-              editing={editing}
+    <div className="home-view">
+      <div
+        ref={pagerRef}
+        className={editing ? "home-pager home-pager--locked" : "home-pager"}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+          const next = HOME_PAGES[i]?.id;
+          if (next && next !== activePage) setActivePage(next);
+        }}
+      >
+        {HOME_PAGES.map((p) => (
+          <section key={p.id} className="home-pager__page" aria-label={p.label}>
+            <WidgetPage
+              page={p.id}
+              title={p.label}
               navigate={navigate}
               openPlanDay={onOpenPlanDay}
-              onEnterEdit={() => setEditing(true)}
-              onEditInstance={() => setEditingId(w.id)}
-              onRemove={() => update(widgets.filter((x) => x.id !== w.id))}
-              onDragOver={handleDragOver}
-              onDragEnd={() => {
-                lastTarget.current = null;
-              }}
+              onOpenMenu={() => onNavigate("settings")}
+              dataVersion={dataVersion}
+              onEditingChange={setEditing}
             />
-          ))}
-          {editing && (
-            <button type="button" className="home-tile home-tile--small home-add-tile" onClick={() => setAdding(true)}>
-              <IconPlus width={28} height={28} />
-              <span>Add widget</span>
-            </button>
-          )}
-        </div>
-      )}
+          </section>
+        ))}
+      </div>
+
+      <nav className="home-tabbar" aria-label="Pages">
+        {HOME_PAGES.map((p, i) => (
+          <button
+            key={p.id}
+            type="button"
+            className={i === pageIndex ? "home-tabbar__tab home-tabbar__tab--on" : "home-tabbar__tab"}
+            aria-current={i === pageIndex ? "page" : undefined}
+            onClick={() => {
+              const el = pagerRef.current;
+              if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+              setActivePage(p.id);
+            }}
+          >
+            {p.label}
+          </button>
+        ))}
+      </nav>
 
       {logOpen && (
         <LogWorkoutSheet
@@ -395,27 +411,6 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
           onSelectDay={onOpenPlanDay}
           onBuildFromScratch={onBuildFromScratch}
           onChanged={async () => setDataVersion((v) => v + 1)}
-        />
-      )}
-      {adding && (
-        <AddWidgetSheet
-          placed={widgets}
-          onClose={() => setAdding(false)}
-          onAdd={(inst) => {
-            update([...widgets, inst]);
-            setAdding(false);
-          }}
-        />
-      )}
-      {editingInstance && (
-        <EditWidgetSheet
-          instance={editingInstance}
-          onChange={(next) => update(widgets.map((w) => (w.id === next.id ? next : w)))}
-          onRemove={() => {
-            update(widgets.filter((w) => w.id !== editingInstance.id));
-            setEditingId(null);
-          }}
-          onClose={() => setEditingId(null)}
         />
       )}
     </div>

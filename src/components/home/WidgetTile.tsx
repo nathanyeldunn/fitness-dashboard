@@ -126,7 +126,7 @@ export function WidgetTile({
     finish();
     if (!wasTap) return;
     if (editing) onEditInstance();
-    else if (def) navigate(def.route);
+    else if (def) void (def.resolveRoute ? def.resolveRoute() : Promise.resolve(def.route)).then(navigate);
   }
 
   const pageIds = instance.paged && def?.pages && (def.pagedSizes ?? [instance.size]).includes(instance.size) ? def.pages.filter((p) => instance.pages.includes(p.id)) : [];

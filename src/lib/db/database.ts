@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
 import type {
+  BodyGoalHistoryRecord,
   BodyWeightEntryRecord,
   CalendarDayRecord,
   CalendarSettingsRecord,
@@ -21,7 +22,9 @@ import type {
   ProgressionSettingRecord,
   ExerciseMuscleTagRecord,
   RecipeIngredientRecord,
+  RecoveryEntryRecord,
   RecipeRecord,
+  SleepEntryRecord,
   SupplementLogEntryRecord,
   SupplementRecord,
   TemplateExerciseRecord,
@@ -65,6 +68,9 @@ export class FitnessDashboardDB extends Dexie {
   progressionSettings!: Table<ProgressionSettingRecord, string>;
   exerciseMuscleTags!: Table<ExerciseMuscleTagRecord, string>;
   homeLayout!: Table<HomeLayoutRecord, string>;
+  sleepEntries!: Table<SleepEntryRecord, string>;
+  recoveryEntries!: Table<RecoveryEntryRecord, string>;
+  bodyGoalHistory!: Table<BodyGoalHistoryRecord, string>;
 
   constructor() {
     super("fitness-dashboard");
@@ -289,6 +295,12 @@ export class FitnessDashboardDB extends Dexie {
     // Home tab widget layout (singleton record). Purely additive.
     this.version(19).stores({
       homeLayout: "id",
+    });
+    // Daily Status inputs: sleep (keyed by wake date), cardio/sauna minutes, dated body-goal history. Purely additive.
+    this.version(20).stores({
+      sleepEntries: "id, wakeDate",
+      recoveryEntries: "id, loggedDate, kind",
+      bodyGoalHistory: "id",
     });
   }
 }

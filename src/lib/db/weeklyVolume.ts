@@ -15,9 +15,9 @@ export interface VolumeWeek {
 
 export const VOLUME_WEEKS = 4;
 
-/** Four back-to-back 7-day windows ending today, newest first. Read-only rollup of logged weighted sets; nothing is stored. */
-export async function getWeeklyVolume(): Promise<VolumeWeek[]> {
-  const today = todayISO();
+/** Four back-to-back 7-day windows ending on `endDate` (default today), newest first. Read-only rollup of logged weighted sets; nothing is stored. */
+export async function getWeeklyVolume(endDate: string = todayISO()): Promise<VolumeWeek[]> {
+  const today = endDate;
   const [history, tagRows] = await Promise.all([getExerciseHistoryIndex(), db.exerciseMuscleTags.toArray()]);
   const tagByKey = new Map(tagRows.map((t) => [t.key, { primary: t.primary, secondary: t.secondary }]));
 

@@ -515,6 +515,13 @@ export interface GoalSettingsRecord {
   tdeeActivityMultiplier: number | null;
   /** Used only for the micronutrient DRI lookup (vitamin C target +35 mg). */
   smoker: boolean;
+  /** Daily Status targets (see DAILY_STATUS_SPEC.md). Records saved before these existed read the defaults. */
+  sleepTargetMinH: number;
+  sleepTargetMaxH: number;
+  cardioMinutesGoal: number;
+  cardioDaysGoal: number;
+  saunaMinutesGoal: number;
+  saunaDaysGoal: number;
 }
 
 /**
@@ -628,5 +635,46 @@ export interface HomeWidgetInstance {
 /** Singleton (id: "singleton"). The Home tab's saved widget layout; empty until the user adds widgets. */
 export interface HomeLayoutRecord {
   id: string;
+  /** Layout from before pages existed; read as the Status page until that page is saved. */
   widgets: HomeWidgetInstance[];
+  /** Per-page layouts (status, training, nutrition, strength, body). A page absent here has never been saved and gets its starting widgets. */
+  pages?: Record<string, HomeWidgetInstance[]>;
+}
+
+/**
+ * One night's sleep, keyed by the WAKE date (so an 11 PM to 7 AM night counts for the day you wake up).
+ * At most one per wake date; logging again is a plain upsert. bedTime/wakeTime are local "HH:MM".
+ */
+export interface SleepEntryRecord {
+  id: string;
+  wakeDate: string;
+  bedTime: string;
+  wakeTime: string;
+  /** Derived from bed/wake at save time; wake not after bed means the night crossed midnight. */
+  durationMin: number;
+  /** "Rested feeling", 1-10; null when not rated. */
+  rested: number | null;
+  loggedAt: string;
+}
+
+export type RecoveryKind = "cardio" | "sauna";
+
+/** Minutes of cardio or sauna for one day. id is `${loggedDate}:${kind}`; a second session the same day adds to the total. */
+export interface RecoveryEntryRecord {
+  id: string;
+  loggedDate: string;
+  kind: RecoveryKind;
+  minutes: number;
+  loggedAt: string;
+}
+
+export type BodyGoalMode = "recomp" | "bulk" | "cut";
+
+/** Dated body-goal change. id is the start date, so a later date's score uses the mode in effect on that date and changing mode never rewrites earlier scores. */
+export interface BodyGoalHistoryRecord {
+  id: string;
+  mode: BodyGoalMode;
+  /** Calorie adjustment vs maintenance, in percent (bulk +10, cut -10, recomp 0 by default). */
+  percent: number;
+  createdAt: string;
 }

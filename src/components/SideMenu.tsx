@@ -2,37 +2,64 @@ import { useEffect, useState } from "react";
 import { IconX } from "./icons";
 import type { SettingsSection } from "./SettingsView";
 import type { WorkoutsTab } from "./WorkoutsView";
+import type { HomePageId } from "./home/pages";
 
 export type MenuTarget =
   | { kind: "home" }
+  | { kind: "page"; id: HomePageId }
   | { kind: "screen"; id: string }
   | { kind: "workouts"; tab: WorkoutsTab }
   | { kind: "settings"; section: SettingsSection };
 
-/** Every widget expanded view, in the order the menu lists them. Ids match HomeView's `expanded` values. */
-const SCREENS: { id: string; label: string }[] = [
-  { id: "today-workout", label: "Today's workout" },
-  { id: "calendar", label: "Calendar" },
-  { id: "weekly-training", label: "Weekly training" },
-  { id: "weekly-volume", label: "Weekly volume" },
-  { id: "protein", label: "Protein and food log" },
-  { id: "water", label: "Water" },
-  { id: "supplements", label: "Supplements" },
-  { id: "micronutrients", label: "Micronutrients" },
-  { id: "bodyweight", label: "Bodyweight" },
-  { id: "body-map", label: "Body map" },
-  { id: "one-rep-max", label: "1RMs" },
-  { id: "club", label: "1000 lb club" },
-  { id: "strength-score", label: "Strength score" },
-  { id: "streak", label: "Streak and PRs" },
-  { id: "trends", label: "Trends" },
-];
+type Item = { id: string; label: string } | { tab: WorkoutsTab; label: string };
 
-const WORKOUT_ITEMS: { tab: WorkoutsTab; label: string }[] = [
-  { tab: "workouts", label: "History" },
-  { tab: "exercises", label: "Exercises" },
-  { tab: "templates", label: "Templates" },
-  { tab: "plans", label: "Plans" },
+/** Menu groups mirror the five Home pages. Screen ids match HomeView's `expanded` values. */
+const GROUPS: { page: HomePageId; label: string; items: Item[] }[] = [
+  { page: "status", label: "Status", items: [{ id: "daily-status", label: "Daily status" }] },
+  {
+    page: "training",
+    label: "Training",
+    items: [
+      { id: "today-workout", label: "Today's workout" },
+      { id: "calendar", label: "Calendar" },
+      { id: "weekly-training", label: "Weekly training" },
+      { id: "weekly-volume", label: "Weekly volume" },
+      { tab: "workouts", label: "History" },
+      { tab: "exercises", label: "Exercises" },
+      { tab: "templates", label: "Templates" },
+      { tab: "plans", label: "Plans" },
+    ],
+  },
+  {
+    page: "nutrition",
+    label: "Nutrition",
+    items: [
+      { id: "protein", label: "Protein and food log" },
+      { id: "water", label: "Water" },
+      { id: "supplements", label: "Supplements" },
+      { id: "micronutrients", label: "Micronutrients" },
+    ],
+  },
+  {
+    page: "strength",
+    label: "Strength",
+    items: [
+      { id: "one-rep-max", label: "1RMs" },
+      { id: "club", label: "1000 lb club" },
+      { id: "strength-score", label: "Strength score" },
+      { id: "streak", label: "Streak and PRs" },
+      { id: "body-map", label: "Body map" },
+    ],
+  },
+  {
+    page: "body",
+    label: "Body",
+    items: [
+      { id: "bodyweight", label: "Bodyweight and goal mode" },
+      { id: "recovery", label: "Recovery (sleep, cardio, sauna)" },
+      { id: "trends", label: "Trends" },
+    ],
+  },
 ];
 
 const SETTINGS_ITEMS: { section: Exclude<SettingsSection, "home">; label: string }[] = [
@@ -94,22 +121,23 @@ export function SideMenu({ current, onSelect, onClose }: Props) {
           </button>
         </div>
 
-        <button type="button" className={current.kind === "home" ? "side-menu__item side-menu__item--on" : "side-menu__item"} onClick={() => pick({ kind: "home" })}>
-          Home
-        </button>
-
-        <p className="side-menu__label">Screens</p>
-        {SCREENS.map((s) => (
-          <button key={s.id} type="button" className={isScreen(s.id) ? "side-menu__item side-menu__item--on" : "side-menu__item"} onClick={() => pick({ kind: "screen", id: s.id })}>
-            {s.label}
-          </button>
-        ))}
-
-        <p className="side-menu__label">Workouts</p>
-        {WORKOUT_ITEMS.map((w) => (
-          <button key={w.tab} type="button" className={current.kind === "workouts" && current.tab === w.tab ? "side-menu__item side-menu__item--on" : "side-menu__item"} onClick={() => pick({ kind: "workouts", tab: w.tab })}>
-            {w.label}
-          </button>
+        {GROUPS.map((g) => (
+          <div key={g.page}>
+            <button type="button" className={current.kind === "page" && current.id === g.page ? "side-menu__label side-menu__label--link side-menu__label--on" : "side-menu__label side-menu__label--link"} onClick={() => pick({ kind: "page", id: g.page })}>
+              {g.label}
+            </button>
+            {g.items.map((it) =>
+              "tab" in it ? (
+                <button key={it.tab} type="button" className={current.kind === "workouts" && current.tab === it.tab ? "side-menu__item side-menu__item--on" : "side-menu__item"} onClick={() => pick({ kind: "workouts", tab: it.tab })}>
+                  {it.label}
+                </button>
+              ) : (
+                <button key={it.id} type="button" className={isScreen(it.id) ? "side-menu__item side-menu__item--on" : "side-menu__item"} onClick={() => pick({ kind: "screen", id: it.id })}>
+                  {it.label}
+                </button>
+              ),
+            )}
+          </div>
         ))}
 
         <p className="side-menu__label">Settings</p>

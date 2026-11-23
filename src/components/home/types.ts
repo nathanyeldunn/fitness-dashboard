@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { HomeWidgetInstance, HomeWidgetSettingValue, HomeWidgetSize } from "../../lib/db/schema";
 
 /** Where tapping a widget (or a shortcut inside one) can send the user. */
-export type HomeRoute = "home" | "workouts" | "trends" | "settings" | "log-workout" | "log-food" | "expand-today-workout" | "expand-calendar" | "expand-protein" | "expand-water" | "expand-weekly-training" | "expand-supplements" | "expand-micronutrients" | "expand-bodyweight" | "expand-club" | "expand-one-rep-max" | "expand-strength-score" | "expand-body-map" | "expand-weekly-volume" | "expand-streak" | "expand-trends";
+export type HomeRoute = "home" | "workouts" | "trends" | "settings" | "log-workout" | "log-food" | "expand-today-workout" | "expand-calendar" | "expand-protein" | "expand-water" | "expand-weekly-training" | "expand-supplements" | "expand-micronutrients" | "expand-bodyweight" | "expand-club" | "expand-one-rep-max" | "expand-strength-score" | "expand-body-map" | "expand-weekly-volume" | "expand-streak" | "expand-trends" | "expand-recovery" | "expand-daily-status";
 
 export interface SettingOption {
   value: string;
@@ -42,7 +42,7 @@ export interface WidgetRenderProps {
   openPlanDay: (dayId: string) => void;
 }
 
-export type WidgetCategory = "Training" | "Nutrition" | "Body" | "Strength" | "Trends" | "Dev";
+export type WidgetCategory = "Status" | "Training" | "Nutrition" | "Body" | "Strength" | "Trends" | "Dev";
 
 /** One entry per widget type. Adding a widget = one entry here plus its component. */
 export interface WidgetDefinition {
@@ -62,6 +62,8 @@ export interface WidgetDefinition {
   category: WidgetCategory;
   /** Where tapping the widget body goes. */
   route: HomeRoute;
+  /** When set, a tap asks this for the destination instead of using `route` (e.g. the next-action card). */
+  resolveRoute?: () => Promise<HomeRoute>;
   render: (props: WidgetRenderProps) => ReactNode;
 }
 

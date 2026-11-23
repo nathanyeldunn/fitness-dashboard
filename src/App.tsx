@@ -9,6 +9,7 @@ import { MenuContext } from "./components/MenuContext";
 import { SideMenu, type MenuTarget } from "./components/SideMenu";
 import { HomeView } from "./components/home/HomeView";
 import type { HomeRoute } from "./components/home/types";
+import type { HomePageId } from "./components/home/pages";
 
 type Tab = "home" | "workouts";
 
@@ -23,6 +24,7 @@ function App() {
   const [historyDetail, setHistoryDetail] = useState<HistoryDetail | null>(null);
   const [homeExpanded, setHomeExpanded] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pageRequest, setPageRequest] = useState<{ id: HomePageId; n: number } | null>(null);
   const [settingsSection, setSettingsSection] = useState<SettingsSection>("home");
   const [workoutsTab, setWorkoutsTab] = useState<WorkoutsTab>("workouts");
   /** Bumped on each menu pick so Workouts/Settings remount on the chosen sub-page. */
@@ -41,6 +43,7 @@ function App() {
       setWorkoutsTab(t.tab);
       setTab("workouts");
     } else {
+      if (t.kind === "page") setPageRequest((r) => ({ id: t.id, n: (r?.n ?? 0) + 1 }));
       setHomeExpanded(t.kind === "screen" ? t.id : null);
       setTab("home");
     }
@@ -78,10 +81,11 @@ function App() {
             onBuildFromScratch={(date) => setActiveWorkout({ type: "custom", date })}
             onOpenWorkout={(entry) => setHistoryDetail(entry)}
             expanded={homeExpanded}
+            pageRequest={pageRequest}
             onExpandedChange={setHomeExpanded}
             onNavigate={(route: HomeRoute) => {
               if (route === "settings") setMenuOpen(true);
-              else if (route === "log-workout" || route === "log-food" || route === "expand-today-workout" || route === "expand-calendar" || route === "expand-protein" || route === "expand-water" || route === "expand-weekly-training" || route === "expand-supplements" || route === "expand-micronutrients" || route === "expand-bodyweight" || route === "expand-club" || route === "expand-one-rep-max" || route === "expand-strength-score" || route === "expand-body-map" || route === "expand-weekly-volume" || route === "expand-streak" || route === "expand-trends") return;
+              else if (route === "log-workout" || route === "log-food" || route === "expand-today-workout" || route === "expand-calendar" || route === "expand-protein" || route === "expand-water" || route === "expand-weekly-training" || route === "expand-supplements" || route === "expand-micronutrients" || route === "expand-bodyweight" || route === "expand-club" || route === "expand-one-rep-max" || route === "expand-strength-score" || route === "expand-body-map" || route === "expand-weekly-volume" || route === "expand-streak" || route === "expand-trends" || route === "expand-recovery" || route === "expand-daily-status") return;
               else if (route === "trends") { setHomeExpanded("trends"); setTab("home"); } else setTab(route);
             }}
           />
