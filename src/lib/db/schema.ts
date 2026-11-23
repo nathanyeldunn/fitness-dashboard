@@ -637,6 +637,8 @@ export interface HomeLayoutRecord {
   id: string;
   /** Layout from before pages existed; read as the Status page until that page is saved. */
   widgets: HomeWidgetInstance[];
+  /** Set once the Status page has been saved with the redesigned default, so an older carried-over layout is not reused. */
+  statusReset?: boolean;
   /** Per-page layouts (status, training, nutrition, strength, body). A page absent here has never been saved and gets its starting widgets. */
   pages?: Record<string, HomeWidgetInstance[]>;
 }
