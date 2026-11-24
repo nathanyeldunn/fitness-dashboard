@@ -54,6 +54,31 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
     if (el) el.scrollLeft = HOME_PAGES.findIndex((p) => p.id === activePage) * el.clientWidth;
   }, [showingPager]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /**
+   * Fresh open always lands on Status. The pager's content loads in after first paint, which on iOS can leave it
+   * snapped to a later page, so re-pin to Status a few times until the user touches anything.
+   */
+  useLayoutEffect(() => {
+    const el = pagerRef.current;
+    if (!el) return;
+    let touched = false;
+    const pin = () => {
+      if (!touched) el.scrollLeft = 0;
+    };
+    const stop = () => {
+      touched = true;
+    };
+    window.addEventListener("pointerdown", stop, { once: true, capture: true });
+    window.addEventListener("touchstart", stop, { once: true, capture: true, passive: true });
+    pin();
+    const timers = [50, 200, 500, 1000, 2000].map((ms) => window.setTimeout(pin, ms));
+    return () => {
+      timers.forEach(window.clearTimeout);
+      window.removeEventListener("pointerdown", stop, true);
+      window.removeEventListener("touchstart", stop, true);
+    };
+  }, []);
+
   /** View a detail view was opened from, so Back returns there (one level). */
   const originRef = useRef<string | null>(null);
 
