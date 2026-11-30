@@ -107,6 +107,8 @@ export async function deletePlan(planId: string): Promise<void> {
     async () => {
       await db.customPlans.where("planId").equals(planId).delete();
       await db.calendarDays.bulkDelete(calendarDays.map((c) => c.id));
+      // Entries kept by an earlier "Remove from queue" no longer belong to a schedule.
+      await db.calendarDays.where("dayId").anyOf(dayIds).delete();
       await db.planSchedules.bulkDelete(scheduleIds);
       await db.performedSets.bulkDelete(performedSets.map((p) => p.id));
       await db.exercises.bulkDelete(exerciseIds);

@@ -1,5 +1,8 @@
 import { db } from "./database";
+import { todayISO } from "../dateUtils";
 import { getPlanSchedules } from "./calendar";
+import { planRestart } from "../planRestart";
+import { archiveAttempt } from "./archiveDay";
 import type { CalendarDayRecord, DayRecord, PlanRecord, PlanScheduleRecord, WeekRecord } from "./schema";
 
 /**
@@ -30,7 +33,7 @@ async function loadRows(scheduleId: string, planId: string): Promise<Row[]> {
   for (const cd of cds) {
     const day = dayById.get(cd.dayId);
     const week = day ? weekById.get(day.weekId) : undefined;
-    if (day && week && day.kind === "training") rows.push({ cd, day, week });
+    if (day && week && day.kind === "training" && !day.archived) rows.push({ cd, day, week });
   }
   return rows.sort((a, b) => a.week.order - b.week.order || a.day.order - b.day.order);
 }
@@ -131,4 +134,71 @@ export async function skipToNextWeek(): Promise<number> {
     for (const r of weekRows) await db.calendarDays.update(r.cd.id, { status: "skipped" });
   });
   return weekRows.length;
+}
+
+export interface OutlineDay extends LogOptionDay {
+  status: "done" | "skipped" | "queued";
+  isNext: boolean;
+}
+
+export interface PlanOutline {
+  scheduleId: string;
+  planName: string;
+  days: OutlineDay[];
+}
+
+/** Every scheduled plan with all of its training days, finished or not — the "move my place" picker. */
+export async function getPlanOutlines(): Promise<{ outlines: PlanOutline[]; activeScheduleId: string | null }> {
+  const active = await getActiveSchedule();
+  const nextId = active?.rows.find(isUnresolved)?.cd.id;
+  const outlines: PlanOutline[] = [];
+  for (const schedule of await getPlanSchedules()) {
+    const plan = await db.plans.get(schedule.planId);
+    if (!plan) continue;
+    const rows = await loadRows(schedule.id, schedule.planId);
+    outlines.push({
+      scheduleId: schedule.id,
+      planName: plan.name,
+      days: rows.map((r) => ({
+        ...toOption(r),
+        status: r.cd.status === "completed" ? "done" : r.cd.status === "skipped" ? "skipped" : "queued",
+        isNext: r.cd.id === nextId,
+      })),
+    });
+  }
+  return { outlines, activeScheduleId: active?.schedule.id ?? outlines[outlines.length - 1]?.scheduleId ?? null };
+}
+
+/** Reopens a finished day: the old attempt is archived and the original day goes back into the queue empty. */
+async function reopenDay({ cd, day }: Row): Promise<void> {
+  await archiveAttempt(cd, day);
+  await db.calendarDays.add({
+    id: `cald_${crypto.randomUUID()}`,
+    planScheduleId: cd.planScheduleId,
+    dayId: day.id,
+    scheduledDate: todayISO(),
+    status: "scheduled",
+    manuallyMoved: false,
+  });
+}
+
+/** Makes the chosen day the next workout, moving backward or forward through the queue (rules in planRestart). */
+export async function startPlanFromDay(scheduleId: string, calendarDayId: string): Promise<void> {
+  const schedules = await getPlanSchedules();
+  await db.transaction("rw", [db.days, db.weeks, db.exercises, db.performedSets, db.trainingMaxes, db.calendarDays], async () => {
+    const queue: Row[] = [];
+    for (const schedule of schedules) {
+      queue.push(...(await loadRows(schedule.id, schedule.planId)));
+      // Later plans are left exactly as they are.
+      if (schedule.id === scheduleId) break;
+    }
+    const change = planRestart(
+      queue.map((r) => ({ id: r.cd.id, status: r.cd.status })),
+      calendarDayId,
+    );
+    for (const id of change.skip) await db.calendarDays.update(id, { status: "skipped" });
+    for (const id of change.requeue) await db.calendarDays.update(id, { status: "scheduled", manuallyMoved: false });
+    const toArchive = new Set(change.archive);
+    for (const row of queue) if (toArchive.has(row.cd.id)) await reopenDay(row);
+  });
 }

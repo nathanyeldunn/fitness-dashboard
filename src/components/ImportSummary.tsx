@@ -18,7 +18,7 @@ export function ImportSummary({ planId, planName, onUploadAnother }: Props) {
     void (async () => {
       const p = await db.plans.get(planId);
       const w = await db.weeks.where("planId").equals(planId).sortBy("order");
-      const d = await db.days.where("planId").equals(planId).sortBy("order");
+      const d = (await db.days.where("planId").equals(planId).sortBy("order")).filter((day) => !day.archived);
       const dayIds = d.map((day) => day.id);
       const exercises = await db.exercises.where("dayId").anyOf(dayIds).toArray();
       const dayById = new Map(d.map((day) => [day.id, day]));

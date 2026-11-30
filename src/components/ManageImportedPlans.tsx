@@ -82,7 +82,7 @@ export function ManageImportedPlans() {
               {schedule &&
                 (confirmUnschedule === schedule.id ? (
                   <span className="scheduled-plan-row__confirm">
-                    Remove from the queue? Logged workouts and training maxes are kept.
+                    Remove from the queue? Completed days, logged sets and training maxes are kept.
                     <button type="button" className="destructive" onClick={() => void handleUnschedule(schedule.id)}>
                       Confirm
                     </button>

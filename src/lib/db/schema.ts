@@ -27,6 +27,12 @@ export interface DayRecord {
   kind: "training" | "rest";
   /** Human-readable "Plan / Week / Day" identifier, generated at import time. */
   displayId: string;
+  /**
+   * A frozen copy holding an earlier attempt's logged sets, made when the day
+   * was reopened (see startPlanFromDay). History still reads it; anything
+   * that lists a plan's days must leave it out.
+   */
+  archived?: boolean;
 }
 
 /**

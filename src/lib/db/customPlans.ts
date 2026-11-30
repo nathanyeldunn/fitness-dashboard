@@ -55,7 +55,7 @@ export async function slotFromImportedDay(dayId: string, label: string): Promise
  * first, then trailing days (`truncated` reports it).
  */
 export async function slotsFromImportedWeek(weekId: string): Promise<{ slots: CustomPlanSlot[]; truncated: boolean }> {
-  let days = await db.days.where("weekId").equals(weekId).sortBy("order");
+  let days = (await db.days.where("weekId").equals(weekId).sortBy("order")).filter((d) => !d.archived);
   let truncated = false;
   if (days.length > DAYS_PER_WEEK) days = days.filter((d) => d.kind === "training");
   if (days.length > DAYS_PER_WEEK) {

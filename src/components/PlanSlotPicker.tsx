@@ -54,7 +54,7 @@ export function PlanSlotPicker({
     if (!planId) return;
     void (async () => {
       setWeeks(await db.weeks.where("planId").equals(planId).sortBy("order"));
-      setDays(await db.days.where("planId").equals(planId).sortBy("order"));
+      setDays((await db.days.where("planId").equals(planId).sortBy("order")).filter((d) => !d.archived));
     })();
   }, [planId]);
 

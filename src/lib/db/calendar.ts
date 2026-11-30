@@ -1,4 +1,5 @@
 import { db } from "./database";
+import { archiveAttempt } from "./archiveDay";
 import { todayISO } from "../dateUtils";
 import { getCustomWorkoutsInRange } from "./customWorkouts";
 import type {
@@ -28,18 +29,36 @@ export async function getPlanSchedules(): Promise<PlanScheduleRecord[]> {
 }
 
 /**
- * Removes a plan from the calendar — e.g. the plan was aborted partway
- * through and a new one is starting instead. Deletes the schedule and its
- * calendar-date placements only; the imported plan/weeks/days/exercises and
- * any logged performed sets or training maxes are untouched, so the plan can
- * be rescheduled fresh later without losing history.
+ * Removes a plan from the queue — e.g. the plan was aborted partway through
+ * and a new one is starting instead. Days that were completed or have logged
+ * sets stay on the calendar and in History, archived so that adding the plan
+ * again starts every day empty. Untouched days are removed. The imported plan
+ * and training maxes are left alone.
  */
 export async function unschedulePlan(planScheduleId: string): Promise<void> {
-  const calDays = await db.calendarDays.where("planScheduleId").equals(planScheduleId).toArray();
-  await db.transaction("rw", db.planSchedules, db.calendarDays, async () => {
-    await db.calendarDays.bulkDelete(calDays.map((c) => c.id));
-    await db.planSchedules.delete(planScheduleId);
-  });
+  await db.transaction(
+    "rw",
+    [db.planSchedules, db.calendarDays, db.days, db.exercises, db.performedSets, db.trainingMaxes],
+    async () => {
+      const calDays = await db.calendarDays.where("planScheduleId").equals(planScheduleId).toArray();
+      for (const cd of calDays) {
+        const day = await db.days.get(cd.dayId);
+        // Already a frozen attempt (from an earlier restart): it stays as it is.
+        if (day?.archived) continue;
+        const exerciseIds = (await db.exercises.where("dayId").equals(cd.dayId).primaryKeys()) as string[];
+        const hasSets = (await db.performedSets.where("exerciseId").anyOf(exerciseIds).count()) > 0;
+        // If the same plan was queued twice, the other placement still owns the day's sets.
+        const sharedDay = (await db.calendarDays.where("dayId").equals(cd.dayId).count()) > 1;
+        if (!day || sharedDay || (cd.status !== "completed" && !hasSets)) {
+          await db.calendarDays.delete(cd.id);
+          continue;
+        }
+        if (cd.status !== "completed") await db.calendarDays.update(cd.id, { status: "skipped" });
+        await archiveAttempt(cd, day);
+      }
+      await db.planSchedules.delete(planScheduleId);
+    },
+  );
 }
 
 /**
@@ -66,7 +85,7 @@ export async function schedulePlan(planId: string): Promise<string> {
 
   const calendarDays: CalendarDayRecord[] = weeks.flatMap((w) =>
     allDays
-      .filter((d) => d.weekId === w.id && d.kind === "training")
+      .filter((d) => d.weekId === w.id && d.kind === "training" && !d.archived)
       .map((d) => ({
         id: makeId("cald"),
         planScheduleId: scheduleId,

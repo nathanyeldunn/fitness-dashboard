@@ -25,8 +25,7 @@ export async function getTodayWorkout(): Promise<TodayWorkout | null> {
   if (loggedToday) {
     const day = await db.days.get(loggedToday.dayId);
     if (day) {
-      const [week, schedule] = await Promise.all([db.weeks.get(day.weekId), db.planSchedules.get(loggedToday.planScheduleId)]);
-      const plan = schedule ? await db.plans.get(schedule.planId) : undefined;
+      const [week, plan] = await Promise.all([db.weeks.get(day.weekId), db.plans.get(day.planId)]);
       base = {
         state: "logged",
         dayId: day.id,
