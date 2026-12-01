@@ -3,6 +3,16 @@ import { addDaysISO, weekdayOfISO } from "./dateUtils";
 /** The user's weekly minimum (project brief: minimum 4, goal 5-6). */
 export const MIN_SESSIONS = 4;
 
+/** A week's planned sessions: its stored plan-week target, else the fixed weekly goal (no plan, or before tracking). */
+export function weekGoal(targets: Record<string, number>, weekStart: string, fixedGoal: number): number {
+  return Math.max(targets[weekStart] ?? fixedGoal, 1);
+}
+
+/** Sessions that keep a week alive: the minimum, or the whole plan week when that is smaller. */
+export function weekMinimum(target: number): number {
+  return Math.min(MIN_SESSIONS, target);
+}
+
 export type DayMark = "missed" | "flex";
 /** "short": the plan week can't be completed but the minimum can. "under": the minimum is out of reach too. */
 export type ShortfallLevel = "short" | "under";
@@ -57,6 +67,6 @@ export function judgeWeek(w: WeekInput): { marks: Map<string, DayMark>; summary:
 
   const remaining = dates.filter((d) => d >= w.today && !isOff(d) && !w.trained.has(d) && !w.restDates.has(d)).length;
   const best = Math.min(w.target, done + remaining);
-  const level = best >= w.target ? null : best >= Math.min(MIN_SESSIONS, w.target) ? "short" : "under";
+  const level = best >= w.target ? null : best >= weekMinimum(w.target) ? "short" : "under";
   return { marks, summary: { done, target: w.target, level } };
 }

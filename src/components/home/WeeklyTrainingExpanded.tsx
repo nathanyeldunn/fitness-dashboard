@@ -3,12 +3,13 @@ import { addDaysISO, todayISO } from "../../lib/dateUtils";
 import { getCalendarDaysInRange } from "../../lib/db/calendar";
 import { getCustomWorkoutsInRange } from "../../lib/db/customWorkouts";
 import { getGoalSettings } from "../../lib/db/goals";
+import { getWeekTargets } from "../../lib/db/weekTargets";
+import { weekGoal, weekMinimum } from "../../lib/weekAdherence";
 import { getWeekOverview, weekStartOf, type WeekDay } from "../../lib/db/weekTraining";
 import { GoalSettingsForm } from "../GoalSettingsForm";
 import { Sheet } from "../Sheet";
 import { ExpandedShell } from "./ExpandedShell";
 
-const MIN_SESSIONS = 4;
 const AMBER = "#ff9f0a";
 const GREEN = "#30d158";
 const BLUE = "#3b99fc";
@@ -31,6 +32,7 @@ export function WeeklyTrainingExpanded({ onBack, onOpenWorkout }: Props) {
   const [weekStart, setWeekStart] = useState(thisWeek);
   const [days, setDays] = useState<WeekDay[]>([]);
   const [goal, setGoal] = useState(5);
+  const [targets, setTargets] = useState<Record<string, number>>({});
   const [history, setHistory] = useState<{ start: string; count: number }[]>([]);
   const [version, setVersion] = useState(0);
   const [goalsOpen, setGoalsOpen] = useState(false);
@@ -39,6 +41,7 @@ export function WeeklyTrainingExpanded({ onBack, onOpenWorkout }: Props) {
     let cancelled = false;
     void (async () => {
       const g = await getGoalSettings();
+      const t = await getWeekTargets(todayISO());
       const week = await getWeekOverview(weekStart);
       const starts = Array.from({ length: HISTORY_WEEKS }, (_, i) => addDaysISO(thisWeek, -7 * (HISTORY_WEEKS - 1 - i)));
       const hist = await Promise.all(
@@ -49,6 +52,7 @@ export function WeeklyTrainingExpanded({ onBack, onOpenWorkout }: Props) {
       );
       if (cancelled) return;
       setGoal(g.workoutsPerWeekGoal);
+      setTargets(t);
       setDays(week);
       setHistory(hist);
     })();
@@ -58,14 +62,15 @@ export function WeeklyTrainingExpanded({ onBack, onOpenWorkout }: Props) {
   }, [weekStart, thisWeek, version]);
 
   const done = days.filter((d) => d.state === "done").length;
-  const target = Math.max(goal, 1);
+  const target = weekGoal(targets, weekStart, goal);
+  const MIN_SESSIONS = weekMinimum(target);
   const color = done >= target ? GREEN : done >= MIN_SESSIONS ? BLUE : AMBER;
   const note =
     done >= target ? "Goal reached" : done >= MIN_SESSIONS ? `${target - done} more to hit goal` : `${MIN_SESSIONS - done} more to hit minimum`;
   const isCurrent = weekStart === thisWeek;
-  const barMax = Math.max(target, MIN_SESSIONS, ...history.map((h) => h.count), 1);
+  const barMax = Math.max(target, ...history.map((h) => Math.max(h.count, weekGoal(targets, h.start, goal))), 1);
   const avg = history.length > 0 ? history.reduce((n, h) => n + h.count, 0) / history.length : 0;
-  const atGoal = history.filter((h) => h.count >= target).length;
+  const atGoal = history.filter((h) => h.count >= weekGoal(targets, h.start, goal)).length;
 
   async function openDay(d: WeekDay) {
     if (d.state !== "done") return;
@@ -163,7 +168,7 @@ export function WeeklyTrainingExpanded({ onBack, onOpenWorkout }: Props) {
                   className="pe__bar"
                   style={{
                     height: `${(h.count / barMax) * 100}%`,
-                    background: h.count >= target ? GREEN : h.count >= MIN_SESSIONS ? "rgba(59,153,252,0.55)" : AMBER,
+                    background: h.count >= weekGoal(targets, h.start, goal) ? GREEN : h.count >= weekMinimum(weekGoal(targets, h.start, goal)) ? "rgba(59,153,252,0.55)" : AMBER,
                     outline: h.start === weekStart ? "2px solid #fff" : undefined,
                   }}
                 />
@@ -172,7 +177,7 @@ export function WeeklyTrainingExpanded({ onBack, onOpenWorkout }: Props) {
           </div>
           <div className="expanded__row muted pe__axis">
             <span>{history[0] && fmt(history[0].start)}</span>
-            <span>Min {MIN_SESSIONS} · goal {target}</span>
+            <span>Min {MIN_SESSIONS} · {isCurrent ? "this week" : "selected week"} {target}</span>
             <span>{history.length > 0 && fmt(history[history.length - 1].start)}</span>
           </div>
         </section>
@@ -183,7 +188,7 @@ export function WeeklyTrainingExpanded({ onBack, onOpenWorkout }: Props) {
             <div className="wte__stat">{avg.toFixed(1)}</div>
           </section>
           <section className="expanded__card">
-            <span className="muted">Weeks at goal</span>
+            <span className="muted">Full weeks</span>
             <div className="wte__stat">
               {atGoal} of {HISTORY_WEEKS}
             </div>
@@ -192,7 +197,7 @@ export function WeeklyTrainingExpanded({ onBack, onOpenWorkout }: Props) {
 
         <section className="expanded__card">
           <button type="button" className="expanded__row expanded__linkrow" onClick={() => setGoalsOpen(true)}>
-            <span>Weekly goal: {target} sessions</span>
+            <span>Goal without a plan week: {goal} sessions</span>
             <span className="muted">Edit ›</span>
           </button>
         </section>

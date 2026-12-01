@@ -49,3 +49,11 @@ describe("findPersonalRecords", () => {
     expect(findPersonalRecords([{ name: "Plank", setType: "timed", sessions: [sess("2026-11-01", 0, 60, 1), sess("2026-11-08", 0, 70, 2)] }])).toEqual([]);
   });
 });
+
+describe("trainingWeekStreak with per-week thresholds", () => {
+  it("judges each week against its own number", () => {
+    const counts = new Map([["2026-11-01", 3], ["2026-11-08", 4]]);
+    const r = trainingWeekStreak(counts, (w) => (w === "2026-11-01" ? 3 : 4), "2026-11-08");
+    expect(r).toEqual({ current: 2, best: 2 });
+  });
+});

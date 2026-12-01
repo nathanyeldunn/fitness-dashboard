@@ -34,11 +34,16 @@ export function proteinStreak(proteinByDate: Map<string, number>, goal: number, 
 
 /**
  * Consecutive weeks (Sunday starts) with at least `threshold` completed
- * training days. The current week counts once it reaches the threshold; until
+ * training days (one number, or each week's own). The current week counts once it reaches the threshold; until
  * then the streak is the run of completed weeks before it.
  */
-export function trainingWeekStreak(countByWeek: Map<string, number>, threshold: number, currentWeekStart: string): StreakResult {
-  const hit = (w: string) => threshold > 0 && (countByWeek.get(w) ?? 0) >= threshold;
+export function trainingWeekStreak(
+  countByWeek: Map<string, number>,
+  threshold: number | ((weekStart: string) => number),
+  currentWeekStart: string,
+): StreakResult {
+  const needed = typeof threshold === "number" ? () => threshold : threshold;
+  const hit = (w: string) => needed(w) > 0 && (countByWeek.get(w) ?? 0) >= needed(w);
   let current = 0;
   let w = hit(currentWeekStart) ? currentWeekStart : addDaysISO(currentWeekStart, -7);
   while (hit(w)) {

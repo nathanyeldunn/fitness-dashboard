@@ -5,6 +5,8 @@ import { getExerciseHistoryIndex } from "../../lib/db/exerciseHistoryIndex";
 import { getGoalSettings } from "../../lib/db/goals";
 import { computeDailyTotals, getAllFoodLogEntries } from "../../lib/db/nutrition";
 import { weekStartOf } from "../../lib/db/weekTraining";
+import { getWeekTargets } from "../../lib/db/weekTargets";
+import { MIN_SESSIONS, weekGoal, weekMinimum } from "../../lib/weekAdherence";
 import { strictLiftFromName } from "../../lib/strength";
 import { findPersonalRecords, proteinStreak, trainingWeekStreak, type PersonalRecord, type StreakResult } from "../../lib/streaks";
 import { ExpandedShell } from "./ExpandedShell";
@@ -18,17 +20,24 @@ interface Loaded {
   protein: StreakResult;
   training: StreakResult;
   proteinGoal: number;
-  sessionsGoal: number;
+  /** Weeks among those shown that met their whole plan week. */
+  fullWeeks: number;
   /** Oldest first. */
   proteinDays: { date: string; hit: boolean }[];
-  trainingWeeks: { start: string; hit: boolean; count: number }[];
+  trainingWeeks: { start: string; hit: boolean; full: boolean; count: number }[];
   prs: PersonalRecord[];
 }
 
 async function load(): Promise<Loaded> {
   const today = todayISO();
   const thisWeek = weekStartOf(today);
-  const [goals, foodEntries, histories] = await Promise.all([getGoalSettings(), getAllFoodLogEntries(), getExerciseHistoryIndex()]);
+  const [goals, foodEntries, histories, targets] = await Promise.all([
+    getGoalSettings(),
+    getAllFoodLogEntries(),
+    getExerciseHistoryIndex(),
+    getWeekTargets(today),
+  ]);
+  const goalOf = (w: string) => weekGoal(targets, w, goals.workoutsPerWeekGoal);
 
   const byDate = new Map<string, typeof foodEntries>();
   for (const e of foodEntries) byDate.set(e.loggedDate, [...(byDate.get(e.loggedDate) ?? []), e]);
@@ -40,20 +49,21 @@ async function load(): Promise<Loaded> {
   const countByWeek = new Map(weeks.map((w, i) => [w, counts[i]]));
 
   const goal = goals.proteinGoalG;
+  const trainingWeeks = Array.from({ length: WEEKS_SHOWN }, (_, i) => {
+    const start = addDaysISO(thisWeek, -7 * (WEEKS_SHOWN - 1 - i));
+    const count = countByWeek.get(start) ?? 0;
+    return { start, count, hit: count >= weekMinimum(goalOf(start)), full: count >= goalOf(start) };
+  });
   return {
     protein: proteinStreak(proteinByDate, goal, today),
-    training: trainingWeekStreak(countByWeek, goals.workoutsPerWeekGoal, thisWeek),
+    training: trainingWeekStreak(countByWeek, (w) => weekMinimum(goalOf(w)), thisWeek),
     proteinGoal: goal,
-    sessionsGoal: goals.workoutsPerWeekGoal,
+    fullWeeks: trainingWeeks.filter((w) => w.full).length,
     proteinDays: Array.from({ length: DAYS_SHOWN }, (_, i) => {
       const date = addDaysISO(today, -(DAYS_SHOWN - 1 - i));
       return { date, hit: goal > 0 && (proteinByDate.get(date) ?? 0) >= goal };
     }),
-    trainingWeeks: Array.from({ length: WEEKS_SHOWN }, (_, i) => {
-      const start = addDaysISO(thisWeek, -7 * (WEEKS_SHOWN - 1 - i));
-      const count = countByWeek.get(start) ?? 0;
-      return { start, count, hit: goals.workoutsPerWeekGoal > 0 && count >= goals.workoutsPerWeekGoal };
-    }),
+    trainingWeeks,
     prs: findPersonalRecords(histories),
   };
 }
@@ -105,7 +115,7 @@ export function StreakExpanded({ onBack }: { onBack: () => void }) {
             <b className="wve__big">
               {training.current} <span className="muted ske__unit">{unit(training.current, "wk", "wks")}</span>
             </b>
-            <span className="muted mne__note">Best {training.best} · {data.sessionsGoal}+ sessions</span>
+            <span className="muted mne__note">Best {training.best} · {MIN_SESSIONS}+ sessions</span>
           </section>
         </div>
 
@@ -121,18 +131,23 @@ export function StreakExpanded({ onBack }: { onBack: () => void }) {
           </div>
           <div className="expanded__row">
             <span className="muted">Training, last {WEEKS_SHOWN} weeks</span>
-            <span className="muted mne__note">{data.sessionsGoal}+ sessions = blue</span>
+            <span className="muted mne__note">
+              full = blue · {MIN_SESSIONS}+ = faded · {data.fullWeeks} full
+            </span>
           </div>
           <div className="ske__strip">
             {data.trainingWeeks.map((w) => (
-              <i key={w.start} className={w.hit ? "ske__cell ske__cell--train" : "ske__cell"} title={`Week of ${shortDate(w.start)}: ${w.count} sessions`} />
+              <i
+                key={w.start}
+                className={w.hit ? "ske__cell ske__cell--train" : "ske__cell"}
+                style={w.hit && !w.full ? { opacity: 0.45 } : undefined} title={`Week of ${shortDate(w.start)}: ${w.count} sessions`} />
             ))}
           </div>
         </section>
 
         <section className="expanded__card">
           <span className="muted mne__note">
-            Today counts once you reach the protein goal. Until then your streak is yesterday's run and isn't broken until the day ends. A day with nothing logged breaks a protein streak. A training week counts once it reaches your weekly sessions goal.
+            Today counts once you reach the protein goal. Until then your streak is yesterday's run and isn't broken until the day ends. A day with nothing logged breaks a protein streak. A training week keeps the streak at {MIN_SESSIONS} sessions, and is full when it reaches that week's plan.
           </span>
         </section>
 

@@ -5,6 +5,8 @@ import { getExerciseHistoryIndex } from "../../lib/db/exerciseHistoryIndex";
 import { getGoalSettings } from "../../lib/db/goals";
 import { computeDailyTotals, getAllFoodLogEntries } from "../../lib/db/nutrition";
 import { weekStartOf } from "../../lib/db/weekTraining";
+import { getWeekTargets } from "../../lib/db/weekTargets";
+import { MIN_SESSIONS, weekGoal, weekMinimum } from "../../lib/weekAdherence";
 import { findPersonalRecords, proteinStreak, trainingWeekStreak, type PersonalRecord, type StreakResult } from "../../lib/streaks";
 import { subscribeHomeData } from "./dataBus";
 import type { WidgetDefinition, WidgetRenderProps } from "./types";
@@ -15,14 +17,19 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 interface Loaded {
   protein: StreakResult;
   training: StreakResult;
-  sessionsGoal: number;
   prs: PersonalRecord[];
 }
 
 async function load(): Promise<Loaded> {
   const today = todayISO();
   const thisWeek = weekStartOf(today);
-  const [goals, foodEntries, histories] = await Promise.all([getGoalSettings(), getAllFoodLogEntries(), getExerciseHistoryIndex()]);
+  const [goals, foodEntries, histories, targets] = await Promise.all([
+    getGoalSettings(),
+    getAllFoodLogEntries(),
+    getExerciseHistoryIndex(),
+    getWeekTargets(today),
+  ]);
+  const goalOf = (w: string) => weekGoal(targets, w, goals.workoutsPerWeekGoal);
 
   const byDate = new Map<string, typeof foodEntries>();
   for (const e of foodEntries) byDate.set(e.loggedDate, [...(byDate.get(e.loggedDate) ?? []), e]);
@@ -35,8 +42,7 @@ async function load(): Promise<Loaded> {
 
   return {
     protein: proteinStreak(proteinByDate, goals.proteinGoalG, today),
-    training: trainingWeekStreak(countByWeek, goals.workoutsPerWeekGoal, thisWeek),
-    sessionsGoal: goals.workoutsPerWeekGoal,
+    training: trainingWeekStreak(countByWeek, (w) => weekMinimum(goalOf(w)), thisWeek),
     prs: findPersonalRecords(histories),
   };
 }
@@ -71,7 +77,7 @@ function Streak({ size }: WidgetRenderProps) {
   }, []);
 
   if (!data) return null;
-  const { protein, training, sessionsGoal, prs } = data;
+  const { protein, training, prs } = data;
 
   if (size === "small") {
     return (
@@ -134,7 +140,7 @@ function Streak({ size }: WidgetRenderProps) {
             {training.current}
             <span className="pw__label"> {training.current === 1 ? "wk" : "wks"}</span>
           </div>
-          <div className="pw__label">{sessionsGoal}+ sessions</div>
+          <div className="pw__label">{MIN_SESSIONS}+ sessions</div>
         </div>
       </div>
       <span className="pw__label sk__sub">Recent PRs</span>

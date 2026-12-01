@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { todayISO } from "../../lib/dateUtils";
 import { getGoalSettings } from "../../lib/db/goals";
 import { getWeekOverview, weekStartOf, type WeekDay } from "../../lib/db/weekTraining";
+import { getWeekTargets } from "../../lib/db/weekTargets";
+import { weekGoal, weekMinimum } from "../../lib/weekAdherence";
 import { subscribeHomeData } from "./dataBus";
 import type { WidgetDefinition, WidgetRenderProps } from "./types";
 
-/** Minimum sessions per week (project brief: minimum 4, goal 5-6). */
-const MIN_SESSIONS = 4;
 const AMBER = "#ff9f0a";
 const GREEN = "#30d158";
 const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
@@ -38,8 +38,9 @@ function WeeklyTraining({ size }: WidgetRenderProps) {
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      const [days, goals] = await Promise.all([getWeekOverview(weekStartOf(today)), getGoalSettings()]);
-      if (!cancelled) setState({ days, goal: goals.workoutsPerWeekGoal });
+      const start = weekStartOf(today);
+      const [days, goals, targets] = await Promise.all([getWeekOverview(start), getGoalSettings(), getWeekTargets(today)]);
+      if (!cancelled) setState({ days, goal: weekGoal(targets, start, goals.workoutsPerWeekGoal) });
     };
     void load();
     const unsub = subscribeHomeData(() => void load());
@@ -52,7 +53,8 @@ function WeeklyTraining({ size }: WidgetRenderProps) {
   if (!state) return null;
   const { days, goal } = state;
   const done = days.filter((d) => d.state === "done").length;
-  const target = Math.max(goal, 1);
+  const target = goal;
+  const MIN_SESSIONS = weekMinimum(target);
   const pct = Math.min(100, (done / target) * 100);
   const color = done >= target ? GREEN : done >= MIN_SESSIONS ? "#3b99fc" : AMBER;
   const note =
@@ -131,7 +133,7 @@ function WeeklyTraining({ size }: WidgetRenderProps) {
 export const weeklyTrainingWidget: WidgetDefinition = {
   id: "weekly-training",
   title: "Weekly training",
-  description: "Sessions done this week against your weekly goal, with a dot for each day.",
+  description: "Sessions done this week against your plan week, with a dot for each day.",
   sizes: ["small", "medium", "large"],
   defaultSize: "small",
   category: "Training",
