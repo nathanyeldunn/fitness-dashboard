@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { addDaysISO, todayISO, weekdayOfISO } from "../../lib/dateUtils";
 import { getBodyWeightEntry } from "../../lib/db/bodyWeight";
-import { getCalendarCells, type CalendarCell } from "../../lib/db/calendarCells";
+import { getCalendarWeeks, type CalendarCell } from "../../lib/db/calendarCells";
+import type { WeekSummary } from "../../lib/weekAdherence";
 import { addManualRestDay, isManualRestDay, removeManualRestDay } from "../../lib/db/calendar";
 import type { SleepEntryRecord, SupplementLogEntryRecord, SupplementRecord, WaterLogEntryRecord } from "../../lib/db/schema";
 import { getSupplementLogEntriesForDate, getSupplements } from "../../lib/db/supplements";
@@ -60,12 +61,17 @@ export function CalendarExpanded({ onBack, onOpenWorkout, onOpenRecovery }: Prop
   const [month, setMonth] = useState(now.getMonth());
   const [selected, setSelected] = useState(today);
   const [cells, setCells] = useState<Map<string, CalendarCell>>(new Map());
+  const [weeks, setWeeks] = useState<Map<string, WeekSummary>>(new Map());
   const [version, setVersion] = useState(0);
   const dates = useMemo(() => buildMonthGrid(year, month), [year, month]);
 
   useEffect(() => {
     let cancelled = false;
-    void getCalendarCells(dates).then((c) => !cancelled && setCells(c));
+    void getCalendarWeeks(dates).then((r) => {
+      if (cancelled) return;
+      setCells(r.cells);
+      setWeeks(r.weeks);
+    });
     return () => {
       cancelled = true;
     };
@@ -111,44 +117,56 @@ export function CalendarExpanded({ onBack, onOpenWorkout, onOpenRecovery }: Prop
                 {label}
               </div>
             ))}
-            {dates.map((d) => {
-              const inMonth = d.startsWith(prefix);
-              const cell = cells.get(d);
-              const outcome = inMonth ? cell?.outcome : undefined;
-              const isTest = Boolean(outcome);
-              const isTraining = inMonth && Boolean(cell?.hasLogged);
-              const isRest = inMonth && Boolean(cell?.isRest);
-              const cls = [
-                "month-grid__cell",
-                !inMonth && "month-grid__cell--outside",
-                isRest && "month-grid__cell--rest",
-                cell?.completed && "month-grid__cell--logged",
-                outcome === "newMax" && "month-grid__cell--1rm-new",
-                outcome === "noImprovement" && "month-grid__cell--1rm-failed",
-                d === today && "month-grid__cell--today",
-                d === selected && "month-grid__cell--selected",
-              ]
-                .filter(Boolean)
-                .join(" ");
-              return (
-                <button type="button" key={d} className={cls} onClick={() => setSelected(d)}>
-                  <span className="month-grid__daynum">{Number(d.slice(8))}</span>
-                  {(isTraining || isRest) && (
-                    <span
-                      className={
-                        isTest
-                          ? "month-grid__badge month-grid__badge--1rm"
-                          : isTraining
-                            ? "month-grid__badge month-grid__badge--training"
-                            : "month-grid__badge month-grid__badge--rest"
-                      }
-                    >
-                      {isTest ? <IconTrophy /> : isTraining ? <IconDumbbell /> : <IconMoon />}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+            <div />
+            {dates
+              .filter((_, i) => i % 7 === 0)
+              .map((start) => {
+                const week = weeks.get(start);
+                return (
+                  <div className={week?.level ? `month-grid__week month-grid__week--${week.level}` : "month-grid__week"} key={start}>
+                    {Array.from({ length: 7 }, (_, i) => addDaysISO(start, i)).map((d) => {
+                      const inMonth = d.startsWith(prefix);
+                      const cell = cells.get(d);
+                      const outcome = inMonth ? cell?.outcome : undefined;
+                      const isTest = Boolean(outcome);
+                      const isTraining = inMonth && Boolean(cell?.hasLogged);
+                      const isRest = inMonth && (Boolean(cell?.isRest) || cell?.mark === "flex");
+                      const cls = [
+                        "month-grid__cell",
+                        !inMonth && "month-grid__cell--outside",
+                        isRest && "month-grid__cell--rest",
+                        inMonth && cell?.mark === "missed" && "month-grid__cell--missed",
+                        cell?.completed && "month-grid__cell--logged",
+                        outcome === "newMax" && "month-grid__cell--1rm-new",
+                        outcome === "noImprovement" && "month-grid__cell--1rm-failed",
+                        d === today && "month-grid__cell--today",
+                        d === selected && "month-grid__cell--selected",
+                      ]
+                        .filter(Boolean)
+                        .join(" ");
+                      return (
+                        <button type="button" key={d} className={cls} onClick={() => setSelected(d)}>
+                          <span className="month-grid__daynum">{Number(d.slice(8))}</span>
+                          {(isTraining || isRest) && (
+                            <span
+                              className={
+                                isTest
+                                  ? "month-grid__badge month-grid__badge--1rm"
+                                  : isTraining
+                                    ? "month-grid__badge month-grid__badge--training"
+                                    : "month-grid__badge month-grid__badge--rest"
+                              }
+                            >
+                              {isTest ? <IconTrophy /> : isTraining ? <IconDumbbell /> : <IconMoon />}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                    <span className="month-grid__count">{week ? `${week.done}/${week.target}` : ""}</span>
+                  </div>
+                );
+              })}
           </div>
           <CalendarKey />
         </section>
@@ -277,7 +295,9 @@ function DayHistory({
       ) : (
         <div className="expanded__row">
           <div>
-            <div className="expanded__ex">{manualRest || cell?.isRest ? "Rest day" : "No workout logged"}</div>
+            <div className="expanded__ex">
+              {manualRest || cell?.isRest ? "Rest day" : cell?.mark === "flex" ? "Flex rest day" : cell?.mark === "missed" ? "Missed training day" : "No workout logged"}
+            </div>
           </div>
           {(manualRest || !cell?.isRest) && (
             <button type="button" className="link-button" onClick={() => void toggleRest()}>

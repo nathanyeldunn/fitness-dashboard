@@ -817,7 +817,8 @@
 }
 .cal__grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr)) 22px;
+  padding: 0 2px;
   gap: 3px;
   flex: 1;
   min-height: 0;
@@ -884,6 +885,20 @@
 .cal__cell--new .cal__badge {
   color: #1a1300;
 }
+.cal__week {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-auto-rows: minmax(0, 1fr);
+  min-height: 0;
+  border-radius: 7px;
+}
+.cal__week--short { background: rgba(255, 159, 10, 0.13); box-shadow: 0 0 0 1px rgba(255, 159, 10, 0.4); }
+.cal__week--under { background: rgba(255, 159, 10, 0.28); box-shadow: 0 0 0 1.5px var(--warning); }
+.cal__count { align-self: center; text-align: center; font-size: 9px; color: var(--text-muted); }
+.cal__week--short .cal__count,
+.cal__week--under .cal__count { color: var(--warning); font-weight: 600; }
+.cal__cell--missed { border: 1.5px dashed var(--warning); color: var(--warning); }
 .cal__cell--today {
   border: 2px solid var(--accent-dim);
 }

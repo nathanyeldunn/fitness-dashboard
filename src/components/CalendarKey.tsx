@@ -19,6 +19,15 @@ export function CalendarKey({ compact = false }: { compact?: boolean }) {
       <span>
         <i className="cal-key__cell cal-key__cell--today" />Today
       </span>
+      <span>
+        <i className="cal-key__cell cal-key__cell--missed" />Missed
+      </span>
+      <span>
+        <i className="cal-key__cell cal-key__cell--short" />Short week
+      </span>
+      <span>
+        <i className="cal-key__cell cal-key__cell--under" />Under 4
+      </span>
     </div>
   );
 }

@@ -2,7 +2,9 @@ import { db } from "./database";
 import { getCalendarDaysInRange, getCalendarSettings, getManualRestDays } from "./calendar";
 import { getCustomWorkoutsInRange } from "./customWorkouts";
 import { getOneRepMaxTestOutcomes, type OneRepMaxTestOutcome } from "./trainingMaxes";
-import { weekdayOfISO } from "../dateUtils";
+import { todayISO, weekdayOfISO } from "../dateUtils";
+import { judgeWeek, type DayMark, type WeekSummary } from "../weekAdherence";
+import { getWeekTargets } from "./weekTargets";
 
 export interface CalendarCell {
   date: string;
@@ -14,6 +16,8 @@ export interface CalendarCell {
   isRest: boolean;
   /** 1RM test result for the day; undefined when it isn't a test day. */
   outcome?: OneRepMaxTestOutcome;
+  /** Past day without a workout in a tracked week: a spare ("flex") or a missed session. */
+  mark?: DayMark;
 }
 
 /**
@@ -54,4 +58,36 @@ export async function getCalendarCells(dates: string[]): Promise<Map<string, Cal
     });
   }
   return cells;
+}
+
+/**
+ * Calendar cells plus the weekly verdicts, keyed by each week's Sunday. `dates`
+ * must be whole Sunday-first weeks. Weeks with no stored target (before
+ * tracking began, or still to come) get no marks and no summary.
+ */
+export async function getCalendarWeeks(dates: string[]): Promise<{ cells: Map<string, CalendarCell>; weeks: Map<string, WeekSummary> }> {
+  const today = todayISO();
+  const [cells, targets, settings, rests] = await Promise.all([
+    getCalendarCells(dates),
+    getWeekTargets(today),
+    getCalendarSettings(),
+    getManualRestDays(dates[0], dates[dates.length - 1]),
+  ]);
+  const all = [...cells.values()];
+  const trained = new Set(all.filter((c) => c.completed).map((c) => c.date));
+  const inProgress = new Set(all.filter((c) => c.hasLogged && !c.completed).map((c) => c.date));
+  const restDates = new Set(rests.map((r) => r.date));
+  // Sunday is the off day unless the user has chosen their own.
+  const restWeekdays = settings.defaultRestWeekdays.length > 0 ? settings.defaultRestWeekdays : [0];
+
+  const weeks = new Map<string, WeekSummary>();
+  for (let i = 0; i < dates.length; i += 7) {
+    const start = dates[i];
+    const target = targets[start];
+    if (!target || start > today) continue;
+    const { marks, summary } = judgeWeek({ start, target, today, trained, inProgress, restWeekdays, restDates });
+    for (const [date, mark] of marks) cells.set(date, { ...cells.get(date)!, mark });
+    weeks.set(start, summary);
+  }
+  return { cells, weeks };
 }

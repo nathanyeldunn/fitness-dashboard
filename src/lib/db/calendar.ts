@@ -21,7 +21,7 @@ export async function getCalendarSettings(): Promise<CalendarSettingsRecord> {
 }
 
 export async function setDefaultRestWeekdays(weekdays: number[]): Promise<void> {
-  await db.calendarSettings.put({ id: SETTINGS_ID, defaultRestWeekdays: weekdays });
+  await db.calendarSettings.put({ ...(await getCalendarSettings()), defaultRestWeekdays: weekdays });
 }
 
 export async function getPlanSchedules(): Promise<PlanScheduleRecord[]> {

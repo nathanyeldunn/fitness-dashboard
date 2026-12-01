@@ -189,6 +189,8 @@ export interface CalendarDayRecord {
 export interface CalendarSettingsRecord {
   id: string;
   defaultRestWeekdays: number[];
+  /** Planned sessions per week, keyed by the week's Sunday (see getWeekTargets). */
+  weekTargets?: Record<string, number>;
 }
 
 /**

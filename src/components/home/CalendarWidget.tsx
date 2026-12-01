@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { addDaysISO, todayISO, weekdayOfISO } from "../../lib/dateUtils";
-import { getCalendarCells, type CalendarCell } from "../../lib/db/calendarCells";
+import { getCalendarWeeks, type CalendarCell } from "../../lib/db/calendarCells";
 import { WEEKDAY_LABELS } from "../../lib/weekdays";
 import { CalendarKey } from "../CalendarKey";
 import { IconDumbbell, IconMoon, IconTrophy } from "../icons";
@@ -31,7 +31,8 @@ function Cell({ date, cell, today, inMonth }: { date: string; cell: CalendarCell
   const cls = [
     "cal__cell",
     !inMonth && "cal__cell--outside",
-    cell?.isRest && "cal__cell--rest",
+    (cell?.isRest || cell?.mark === "flex") && "cal__cell--rest",
+    cell?.mark === "missed" && inMonth && "cal__cell--missed",
     cell?.completed && "cal__cell--logged",
     outcome === "newMax" && "cal__cell--new",
     outcome === "noImprovement" && "cal__cell--failed",
@@ -39,7 +40,7 @@ function Cell({ date, cell, today, inMonth }: { date: string; cell: CalendarCell
   ]
     .filter(Boolean)
     .join(" ");
-  const icon = !inMonth ? null : outcome && outcome !== "untested" ? <IconTrophy /> : cell?.hasLogged ? <IconDumbbell /> : cell?.isRest ? <IconMoon /> : null;
+  const icon = !inMonth ? null : outcome && outcome !== "untested" ? <IconTrophy /> : cell?.hasLogged ? <IconDumbbell /> : cell?.isRest || cell?.mark === "flex" ? <IconMoon /> : null;
   return (
     <span className={cls}>
       <span className="cal__num">{Number(date.slice(8))}</span>
@@ -51,11 +52,11 @@ function Cell({ date, cell, today, inMonth }: { date: string; cell: CalendarCell
 function CalendarTile({ size }: WidgetRenderProps) {
   const today = todayISO();
   const dates = useMemo(() => (size === "large" ? monthDates(today) : datesFrom(addDaysISO(today, -weekdayOfISO(today)), 14)), [size, today]);
-  const [cells, setCells] = useState<Map<string, CalendarCell> | null>(null);
+  const [data, setData] = useState<Awaited<ReturnType<typeof getCalendarWeeks>> | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    const load = () => void getCalendarCells(dates).then((c) => !cancelled && setCells(c));
+    const load = () => void getCalendarWeeks(dates).then((d) => !cancelled && setData(d));
     load();
     const unsub = subscribeHomeData(load);
     return () => {
@@ -64,7 +65,8 @@ function CalendarTile({ size }: WidgetRenderProps) {
     };
   }, [dates]);
 
-  if (!cells) return null;
+  if (!data) return null;
+  const { cells, weeks } = data;
   const monthPrefix = today.slice(0, 7);
   const [y, m] = today.split("-").map(Number);
   const title = size === "large" ? `${MONTHS[m - 1]} ${y}` : "Next 2 weeks";
@@ -78,9 +80,20 @@ function CalendarTile({ size }: WidgetRenderProps) {
             {label.slice(0, 1)}
           </span>
         ))}
-        {dates.map((d) => (
-          <Cell key={d} date={d} cell={cells.get(d)} today={today} inMonth={size !== "large" || d.startsWith(monthPrefix)} />
-        ))}
+        <span />
+        {dates
+          .filter((_, i) => i % 7 === 0)
+          .map((start) => {
+            const week = weeks.get(start);
+            return (
+              <div className={week?.level ? `cal__week cal__week--${week.level}` : "cal__week"} key={start}>
+                {Array.from({ length: 7 }, (_, i) => addDaysISO(start, i)).map((d) => (
+                  <Cell key={d} date={d} cell={cells.get(d)} today={today} inMonth={size !== "large" || d.startsWith(monthPrefix)} />
+                ))}
+                <span className="cal__count">{week ? `${week.done}/${week.target}` : ""}</span>
+              </div>
+            );
+          })}
       </div>
       <CalendarKey compact />
     </div>
