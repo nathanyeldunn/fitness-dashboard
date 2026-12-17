@@ -1,8 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
-import { todayISO } from "../../lib/dateUtils";
+import { useEffect, useState } from "react";
 import { getBodyWeightEntry } from "../../lib/db/bodyWeight";
-import { getCalendarWeeks, type CalendarCell } from "../../lib/db/calendarCells";
-import type { WeekSummary } from "../../lib/weekAdherence";
+import type { CalendarCell } from "../../lib/db/calendarCells";
 import { addManualRestDay, isManualRestDay, removeManualRestDay } from "../../lib/db/calendar";
 import type { SleepEntryRecord, SupplementLogEntryRecord, SupplementRecord, WaterLogEntryRecord } from "../../lib/db/schema";
 import { getSupplementLogEntriesForDate, getSupplements } from "../../lib/db/supplements";
@@ -11,9 +9,6 @@ import { getWaterEntry } from "../../lib/db/water";
 import { getRecoveryEntriesInRange } from "../../lib/db/recovery";
 import { getSleepEntry } from "../../lib/db/sleep";
 import { getWorkoutHistory, type WorkoutHistoryEntry } from "../../lib/db/workoutHistory";
-import { CalendarKey } from "../CalendarKey";
-import { buildMonthGrid, MONTH_LABELS, MonthGrid } from "../MonthGrid";
-import { ExpandedShell } from "./ExpandedShell";
 
 function formatLong(dateISO: string): string {
   return new Date(`${dateISO}T00:00:00Z`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -23,81 +18,6 @@ function formatDuration(ms: number | null): string | null {
   if (ms === null) return null;
   const mins = Math.max(0, Math.round(ms / 60000));
   return mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
-}
-
-interface Props {
-  onBack: () => void;
-  onOpenWorkout: (entry: { dayId: string | null; customWorkoutId: string | null }) => void;
-  /** Opens the Recovery view on a date, to log or fix sleep, cardio and sauna. */
-  onOpenRecovery?: (date: string) => void;
-}
-
-/** Expanded view of the Calendar widget: the month grid plus a read-only history of whichever day is selected. */
-export function CalendarExpanded({ onBack, onOpenWorkout, onOpenRecovery }: Props) {
-  const today = todayISO();
-  const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth());
-  const [selected, setSelected] = useState(today);
-  const [cells, setCells] = useState<Map<string, CalendarCell>>(new Map());
-  const [weeks, setWeeks] = useState<Map<string, WeekSummary>>(new Map());
-  const [version, setVersion] = useState(0);
-  const dates = useMemo(() => buildMonthGrid(year, month), [year, month]);
-
-  useEffect(() => {
-    let cancelled = false;
-    void getCalendarWeeks(dates).then((r) => {
-      if (cancelled) return;
-      setCells(r.cells);
-      setWeeks(r.weeks);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [dates, version]);
-
-  function goToMonth(delta: number) {
-    const next = new Date(Date.UTC(year, month + delta, 1));
-    setYear(next.getUTCFullYear());
-    setMonth(next.getUTCMonth());
-  }
-
-  const prefix = `${year}-${String(month + 1).padStart(2, "0")}`;
-
-  return (
-    <ExpandedShell title="Calendar" onBack={onBack}>
-      <div className="expanded__body">
-        <section className="expanded__card">
-          <div className="month-grid__header">
-            <button type="button" className="link-button" onClick={() => goToMonth(-1)}>
-              Prev
-            </button>
-            <h2>
-              {MONTH_LABELS[month]} {year}
-            </h2>
-            <button type="button" className="link-button" onClick={() => goToMonth(1)}>
-              Next
-            </button>
-            <button
-              type="button"
-              className="link-button"
-              onClick={() => {
-                setYear(now.getFullYear());
-                setMonth(now.getMonth());
-                setSelected(today);
-              }}
-            >
-              Today
-            </button>
-          </div>
-          <MonthGrid dates={dates} prefix={prefix} cells={cells} weeks={weeks} selected={selected} onSelect={setSelected} />
-          <CalendarKey />
-        </section>
-
-        <DayHistory date={selected} cell={cells.get(selected)} version={version} onOpenWorkout={onOpenWorkout} onOpenRecovery={onOpenRecovery} onRestChanged={() => setVersion((v) => v + 1)} />
-      </div>
-    </ExpandedShell>
-  );
 }
 
 interface DayData {
@@ -125,8 +45,8 @@ export function DayHistory({
   date: string;
   cell: CalendarCell | undefined;
   version: number;
-  onOpenWorkout: Props["onOpenWorkout"];
-  onOpenRecovery?: Props["onOpenRecovery"];
+  onOpenWorkout: (entry: { dayId: string | null; customWorkoutId: string | null }) => void;
+  onOpenRecovery?: (date: string) => void;
   onRestChanged: () => void;
   /** Leave out the nutrition, water, body and recovery summary (the Training tab). */
   trainingOnly?: boolean;

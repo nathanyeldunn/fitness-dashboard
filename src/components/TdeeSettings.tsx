@@ -43,6 +43,7 @@ export function TdeeSettings() {
 
   return (
     <div className="goals-view__edit">
+      <p className="muted">Your calorie target is your estimated maintenance (Mifflin-St Jeor, from your 7-day average weight), adjusted for your goal mode.</p>
       <label>
         Date of birth
         <input

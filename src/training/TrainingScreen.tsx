@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { CalendarKey } from "../components/CalendarKey";
-import { DayHistory } from "../components/home/CalendarExpanded";
+import { DayHistory } from "../components/home/DayHistory";
 import { IconChevronLeft } from "../components/icons";
 import { ManageRestDays } from "../components/ManageRestDays";
 import { buildMonthGrid, MONTH_LABELS, MonthGrid } from "../components/MonthGrid";

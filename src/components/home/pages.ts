@@ -14,9 +14,9 @@ export const HOME_PAGES: { id: HomePageId; label: string }[] = [
 
 /** Starting widgets per page. Layout only, no personal data; the user can add, remove, resize and reorder from here. */
 const STARTING_WIDGETS: Record<HomePageId, { type: string; size?: "small" | "medium" | "large" }[]> = {
-  status: [{ type: "daily-status" }, { type: "next-action" }, { type: "today-workout" }, { type: "protein" }, { type: "sleep" }, { type: "strength-score" }],
-  training: [{ type: "today-workout" }, { type: "calendar" }, { type: "weekly-training" }, { type: "weekly-volume" }, { type: "streak" }],
-  nutrition: [{ type: "protein" }, { type: "food-log" }, { type: "water" }, { type: "supplements" }, { type: "micronutrients" }],
+  status: [{ type: "today-workout" }, { type: "sleep" }, { type: "strength-score" }],
+  training: [{ type: "today-workout" }, { type: "weekly-training" }, { type: "weekly-volume" }, { type: "streak" }],
+  nutrition: [{ type: "micronutrients" }],
   strength: [{ type: "one-rep-max" }, { type: "club" }, { type: "strength-score" }, { type: "body-map" }, { type: "streak" }],
   body: [{ type: "bodyweight" }, { type: "sleep" }, { type: "recovery" }, { type: "trend-overlay" }],
 };

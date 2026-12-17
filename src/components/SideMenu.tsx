@@ -33,7 +33,7 @@ const GROUPS: { page: HomePageId; label: string; items: Item[] }[] = [
     page: "nutrition",
     label: "Nutrition",
     items: [
-      { id: "protein", label: "Protein and food log" },
+      { id: "protein", label: "Food log and protein" },
       { id: "water", label: "Water" },
       { id: "supplements", label: "Supplements" },
       { id: "micronutrients", label: "Micronutrients" },

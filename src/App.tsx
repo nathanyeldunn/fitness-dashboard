@@ -45,12 +45,13 @@ function App() {
   function go(target: MenuTarget) {
     // The calendar now lives on the Training tab.
     const t: MenuTarget = target.kind === "screen" && target.id === "calendar" ? { kind: "page", id: "training" } : target;
-    // Water and supplements live on the Nutrition tab.
-    if (target.kind === "screen" && (target.id === "water" || target.id === "supplements")) {
+    // Food, water and supplements live on the Nutrition tab; daily status is on Today.
+    if (target.kind === "screen" && (target.id === "protein" || target.id === "water" || target.id === "supplements")) {
       nutritionView.date = todayISO();
-      nutritionView.focus = target.id;
+      nutritionView.focus = target.id === "protein" ? null : target.id;
       return go({ kind: "page", id: "nutrition" });
     }
+    if (target.kind === "screen" && target.id === "daily-status") return go({ kind: "page", id: "status" });
     // Picking the Today tab goes back to today's date.
     if (t.kind === "page" && t.id === "status") resetTodayDate();
     setMenuOpen(false);

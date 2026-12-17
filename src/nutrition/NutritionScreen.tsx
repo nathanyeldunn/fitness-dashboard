@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { DateStepper } from "../components/home/DateStepper";
-import { MEALS } from "../components/home/LogFoodScreen";
+import { MEALS } from "../components/home/AddFood";
 import { addDaysISO, todayISO } from "../lib/dateUtils";
 import { computeDailyTotals } from "../lib/db/nutrition";
 import { useDbData } from "../timeline/useDbData";

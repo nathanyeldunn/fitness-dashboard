@@ -1,9 +1,7 @@
 import { useRef, useState } from "react";
 import { LogWorkoutSheet } from "../LogWorkoutSheet";
 import { todayISO } from "../../lib/dateUtils";
-import { LogFoodScreen } from "./LogFoodScreen";
 import { WeeklyTrainingExpanded } from "./WeeklyTrainingExpanded";
-import { SupplementsExpanded } from "./SupplementsExpanded";
 import { MicronutrientsExpanded } from "./MicronutrientsExpanded";
 import { BodyweightExpanded } from "./BodyweightExpanded";
 import { ClubExpanded } from "./ClubExpanded";
@@ -13,11 +11,7 @@ import { BodyMapExpanded } from "./BodyMapExpanded";
 import { WeeklyVolumeExpanded } from "./WeeklyVolumeExpanded";
 import { StreakExpanded } from "./StreakExpanded";
 import { TrendsExpanded } from "./TrendsExpanded";
-import { WaterExpanded } from "./WaterExpanded";
 import { RecoveryExpanded } from "./RecoveryExpanded";
-import { DailyStatusExpanded } from "./DailyStatusExpanded";
-import { ProteinExpanded } from "./ProteinExpanded";
-import { CalendarExpanded } from "./CalendarExpanded";
 import { TodayWorkoutExpanded } from "./TodayWorkoutExpanded";
 import type { HomePageId } from "./pages";
 import { TodayScreen } from "../../timeline/TodayScreen";
@@ -51,13 +45,9 @@ interface Props {
 }
 
 export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpenWorkout, expanded, onExpandedChange: setExpanded, page, onOpenMenu, onOpenCalendar, onUseTemplate, onOpenLibrary, onOpenNutrition, suspended }: Props) {
-  const [nutritionOpen, setNutritionOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   /** Date the Recovery view opens on (set when opened from a Calendar day). */
   const [recoveryDate, setRecoveryDate] = useState<string | undefined>(undefined);
-  /** Date the food log and Daily status open on (set from the timeline). */
-  const [foodDate, setFoodDate] = useState<string | undefined>(undefined);
-  const [statusDate, setStatusDate] = useState<string | undefined>(undefined);
   const [logDate, setLogDate] = useState<string | undefined>(undefined);
   /** Bumped when a sheet that can change data closes, so widgets refetch. */
   const [dataVersion, setDataVersion] = useState(0);
@@ -81,11 +71,7 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
 
   function navigate(route: HomeRoute) {
     if (route === "expand-today-workout") onExpandedChange("today-workout");
-    else if (route === "expand-calendar") onExpandedChange("calendar");
-    else if (route === "expand-protein") onExpandedChange("protein");
-    else if (route === "expand-water") onExpandedChange("water");
     else if (route === "expand-recovery") onExpandedChange("recovery");
-    else if (route === "expand-daily-status") onExpandedChange("daily-status");
     else if (route === "expand-strength-score") onExpandedChange("strength-score");
     else if (route === "expand-body-map") onExpandedChange("body-map");
     else if (route === "expand-weekly-volume") onExpandedChange("weekly-volume");
@@ -95,9 +81,7 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
     else if (route === "expand-club") onExpandedChange("club");
     else if (route === "expand-bodyweight") onExpandedChange("bodyweight");
     else if (route === "expand-micronutrients") onExpandedChange("micronutrients");
-    else if (route === "expand-supplements") onExpandedChange("supplements");
     else if (route === "expand-weekly-training") onExpandedChange("weekly-training");
-    else if (route === "log-food") setNutritionOpen(true);
     else if (route === "log-workout") setLogOpen(true);
     else onNavigate(route);
   }
@@ -121,37 +105,6 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
     );
   }
 
-  if (expanded === "calendar") {
-    return (
-      <div className="home-view">
-        <CalendarExpanded
-          onBack={() => {
-            onExpandedChange(null);
-            setDataVersion((v) => v + 1);
-          }}
-          onOpenWorkout={onOpenWorkout}
-          onOpenRecovery={(d) => {
-            setRecoveryDate(d);
-            onExpandedChange("recovery");
-          }}
-        />
-      </div>
-    );
-  }
-
-  if (expanded === "protein") {
-    return (
-      <div className="home-view">
-        <ProteinExpanded
-          onBack={() => {
-            onExpandedChange(null);
-            setDataVersion((v) => v + 1);
-          }}
-        />
-      </div>
-    );
-  }
-
   if (expanded === "weekly-training") {
     return (
       <div className="home-view">
@@ -161,19 +114,6 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
             setDataVersion((v) => v + 1);
           }}
           onOpenWorkout={onOpenWorkout}
-        />
-      </div>
-    );
-  }
-
-  if (expanded === "supplements") {
-    return (
-      <div className="home-view">
-        <SupplementsExpanded
-          onBack={() => {
-            onExpandedChange(null);
-            setDataVersion((v) => v + 1);
-          }}
         />
       </div>
     );
@@ -211,22 +151,6 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
         <ClubExpanded
           onBack={() => {
             onExpandedChange(null);
-            setDataVersion((v) => v + 1);
-          }}
-        />
-      </div>
-    );
-  }
-
-  if (nutritionOpen) {
-    return (
-      <div className="home-view">
-        <LogFoodScreen
-          date={foodDate ?? todayISO()}
-          backLabel={foodDate ? "Today" : "Home"}
-          onBack={() => {
-            setNutritionOpen(false);
-            setFoodDate(undefined);
             setDataVersion((v) => v + 1);
           }}
         />
@@ -313,22 +237,6 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
     );
   }
 
-  if (expanded === "daily-status") {
-    return (
-      <div className="home-view">
-        <DailyStatusExpanded
-          initialDate={statusDate}
-          onBack={() => {
-            setStatusDate(undefined);
-            onExpandedChange(null);
-            setDataVersion((v) => v + 1);
-          }}
-          onOpen={(id) => onExpandedChange(id)}
-        />
-      </div>
-    );
-  }
-
   if (expanded === "recovery") {
     return (
       <div className="home-view">
@@ -343,20 +251,6 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
       </div>
     );
   }
-
-  if (expanded === "water") {
-    return (
-      <div className="home-view">
-        <WaterExpanded
-          onBack={() => {
-            onExpandedChange(null);
-            setDataVersion((v) => v + 1);
-          }}
-        />
-      </div>
-    );
-  }
-
 
   return (
     <div className="home-view">
@@ -391,13 +285,7 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
                 onOpenNutrition();
                 return;
               }
-              if (id === "log-food") {
-                setFoodDate(date);
-                setNutritionOpen(true);
-                return;
-              }
               if (id === "recovery") setRecoveryDate(date);
-              if (id === "daily-status") setStatusDate(date);
               onExpandedChange(id);
             }}
             onPickWorkout={(date) => {

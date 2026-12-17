@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AiFoodLog } from "../components/AiFoodLog";
-import { MEALS } from "../components/home/LogFoodScreen";
+import { MEALS } from "../components/home/AddFood";
 import { Sheet } from "../components/Sheet";
 import { logQuickFood } from "../lib/db/nutrition";
 import type { MealType } from "../lib/db/schema";
