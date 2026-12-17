@@ -22,6 +22,7 @@ import { TodayWorkoutExpanded } from "./TodayWorkoutExpanded";
 import type { HomePageId } from "./pages";
 import { TodayScreen } from "../../timeline/TodayScreen";
 import { TrainingScreen } from "../../training/TrainingScreen";
+import { NutritionScreen } from "../../nutrition/NutritionScreen";
 import type { WorkoutsTab } from "../WorkoutsView";
 import { AppHeader } from "../../shell/AppHeader";
 import { SECTIONS } from "../../shell/nav";
@@ -364,6 +365,8 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
           onOpenWorkout={onOpenWorkout}
           onOpenLibrary={onOpenLibrary}
         />
+      ) : page === "nutrition" ? (
+        <NutritionScreen />
       ) : page !== "status" ? (
         <WidgetPage
           key={page}

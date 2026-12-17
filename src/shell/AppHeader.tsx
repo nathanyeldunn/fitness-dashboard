@@ -14,7 +14,7 @@ export function AppHeader({ onOpenCalendar, onOpenMenu }: Props) {
         <Logo />
         <div>
           <p className="app-header__name">Locked-In</p>
-          <p className="app-header__tag">Fitness Calendar</p>
+          <p className="app-header__tag">Fitness Tracker</p>
         </div>
       </div>
       <button type="button" className="app-header__btn" aria-label="Calendar" onClick={onOpenCalendar}>

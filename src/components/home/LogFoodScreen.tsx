@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { FoodLogEntryRecord, FoodLogMicrosRecord, MealType, RecipeRecord } from "../../lib/db/schema";
 import { deleteLogEntry, getAllRecipes, getLogEntriesForDate, logFood, logQuickFood, updateLogEntryServings } from "../../lib/db/nutrition";
 import { getNutritionSnapshot, type NutritionSnapshot } from "../../lib/db/todayNutrition";
@@ -12,7 +12,7 @@ import { ExpandedShell } from "./ExpandedShell";
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-const MEALS: { type: MealType; label: string }[] = [
+export const MEALS: { type: MealType; label: string }[] = [
   { type: "breakfast", label: "Breakfast" },
   { type: "lunch", label: "Lunch" },
   { type: "dinner", label: "Dinner" },
@@ -153,7 +153,7 @@ export function LogFoodScreen({ date, onBack, backLabel = "Protein" }: Props) {
   );
 }
 
-function EntryRow({ entry, onServings, onRemove }: { entry: FoodLogEntryRecord; onServings: (v: number) => void; onRemove: () => void }) {
+export function EntryRow({ entry, onServings, onRemove }: { entry: FoodLogEntryRecord; onServings: (v: number) => void; onRemove: () => void }) {
   const [text, setText] = useState(String(entry.servings));
   useEffect(() => setText(String(entry.servings)), [entry.servings]);
   const step = (d: number) => {
@@ -198,13 +198,16 @@ function EntryRow({ entry, onServings, onRemove }: { entry: FoodLogEntryRecord; 
   );
 }
 
-function AddSheet({
+export function AddSheet({
+  picker,
   label,
   recipes,
   onClose,
   onRecipe,
   onQuick,
 }: {
+  /** Shown above the choices, e.g. which meal to add to. */
+  picker?: ReactNode;
   label: string;
   recipes: RecipeRecord[];
   onClose: () => void;
@@ -233,6 +236,7 @@ function AddSheet({
       </div>
       {step === "choose" && (
         <div className="lf__options">
+          {picker}
           {options.map((o) => (
             <button key={o.key} type="button" className="lf__option" onClick={() => setStep(o.key)}>
               <span className="expanded__row">

@@ -95,13 +95,15 @@ function WeekStrip({ date, onPick }: { date: string; onPick: (d: string) => void
               onClick={() => onPick(d)}
             >
               <span className="tl-day__name">{fmt(d, { weekday: "short" })}</span>
-              <span className="tl-day__num">{Number(d.slice(8))}</span>
-              <span className={`tl-day__mark tl-day__mark--${mark}`}>
+              <span className={`tl-day__tile tl-day__tile--${mark}`}>
+                <span className="tl-day__num">{Number(d.slice(8))}</span>
+                <span className="tl-day__mark">
                 {mark === "done" && <IconCheck width={12} height={12} />}
                 {(mark === "newMax" || mark === "test") && <IconTrophy width={12} height={12} />}
                 {mark === "noGain" && <IconTrophyDotted width={14} height={14} />}
                 {mark === "started" && <IconDumbbell width={12} height={12} />}
                 {mark === "rest" && <IconMoon width={12} height={12} />}
+                </span>
               </span>
             </button>
           );

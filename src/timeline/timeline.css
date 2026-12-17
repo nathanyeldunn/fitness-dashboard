@@ -20,17 +20,22 @@
 .tl-day:hover { background: none; }
 .tl-day:disabled { color: var(--text-muted); opacity: 0.55; }
 .tl-day__name { align-self: stretch; padding-bottom: 8px; border-bottom: 1px solid var(--border-hairline); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
-.tl-day__num { min-width: 38px; padding: 4px 0 6px; border-radius: 10px; font-size: 17px; font-weight: 600; }
-.tl-day--on .tl-day__num { background: var(--accent-muted-bg); box-shadow: inset 0 -3px 0 var(--accent); }
-.tl-day__mark { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.tl-day__mark--done { background: var(--accent); color: var(--on-accent); }
-.tl-day--today:not(.tl-day--on) .tl-day__num { box-shadow: inset 0 0 0 2px var(--accent-dim); }
-.tl-day__mark--newMax { background: var(--warning); color: var(--on-warning); }
-.tl-day__mark--noGain { background: var(--no-gain); color: var(--on-accent); }
-.tl-day__mark--test { color: var(--warning); box-shadow: inset 0 0 0 1.5px var(--warning); }
-.tl-day__mark--started { color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
-.tl-day__mark--rest { color: var(--text-muted); }
-.tl-day__mark--missed { border: 1.5px dashed var(--warning); }
+/* Each day is a tile coloured like its Calendar marker. Days up to today get a raised bottom edge. */
+.tl-day__tile { --edge: var(--border-hairline); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 2px; width: calc(100% - 6px); max-width: 46px; min-height: 48px; padding: 6px 0 8px; border: 1px solid transparent; border-radius: 10px; }
+.tl-day:not(:disabled) .tl-day__tile { background: var(--surface); border-color: var(--border-hairline); box-shadow: inset 0 -3px 0 var(--edge); }
+.tl-day__num { font-size: 17px; font-weight: 600; line-height: 1.2; }
+.tl-day__mark { height: 14px; display: flex; align-items: center; justify-content: center; }
+.tl-day:not(:disabled) .tl-day__tile--done { background: var(--accent); border-color: var(--accent); color: var(--on-accent); --edge: color-mix(in srgb, var(--accent) 60%, black); }
+.tl-day:not(:disabled) .tl-day__tile--newMax { background: var(--warning); border-color: var(--warning); color: var(--on-warning); --edge: color-mix(in srgb, var(--warning) 60%, black); }
+.tl-day:not(:disabled) .tl-day__tile--noGain { background: var(--no-gain); border-color: var(--no-gain); color: var(--on-accent); --edge: color-mix(in srgb, var(--no-gain) 60%, black); }
+.tl-day:not(:disabled) .tl-day__tile--test { border-color: var(--warning); color: var(--warning); --edge: var(--warning); }
+.tl-day:not(:disabled) .tl-day__tile--started { border-color: var(--accent); color: var(--accent); --edge: var(--accent); }
+.tl-day:not(:disabled) .tl-day__tile--rest { color: var(--text-muted); --edge: var(--text-muted); }
+.tl-day:not(:disabled) .tl-day__tile--missed { border: 1.5px dashed var(--warning); color: var(--warning); --edge: color-mix(in srgb, var(--warning) 60%, transparent); }
+.tl-day--today .tl-day__tile { outline: 2px solid var(--accent-dim); outline-offset: 1px; }
+/* The day being viewed. */
+.tl-day--on .tl-day__tile { outline: 2px solid var(--text); outline-offset: 1px; }
+.tl-day--on .tl-day__name { color: var(--text); }
 
 .tl-sections { display: flex; flex-direction: column; gap: 12px; }
 .tl-section { background: var(--surface); border: 1px solid var(--border-hairline); border-radius: 14px; }

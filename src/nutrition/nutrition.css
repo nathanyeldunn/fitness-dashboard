@@ -1,0 +1,36 @@
+/* Nutrition tab (mockup #3). */
+.nu-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-2); }
+.nu-eyebrow { color: var(--accent); }
+.nutrition .nu-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: var(--space-4) 0 0; padding: 16px; border: 1px solid var(--border-hairline); border-radius: 14px; background: var(--surface); }
+.nu-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.nu-head h2 { margin: 0; font-size: 17px; }
+.nu-btn { min-height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border-hairline); background: none; color: var(--text); font-weight: 600; }
+.nu-btn--wide { width: 100%; }
+.nu-info { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid var(--text-muted); background: none; color: var(--text-muted); font-style: italic; }
+.nu-macros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.nu-macro { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border: 1px solid var(--border-hairline); border-radius: 10px; font-size: 12px; }
+.nu-macro i, .nu-cals i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; }
+.nu-macro b { font-size: 17px; }
+.nu-cals { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--border-hairline); border-radius: 10px; }
+.nu-cals b { font-size: 30px; }
+.nu-meal > button, .nutrition .nu-row, .sheet .nu-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin: 0; padding: 10px 0; border: 0; border-radius: 0; background: none; color: var(--text); text-align: left; }
+.nu-meal > button:hover, .nu-row:hover { background: none; }
+.nu-meal + .nu-meal, .nu-row + .nu-row { border-top: 1px solid var(--border-hairline) !important; }
+.nu-meal > button > span:first-child, .nu-row > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; }
+.nu-meal > button > span:first-child { flex: 1; }
+.nu-meal b, .nu-row b { font-size: 15px; }
+.nu-meal__cal { display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; }
+.nu-total { padding-top: 10px; border-top: 1px solid var(--border-hairline); }
+.nu-row input { flex: none; width: 22px; height: 22px; accent-color: var(--accent); }
+.nu-water { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+.nu-water b { font-size: 30px; }
+.nu-cups { display: flex; justify-content: space-between; }
+.nu-cup { width: 20px; height: 26px; border: 2px solid var(--text-muted); border-top: 0; border-radius: 0 0 6px 6px; }
+.nu-cup--full { border-color: var(--accent); background: var(--accent); }
+.nu-bymeal { display: grid; grid-template-columns: repeat(4, 1fr); padding-top: 10px; border-top: 1px solid var(--border-hairline); }
+.nu-bymeal span { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--text-muted); }
+.nu-bymeal b { font-size: 16px; color: var(--text); }
+.nu-cols > div { min-width: 0; }
+@media (min-width: 900px) {
+  .nu-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--space-4); align-items: start; }
+}
