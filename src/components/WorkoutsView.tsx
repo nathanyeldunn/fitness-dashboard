@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { PageHeader } from "./PageHeader";
+import { ExpandedShell } from "./home/ExpandedShell";
 import { ExerciseHistoryTab } from "./ExerciseHistoryTab";
 import { PlansTab } from "./PlansTab";
 import { TemplatesTab } from "./TemplatesTab";
 import { WorkoutHistoryTab } from "./WorkoutHistoryTab";
 
 interface Props {
-  onOpenSettings: () => void;
+  onBack: () => void;
   onOpenWorkout: (entry: { dayId: string | null; customWorkoutId: string | null }) => void;
   /** Opens the from-scratch/template workout on this date in the logger. */
   onStartCustomWorkout: (date: string) => void;
@@ -18,18 +18,18 @@ export type WorkoutsTab = "exercises" | "workouts" | "templates" | "plans";
 
 const TABS: { key: WorkoutsTab; label: string }[] = [
   { key: "exercises", label: "Exercises" },
-  { key: "workouts", label: "Workouts" },
+  { key: "workouts", label: "History" },
   { key: "templates", label: "Templates" },
   { key: "plans", label: "Plans" },
 ];
 
-/** Home of the bottom bar's Workouts tab: per-exercise history, finished-workout history, and saved templates, and plans. */
-export function WorkoutsView({ onOpenSettings, onOpenWorkout, onStartCustomWorkout, initialTab = "workouts" }: Props) {
+/** The Library: per-exercise history, finished-workout history, and saved templates, and plans. */
+export function WorkoutsView({ onBack, onOpenWorkout, onStartCustomWorkout, initialTab = "workouts" }: Props) {
   const [tab, setTab] = useState<WorkoutsTab>(initialTab);
 
   return (
     <div className="workouts-view">
-      <PageHeader title="Workouts" onOpenSettings={onOpenSettings} />
+    <ExpandedShell title="Library" backLabel="Training" onBack={onBack}>
       <div className="workouts-view__tabs" role="tablist">
         {TABS.map((t) => (
           <button
@@ -50,6 +50,7 @@ export function WorkoutsView({ onOpenSettings, onOpenWorkout, onStartCustomWorko
       {tab === "workouts" && <WorkoutHistoryTab onOpenWorkout={onOpenWorkout} />}
       {tab === "plans" && <PlansTab />}
       {tab === "templates" && <TemplatesTab onStartWorkout={onStartCustomWorkout} />}
+    </ExpandedShell>
     </div>
   );
 }

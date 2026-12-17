@@ -106,3 +106,55 @@ export function IconPlus(props: IconProps) {
     </svg>
   );
 }
+
+export function IconCalendar(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </svg>
+  );
+}
+
+export function IconCalendarCheck(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4" />
+    </svg>
+  );
+}
+
+export function IconUtensils(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M6 3v5a2.5 2.5 0 0 0 5 0V3M8.5 3v18M17.5 21V3c-2.5 1.5-3.5 4.5-3.5 9h3.5" />
+    </svg>
+  );
+}
+
+export function IconBars(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M4 20v-6h3.5v6zM10.25 20V9h3.5v11zM16.5 20V4H20v16z" />
+    </svg>
+  );
+}
+
+export function IconPerson(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="12" cy="7.5" r="3.5" />
+      <path d="M5 20.5c0-4 3-6.5 7-6.5s7 2.5 7 6.5z" />
+    </svg>
+  );
+}
+
+export function IconSettings(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
+    </svg>
+  );
+}

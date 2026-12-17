@@ -8,7 +8,11 @@
   display: flex;
   gap: var(--space-2);
   align-items: center;
-  margin: calc(var(--space-2) * -1) 0 var(--space-4);
+  margin: 0 0 var(--space-4);
+}
+
+.home-toolbar__title {
+  margin: 0;
 }
 
 .home-toolbar__edit {
@@ -1018,10 +1022,10 @@
 
 /* ---- Expanded widget views (shared shell) ---- */
 .expanded { padding-bottom: 24px; }
-.expanded__bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 6px 0 10px; }
-.expanded__back { display: inline-flex; align-items: center; gap: 2px; background: none; border: 0; color: var(--accent); font-size: 15px; padding: 6px 0; justify-self: start; }
-.expanded__title { text-align: center; }
-.expanded__title h1 { font-size: 17px; margin: 0; }
+.expanded__bar { display: flex; align-items: center; gap: 10px; margin: 0 calc(-1 * var(--space-5)); padding: 0 var(--space-5) 12px; border-bottom: 1px solid var(--border-hairline); }
+.expanded__back { display: flex; background: none; border: 0; color: var(--text); padding: 6px 4px; margin-left: -8px; }
+.expanded__title { flex: 1; min-width: 0; }
+.expanded__title h1 { font-size: 24px; margin: 0; line-height: 1.2; }
 .expanded__title p { margin: 0; font-size: 12px; color: var(--text-muted); }
 .expanded__body { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
 .expanded__card { font-size: 14px; background: var(--surface); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -1312,16 +1316,7 @@
 .ds__info ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
 
 /* Swipeable pages + bottom bar */
-.home-pager { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
-.home-pager::-webkit-scrollbar { display: none; }
-.home-pager--locked { overflow-x: hidden; }
-.home-pager__page { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
 .home-page { --home-unit: 150px; --home-gap: 12px; }
-.home-tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; justify-content: center; gap: 4px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 0.5px solid var(--border-hairline); }
-.home-tabbar__tab { flex: 1; max-width: 120px; background: none; border: 0; border-radius: 10px; padding: 8px 0; font-size: 12px; color: var(--text-muted); }
-.home-tabbar__tab--on, .home-tabbar__tab--on:hover { color: var(--accent); background: var(--accent-muted-bg); }
-.home-tabbar__tab:hover { background: none; }
-.app-shell:has(.home-pager) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 
 /* Day numbers on solid fills stay white in both themes. */
 .cal__cell--logged,

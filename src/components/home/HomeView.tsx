@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { LogWorkoutSheet } from "../LogWorkoutSheet";
 import { todayISO } from "../../lib/dateUtils";
 import { LogFoodScreen } from "./LogFoodScreen";
@@ -19,7 +19,9 @@ import { DailyStatusExpanded } from "./DailyStatusExpanded";
 import { ProteinExpanded } from "./ProteinExpanded";
 import { CalendarExpanded } from "./CalendarExpanded";
 import { TodayWorkoutExpanded } from "./TodayWorkoutExpanded";
-import { HOME_PAGES, type HomePageId } from "./pages";
+import type { HomePageId } from "./pages";
+import { AppHeader } from "../../shell/AppHeader";
+import { SECTIONS } from "../../shell/nav";
 import { WidgetPage } from "./WidgetPage";
 import type { HomeRoute } from "./types";
 import "./home.css";
@@ -32,53 +34,19 @@ interface Props {
   /** Which widget's expanded view is open (lives in App so it survives full-screen detours). */
   expanded: string | null;
   onExpandedChange: (id: string | null) => void;
-  /** Menu request to show a page; `n` changes on every request so the same page can be asked for twice. */
-  pageRequest?: { id: HomePageId; n: number } | null;
+  /** The active tab's widget page. */
+  page: HomePageId;
+  onOpenMenu: () => void;
+  onOpenCalendar: () => void;
 }
 
-export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpenWorkout, expanded, onExpandedChange: setExpanded, pageRequest }: Props) {
-  const [activePage, setActivePage] = useState<HomePageId>("status");
-  const [editing, setEditing] = useState(false);
+export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpenWorkout, expanded, onExpandedChange: setExpanded, page, onOpenMenu, onOpenCalendar }: Props) {
   const [nutritionOpen, setNutritionOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   /** Date the Recovery view opens on (set when opened from a Calendar day). */
   const [recoveryDate, setRecoveryDate] = useState<string | undefined>(undefined);
   /** Bumped when a sheet that can change data closes, so widgets refetch. */
   const [dataVersion, setDataVersion] = useState(0);
-  const pagerRef = useRef<HTMLDivElement>(null);
-  const showingPager = expanded === null && !nutritionOpen;
-
-  /** Coming back from an expanded view, return to the page you left. */
-  useLayoutEffect(() => {
-    const el = pagerRef.current;
-    if (el) el.scrollLeft = HOME_PAGES.findIndex((p) => p.id === activePage) * el.clientWidth;
-  }, [showingPager]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  /**
-   * Fresh open always lands on Status. The pager's content loads in after first paint, which on iOS can leave it
-   * snapped to a later page, so re-pin to Status a few times until the user touches anything.
-   */
-  useLayoutEffect(() => {
-    const el = pagerRef.current;
-    if (!el) return;
-    let touched = false;
-    const pin = () => {
-      if (!touched) el.scrollLeft = 0;
-    };
-    const stop = () => {
-      touched = true;
-    };
-    window.addEventListener("pointerdown", stop, { once: true, capture: true });
-    window.addEventListener("touchstart", stop, { once: true, capture: true, passive: true });
-    pin();
-    const timers = [50, 200, 500, 1000, 2000].map((ms) => window.setTimeout(pin, ms));
-    return () => {
-      timers.forEach(window.clearTimeout);
-      window.removeEventListener("pointerdown", stop, true);
-      window.removeEventListener("touchstart", stop, true);
-    };
-  }, []);
-
   /** View a detail view was opened from, so Back returns there (one level). */
   const originRef = useRef<string | null>(null);
 
@@ -96,15 +64,6 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
       setExpanded(id);
     }
   }
-
-  /** Menu asked for a page: show it. */
-  useLayoutEffect(() => {
-    if (!pageRequest) return;
-    originRef.current = null;
-    setActivePage(pageRequest.id);
-    const el = pagerRef.current;
-    if (el) el.scrollLeft = HOME_PAGES.findIndex((p) => p.id === pageRequest.id) * el.clientWidth;
-  }, [pageRequest]);
 
   function navigate(route: HomeRoute) {
     if (route === "expand-today-workout") onExpandedChange("today-workout");
@@ -383,52 +342,17 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
   }
 
 
-  const pageIndex = HOME_PAGES.findIndex((p) => p.id === activePage);
-
   return (
     <div className="home-view">
-      <div
-        ref={pagerRef}
-        className={editing ? "home-pager home-pager--locked" : "home-pager"}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
-          const next = HOME_PAGES[i]?.id;
-          if (next && next !== activePage) setActivePage(next);
-        }}
-      >
-        {HOME_PAGES.map((p) => (
-          <section key={p.id} className="home-pager__page" aria-label={p.label}>
-            <WidgetPage
-              page={p.id}
-              title={p.label}
-              navigate={navigate}
-              openPlanDay={onOpenPlanDay}
-              onOpenMenu={() => onNavigate("settings")}
-              dataVersion={dataVersion}
-              onEditingChange={setEditing}
-            />
-          </section>
-        ))}
-      </div>
-
-      <nav className="home-tabbar" aria-label="Pages">
-        {HOME_PAGES.map((p, i) => (
-          <button
-            key={p.id}
-            type="button"
-            className={i === pageIndex ? "home-tabbar__tab home-tabbar__tab--on" : "home-tabbar__tab"}
-            aria-current={i === pageIndex ? "page" : undefined}
-            onClick={() => {
-              const el = pagerRef.current;
-              if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
-              setActivePage(p.id);
-            }}
-          >
-            {p.label}
-          </button>
-        ))}
-      </nav>
+      <AppHeader onOpenCalendar={onOpenCalendar} onOpenMenu={onOpenMenu} />
+      <WidgetPage
+        key={page}
+        page={page}
+        title={SECTIONS.find((s) => s.id === page)!.label}
+        navigate={navigate}
+        openPlanDay={onOpenPlanDay}
+        dataVersion={dataVersion}
+      />
 
       {logOpen && (
         <LogWorkoutSheet

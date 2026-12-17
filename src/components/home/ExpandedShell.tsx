@@ -6,7 +6,7 @@ interface Props {
   title: string;
   subtitle?: string;
   onBack: () => void;
-  /** Text next to the back chevron; defaults to "Home". */
+  /** Where Back goes, for screen readers; defaults to "Home". */
   backLabel?: string;
   children: ReactNode;
 }
@@ -17,9 +17,8 @@ export function ExpandedShell({ title, subtitle, onBack, backLabel = "Home", chi
   return (
     <div className="expanded">
       <div className="expanded__bar">
-        <button type="button" className="expanded__back" onClick={onBack}>
-          <IconChevronLeft width={18} height={18} />
-          <span>{backLabel}</span>
+        <button type="button" className="expanded__back" aria-label={`Back to ${backLabel}`} onClick={onBack}>
+          <IconChevronLeft width={26} height={26} />
         </button>
         <div className="expanded__title">
           <h1>{title}</h1>
@@ -29,9 +28,7 @@ export function ExpandedShell({ title, subtitle, onBack, backLabel = "Home", chi
           <button type="button" className="expanded__menu" aria-label="Menu" onClick={openMenu}>
             <IconMenu width={20} height={20} />
           </button>
-        ) : (
-          <span className="expanded__spacer" />
-        )}
+        ) : null}
       </div>
       {children}
     </div>

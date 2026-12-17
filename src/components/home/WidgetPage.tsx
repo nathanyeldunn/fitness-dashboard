@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { getPageLayout, savePageLayout } from "../../lib/db/homeLayout";
 import type { HomeWidgetInstance } from "../../lib/db/schema";
 import { IconPlus } from "../icons";
-import { PageHeader } from "../PageHeader";
 import { getWidgetDefinition } from "./registry";
 import { startingWidgets, type HomePageId } from "./pages";
 import type { HomeRoute } from "./types";
@@ -16,27 +15,19 @@ interface Props {
   title: string;
   navigate: (route: HomeRoute) => void;
   openPlanDay: (dayId: string) => void;
-  onOpenMenu: () => void;
   /** Bumped when something that can change data closes, so widgets refetch. */
   dataVersion: number;
-  /** Reports edit mode so the pager can stop swiping while tiles are being dragged. */
-  onEditingChange: (editing: boolean) => void;
 }
 
-/** One swipeable page: its own widget layout with add, remove, resize and drag-to-reorder. */
-export function WidgetPage({ page, title, navigate, openPlanDay, onOpenMenu, dataVersion, onEditingChange }: Props) {
+/** One tab's page: its own widget layout with add, remove, resize and drag-to-reorder. */
+export function WidgetPage({ page, title, navigate, openPlanDay, dataVersion }: Props) {
   const [widgets, setWidgets] = useState<HomeWidgetInstance[] | null>(null);
-  const [editing, setEditingState] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const lastSwap = useRef(0);
   /** Tile just swapped with; ignored until the pointer reaches a different tile (prevents A<->B flip-flop). */
   const lastTarget = useRef<string | null>(null);
-
-  function setEditing(v: boolean) {
-    setEditingState(v);
-    onEditingChange(v);
-  }
 
   useEffect(() => {
     let cancelled = false;
@@ -87,8 +78,8 @@ export function WidgetPage({ page, title, navigate, openPlanDay, onOpenMenu, dat
 
   return (
     <div className={editing ? "home-page home-view--editing" : "home-page"}>
-      <PageHeader title={title} onOpenSettings={onOpenMenu} />
       <div className="home-toolbar">
+        <h1 className="home-toolbar__title">{title}</h1>
         {editing && (
           <button type="button" className="home-pill" onClick={() => setAdding(true)}>
             + Add widget

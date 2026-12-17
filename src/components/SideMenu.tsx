@@ -5,7 +5,6 @@ import type { WorkoutsTab } from "./WorkoutsView";
 import type { HomePageId } from "./home/pages";
 
 export type MenuTarget =
-  | { kind: "home" }
   | { kind: "page"; id: HomePageId }
   | { kind: "screen"; id: string }
   | { kind: "workouts"; tab: WorkoutsTab }
@@ -15,7 +14,7 @@ type Item = { id: string; label: string } | { tab: WorkoutsTab; label: string };
 
 /** Menu groups mirror the five Home pages. Screen ids match HomeView's `expanded` values. */
 const GROUPS: { page: HomePageId; label: string; items: Item[] }[] = [
-  { page: "status", label: "Status", items: [{ id: "daily-status", label: "Daily status" }] },
+  { page: "status", label: "Today", items: [{ id: "daily-status", label: "Daily status" }] },
   {
     page: "training",
     label: "Training",

@@ -23,6 +23,11 @@ registerSW({
 
 initTheme()
 
+if (import.meta.env.DEV && new URLSearchParams(location.search).has('sample')) {
+  const { loadSampleData } = await import('./dev/sampleData')
+  await loadSampleData()
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
