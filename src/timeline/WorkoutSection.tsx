@@ -3,9 +3,8 @@ import { CustomExerciseCard } from "../components/CustomExerciseCard";
 import { ExerciseLogCard } from "../components/ExerciseLogCard";
 import { IconCheck, IconDumbbell } from "../components/icons";
 import { PlanStartingMaxes } from "../components/PlanStartingMaxes";
-import { ProgressRing } from "../components/home/ProgressRing";
 import { num, targetReps } from "../components/home/targets";
-import { lastSummary, setsReps, splitLabel } from "../components/home/TodayWorkoutWidget";
+import { lastSummary, setsReps, splitLabel } from "../components/home/workoutText";
 import { todayISO } from "../lib/dateUtils";
 import { markDayCompletedByDayId, isManualRestDay } from "../lib/db/calendar";
 import { addCustomExercise, setCustomWorkoutStatus } from "../lib/db/customWorkouts";
@@ -40,23 +39,14 @@ export function WorkoutSection({ date, onOpenPlanDay, onBuildFromScratch, onUseT
   const nextName = data?.next ? splitLabel(data.next.workout).name : null;
   const summary = names.length ? names.join(" + ") : (nextName ?? (data?.isRest ? "Rest day" : isToday ? "No plan scheduled" : "No workout logged"));
   const count = names.length ? logged.length : (data?.next?.workout.exercises.length ?? 0);
-  const fraction = progress.total ? progress.done / progress.total : 0;
 
   return (
     <TimelineSection
       id="workout"
       icon={<IconDumbbell width={24} height={24} />}
       title="Workout"
-      detail={data && [summary, count ? `${count} exercises` : ""].filter(Boolean).join(" · ")}
-      aside={
-        count > 0 && (
-          <span className="tl-ring">
-            <ProgressRing size={62} fraction={fraction} color="var(--accent)" strokeWidth={6}>
-              <b>{Math.round(fraction * 100)}%</b>
-            </ProgressRing>
-          </span>
-        )
-      }
+      value={data && (progress.done > 0 ? (progress.done === progress.total ? "Done" : `${progress.done} of ${progress.total} sets`) : count > 0 ? `${count} exercises` : null)}
+      detail={data && summary}
     >
       {data && (
         <>

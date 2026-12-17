@@ -10,15 +10,11 @@ interface Props {
   value?: ReactNode;
   /** Second line under the title. */
   detail?: ReactNode;
-  /** 0 to 1; draws the thin bar under the row. */
-  progress?: number;
-  /** Replaces the value with a larger element such as a ring. */
-  aside?: ReactNode;
   children: ReactNode;
 }
 
 /** One collapsible row of the day. The body loads the first time it is opened and then stays mounted. */
-export function TimelineSection({ id, icon, title, value, detail, progress, aside, children }: Props) {
+export function TimelineSection({ id, icon, title, value, detail, children }: Props) {
   const [open, setOpen] = useState(() => todayState.open.has(id));
   const [loaded, setLoaded] = useState(open);
 
@@ -41,13 +37,7 @@ export function TimelineSection({ id, icon, title, value, detail, progress, asid
             <IconChevronLeft className="tl-section__chevron" width={18} height={18} />
           </span>
           {detail && <span className="tl-section__detail">{detail}</span>}
-          {progress !== undefined && (
-            <span className="tl-bar">
-              <i style={{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` }} />
-            </span>
-          )}
         </span>
-        {aside}
       </button>
       {loaded && (
         <div className="tl-section__body" hidden={!open}>

@@ -1028,7 +1028,7 @@
 .expanded__title h1 { font-size: 24px; margin: 0; line-height: 1.2; }
 .expanded__title p { margin: 0; font-size: 12px; color: var(--text-muted); }
 .expanded__body { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
-.expanded__card { font-size: 14px; background: var(--surface); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.expanded__card { font-size: 14px; background: var(--surface); border: 1px solid var(--border-hairline); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .expanded__card h2 { margin: 0; font-size: 22px; font-weight: 600; }
 .expanded__card h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .expanded__eyebrow { margin: 0; font-size: 12px; color: var(--text-muted); }
@@ -1321,3 +1321,5 @@
 /* Day numbers on solid fills stay white in both themes. */
 .cal__cell--logged,
 .cal__cell--failed { color: var(--on-accent); }
+.sections-row { display: flex; align-items: center; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--border-hairline); }
+.sections-row b { flex: 1; font-size: 14px; }

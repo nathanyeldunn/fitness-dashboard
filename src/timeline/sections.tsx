@@ -42,7 +42,6 @@ export function StatusSection({ date }: { date: string }) {
       icon={<IconGoals width={24} height={24} />}
       title="Status"
       value={status && (final === null ? "No score" : `${final} · ${status.label}`)}
-      progress={(final ?? 0) / 100}
     >
       {data && status && (
         <>
@@ -103,7 +102,6 @@ export function SleepSection({ date }: { date: string }) {
       icon={<IconMoon width={24} height={24} />}
       title="Sleep"
       value={data && (entry ? fmtDuration(entry.durationMin) : "Not logged")}
-      progress={data && entry ? entry.durationMin / (data.goals.sleepTargetMinH * 60) : 0}
     >
       {/* Re-made when the saved night changes, so the form never shows stale values. */}
       {data && <SleepCard key={entry?.loggedAt ?? "new"} date={date} data={data} onChanged={() => {}} />}
@@ -125,7 +123,6 @@ export function MealsSection({ date, onOpenScreen }: { date: string; onOpenScree
       title="Meals"
       value={goals && `${protein} / ${goals.proteinGoalG} g protein`}
       detail={data && totals && `${Math.round(totals.calories).toLocaleString()} kcal · ${data.ounces} oz water`}
-      progress={goals ? protein / goals.proteinGoalG : 0}
     >
       {data && (
         <div className="nutrition nu-compact">

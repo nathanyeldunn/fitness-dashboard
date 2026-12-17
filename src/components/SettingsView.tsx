@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { BackupSettings } from "./BackupSettings";
+import { TodaySectionsSettings } from "./TodaySectionsSettings";
 import { GoalSettingsForm } from "./GoalSettingsForm";
 import { TdeeSettings } from "./TdeeSettings";
 import { TrainingMaxesSettings } from "./TrainingMaxesSettings";
 import { IconChevronLeft, IconDumbbell, IconGoals, IconLink, IconMoon, IconTrends } from "./icons";
 
-export type SettingsSection = "home" | "goals" | "trainingMaxes" | "tdee" | "backup" | "appearance";
+export type SettingsSection = "home" | "goals" | "trainingMaxes" | "tdee" | "backup" | "appearance" | "sections";
 
 const SECTION_TITLES: Record<Exclude<SettingsSection, "home">, string> = {
   goals: "Daily & Weekly Goals",
@@ -14,6 +15,7 @@ const SECTION_TITLES: Record<Exclude<SettingsSection, "home">, string> = {
   tdee: "TDEE Settings",
   backup: "Backup & Restore",
   appearance: "Appearance",
+  sections: "Today sections",
 };
 
 export interface SettingsViewProps {
@@ -63,6 +65,13 @@ export function SettingsView({ onBack, initialSection = "home" }: SettingsViewPr
               </span>
               <IconChevronLeft className="list-row__chev" width={15} height={15} />
             </button>
+            <button type="button" className="list-row" onClick={() => setSection("sections")}>
+              <span className="list-row__l">
+                <IconGoals width={17} height={17} />
+                <span>Today sections</span>
+              </span>
+              <IconChevronLeft className="list-row__chev" width={15} height={15} />
+            </button>
             <button type="button" className="list-row" onClick={() => setSection("appearance")}>
               <span className="list-row__l">
                 <IconMoon width={17} height={17} />
@@ -88,6 +97,8 @@ export function SettingsView({ onBack, initialSection = "home" }: SettingsViewPr
       {section === "backup" && <BackupSettings />}
 
       {section === "appearance" && <AppearanceSettings />}
+
+      {section === "sections" && <TodaySectionsSettings />}
 
       {section === "goals" && <GoalSettingsForm />}
 

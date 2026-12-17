@@ -15,6 +15,7 @@ import { RecoveryExpanded } from "./RecoveryExpanded";
 import { TodayWorkoutExpanded } from "./TodayWorkoutExpanded";
 import type { HomePageId } from "./pages";
 import { TodayScreen } from "../../timeline/TodayScreen";
+import { CalendarScreen } from "../../training/CalendarScreen";
 import { TrainingScreen } from "../../training/TrainingScreen";
 import { NutritionScreen } from "../../nutrition/NutritionScreen";
 import { StrengthScreen } from "../../strength/StrengthScreen";
@@ -22,14 +23,12 @@ import { nutritionView } from "../../nutrition/view";
 import type { WorkoutsTab } from "../WorkoutsView";
 import { AppHeader } from "../../shell/AppHeader";
 import { BodyScreen } from "../../body/BodyScreen";
-import type { HomeRoute } from "./types";
 import { LockedInExpanded } from "../../locked/LockedInExpanded";
 import type { NextActionRoute } from "../../lib/dailyStatus/nextAction";
 import { useToday } from "../../shell/useToday";
 import "./home.css";
 
 interface Props {
-  onNavigate: (route: HomeRoute) => void;
   onOpenPlanDay: (dayId: string) => void;
   onBuildFromScratch: (date: string) => void;
   onOpenWorkout: (entry: { dayId: string | null; customWorkoutId: string | null }) => void;
@@ -39,7 +38,6 @@ interface Props {
   /** The active tab's widget page. */
   page: HomePageId;
   onOpenMenu: () => void;
-  onOpenCalendar: () => void;
   onOpenNutrition: () => void;
   onUseTemplate: () => void;
   onOpenLibrary: (tab: WorkoutsTab) => void;
@@ -47,7 +45,7 @@ interface Props {
   suspended: boolean;
 }
 
-export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpenWorkout, expanded, onExpandedChange: setExpanded, page, onOpenMenu, onOpenCalendar, onUseTemplate, onOpenLibrary, onOpenNutrition, suspended }: Props) {
+export function HomeView({ onOpenPlanDay, onBuildFromScratch, onOpenWorkout, expanded, onExpandedChange: setExpanded, page, onOpenMenu, onUseTemplate, onOpenLibrary, onOpenNutrition, suspended }: Props) {
   // Re-renders the screen (and the bell) when the day changes.
   const today = useToday();
   const [logOpen, setLogOpen] = useState(false);
@@ -86,6 +84,14 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
     onExpandedChange(route === "expand-recovery" ? "recovery" : route === "expand-bodyweight" ? "bodyweight" : "today-workout");
   }
 
+  if (expanded === "calendar") {
+    return (
+      <div className="home-view">
+        <CalendarScreen onBack={() => onExpandedChange(null)} onOpenWorkout={onOpenWorkout} onOpenLibrary={onOpenLibrary} />
+      </div>
+    );
+  }
+
   if (expanded === "locked-in") {
     return (
       <div className="home-view">
@@ -106,7 +112,7 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
           onBuildFromScratch={onBuildFromScratch}
           onUseTemplate={() => {
             onExpandedChange(null);
-            onNavigate("workouts");
+            onUseTemplate();
           }}
         />
       </div>
@@ -262,11 +268,10 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
 
   return (
     <div className="home-view">
-      <AppHeader onOpenCalendar={onOpenCalendar} onOpenMenu={onOpenMenu} onAction={follow} />
+      <AppHeader onOpenCalendar={() => onExpandedChange("calendar")} onOpenMenu={onOpenMenu} onAction={follow} />
       {page === "training" ? (
         <TrainingScreen
           onOpenScreen={onExpandedChange}
-          onOpenWorkout={onOpenWorkout}
           onOpenLibrary={onOpenLibrary}
         />
       ) : page === "nutrition" ? (

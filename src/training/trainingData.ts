@@ -1,4 +1,6 @@
+import { loadBody } from "../body/bodyData";
 import { addDaysISO } from "../lib/dateUtils";
+import { mean } from "../lib/recoveryDay";
 import { getCompletedTrainingDaysInRange } from "../lib/db/calendar";
 import { getCalendarCells } from "../lib/db/calendarCells";
 import { getGoalSettings } from "../lib/db/goals";
@@ -24,6 +26,7 @@ export async function loadTrainingSummary(today: string) {
     getGoalSettings(),
     getWeekTargets(today),
   ]);
+  const body = await loadBody(today);
   const thisWeek = start;
   const weeks = Array.from({ length: WEEKS_BACK + 1 }, (_, i) => addDaysISO(thisWeek, -7 * i));
   const counts = await Promise.all(weeks.map((w) => getCompletedTrainingDaysInRange(w, addDaysISO(w, 6))));
@@ -35,6 +38,7 @@ export async function loadTrainingSummary(today: string) {
   return {
     start,
     end,
+    recovery: mean(body.recovery.days.filter((d) => d.date >= start).map((d) => d.score)),
     tonnage: calendarWeeks[0].tonnage,
     lastTonnage: calendarWeeks[1].tonnage,
     /** Rolling 7-day windows, oldest first, so the line doesn't dip early in a week. */

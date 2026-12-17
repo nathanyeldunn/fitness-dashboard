@@ -1,15 +1,17 @@
-.lk-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 0; border: 0; background: none; color: var(--tier); text-align: left; }
-.lk-head:hover { background: none; }
-.lk-head__text { display: flex; flex: 1; flex-direction: column; }
-.lk-head b { font-size: 24px; }
-.lk-miles { display: flex; align-self: stretch; margin: 10px 0; }
+.lk-card { display: flex; flex-direction: column; gap: 6px; width: 100%; margin-bottom: var(--space-4); padding: 10px 14px; border: 1px solid var(--border-hairline); border-radius: 14px; background: var(--surface); color: var(--text); text-align: left; }
+.lk-card:hover { background: var(--surface); }
+.lk-head { display: flex; align-items: center; gap: 8px; color: var(--tier); }
+.lk-head b { flex: 1; font-size: 16px; }
+.lk-head .muted { font-size: 12px; }
+.lk-miles { display: flex; align-self: stretch; }
 .lk-mile { display: flex; flex: 1; align-items: center; }
 .lk-mile:first-child { flex: none; }
 .lk-mile::before { content: ""; flex: 1; height: 3px; background: var(--surface-raised); }
 .lk-mile:first-child::before { display: none; }
-.lk-mile b { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--surface-raised); color: var(--text-muted); font-size: 12px; }
+.lk-mile b { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--surface-raised); color: var(--text-muted); font-size: 12px; }
 .lk-mile--on::before { background: var(--tier); }
 .lk-mile--on b { background: var(--tier); color: var(--on-accent); }
+.lk-tier--fire .lk-mile--on b, .lk-tier--gold .lk-mile--on b { color: #000; }
 .lk-missed { display: block; font-size: 12px; }
 .lk-status { flex: none; font-size: 12px; font-weight: 600; }
 .lk-status--locked { color: var(--success); }

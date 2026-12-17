@@ -8,7 +8,7 @@ import { LogWorkoutSheet } from "../LogWorkoutSheet";
 import { PlanStartingMaxes } from "../PlanStartingMaxes";
 import { ExpandedShell } from "./ExpandedShell";
 import { MethodTag, TargetDelta, loadTargets, num, targetReps, type Target } from "./targets";
-import { lastSummary, setsReps, splitLabel } from "./TodayWorkoutWidget";
+import { lastSummary, setsReps, splitLabel } from "./workoutText";
 
 interface Props {
   onBack: () => void;

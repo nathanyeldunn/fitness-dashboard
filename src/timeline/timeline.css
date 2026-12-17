@@ -49,8 +49,6 @@
 .tl-section__chevron { flex: none; transform: rotate(180deg); color: var(--text-muted); }
 .tl-section--open .tl-section__chevron { transform: rotate(-90deg); }
 .tl-section__detail { font-size: 13px; color: var(--text-muted); }
-.tl-bar { display: block; height: 6px; border-radius: 3px; background: var(--accent-track); overflow: hidden; }
-.tl-bar i { display: block; height: 100%; background: var(--accent); }
 .tl-ring { flex: none; font-size: 13px; }
 .tl-section__body { display: flex; flex-direction: column; gap: 12px; padding: 0 14px 14px; }
 .tl-section__body[hidden] { display: none; }
@@ -92,7 +90,40 @@
 .tl-section__body .expanded__body .expanded__card, .tl-section__body .tl-sub__body > .expanded__card { background: none; border: 1px solid var(--border-hairline); border-radius: 10px; }
 /* Status rows are for reading, not tapping. */
 .tl-status__row { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-top: 1px solid var(--border-hairline); text-align: left; }
-.tl-streak { flex: none; display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 8px; border: 1px solid var(--border-hairline); border-radius: 18px; background: none; color: var(--tier); font-size: 13px; font-weight: 600; white-space: nowrap; min-width: 36px; justify-content: center; }
-.tl-streak:hover { background: none; }
-.tl-streak.lk-tier--fire, .tl-streak.lk-tier--gold { background: var(--tier); border-color: var(--tier); color: #000; }
-.tl-streak.lk-tier--fire:hover, .tl-streak.lk-tier--gold:hover { background: var(--tier); }
+.tl-insights { display: flex; flex-direction: column; gap: 8px; margin-bottom: var(--space-4); }
+.tl-insight { margin: 0; padding: 10px 12px; border: 1px solid var(--border-hairline); border-left: 3px solid var(--success); border-radius: 10px; background: var(--surface); font-size: 13px; }
+.tl-insight--bad { border-left-color: var(--warning); }
+
+/* Today fits one iPhone screen with every section closed. */
+.timeline .lk-card { gap: 4px; margin-bottom: 8px; padding: 6px 12px; }
+.timeline .lk-mile b { width: 18px; height: 18px; font-size: 10px; }
+.timeline .tl-date { margin-bottom: 6px; }
+.timeline .tl-date__arrow { width: 36px; height: 36px; }
+.timeline .tl-date__value { font-size: 19px; }
+.timeline .tl-eyebrow { font-size: 10px; }
+.timeline .tl-weekbox { margin-bottom: 8px; }
+.timeline .tl-week { padding-top: 0; }
+.timeline .tl-day { gap: 4px; padding-bottom: 3px; }
+.timeline .tl-day__name { padding-bottom: 3px; font-size: 10px; }
+.timeline .tl-day__tile { min-height: 38px; padding: 2px 0 4px; gap: 0; }
+.timeline .tl-day__num { font-size: 15px; }
+.timeline .tl-day__mark { height: 12px; }
+.tl-insights { gap: 4px; margin-bottom: 8px; }
+.tl-insight { padding: 5px 10px; font-size: 12px; line-height: 1.35; }
+.tl-sections { gap: 6px; }
+.tl-section__head { gap: 10px; padding: 8px 12px; }
+.tl-section__icon { width: 32px; height: 32px; border-radius: 8px; }
+.tl-section__icon svg { width: 18px; height: 18px; }
+.tl-section__main { gap: 3px; }
+.tl-section__title { font-size: 13px; }
+.tl-section__value { font-size: 13px; }
+.tl-section__detail { overflow: hidden; font-size: 11px; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
+
+/* The closed rows stretch so the day ends right above the tab bar. */
+@media (max-width: 899px) {
+  .app-shell--tabbed:has(.timeline) { display: flex; flex-direction: column; box-sizing: border-box; min-height: 100dvh; padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+  .app-shell--tabbed:has(.timeline) :is(.app-view, .home-view, .timeline, .tl-sections) { display: flex; flex: 1; flex-direction: column; }
+  .tl-section { display: flex; flex: 1 0 auto; flex-direction: column; }
+  .tl-section--open { flex-grow: 0; }
+  .tl-section:not(.tl-section--open) .tl-section__head { flex: 1; }
+}

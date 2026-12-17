@@ -13,8 +13,8 @@
 .tr-month__arrow--next svg { transform: rotate(180deg); }
 .tr-spark { width: 40%; height: 34px; }
 .tr-spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.tr-stats { display: grid; grid-template-columns: repeat(3, 1fr); padding-top: 10px; border-top: 1px solid var(--border-hairline); }
-.tr-stats > * { display: flex; flex-direction: column; align-items: center; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.tr-stats { display: grid; grid-template-columns: repeat(4, 1fr); padding-top: 10px; border-top: 1px solid var(--border-hairline); }
+.tr-stats > * { text-align: center; display: flex; flex-direction: column; align-items: center; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
 .tr-stats > * + * { border-left: 1px solid var(--border-hairline) !important; }
 .tr-stats > button { padding: 0; border: 0; border-radius: 0; background: none; }
 .tr-stats > button:hover { background: none; color: var(--accent); }
@@ -34,3 +34,4 @@
 .tr-insights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .tr-insights > div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; border: 1px solid var(--border-hairline); border-radius: 10px; font-size: 13px; }
 .tr-insights .link-button { margin-top: auto; padding-left: 0; }
+.tr-tools { display: flex; justify-content: flex-end; gap: 8px; margin-top: var(--space-3); }

@@ -11,7 +11,7 @@ import { emitHomeDataChanged } from "./dataBus";
 import { DateStepper } from "./DateStepper";
 import { ExpandedShell } from "./ExpandedShell";
 
-const SLEEP = "var(--chart-2)";
+const SLEEP = "var(--accent)";
 const COOL = "var(--accent)";
 const HEAT = "var(--warning)";
 const r1 = (n: number) => Math.round(n * 10) / 10;

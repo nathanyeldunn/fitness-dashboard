@@ -11,7 +11,6 @@ import { SettingsView, type SettingsSection } from "./components/SettingsView";
 import { MenuContext } from "./components/MenuContext";
 import { SideMenu, type MenuTarget } from "./components/SideMenu";
 import { HomeView } from "./components/home/HomeView";
-import type { HomeRoute } from "./components/home/types";
 import { BottomTabBar } from "./shell/BottomTabBar";
 import { Sidebar } from "./shell/Sidebar";
 import { resetTodayDate } from "./timeline/todayState";
@@ -43,8 +42,7 @@ function App() {
         : { kind: "page", id: section };
 
   function go(target: MenuTarget) {
-    // The calendar now lives on the Training tab.
-    const t: MenuTarget = target.kind === "screen" && target.id === "calendar" ? { kind: "page", id: "training" } : target;
+    const t = target;
     // Food, water and supplements live on the Nutrition tab; daily status is on Today.
     if (target.kind === "screen" && (target.id === "protein" || target.id === "water" || target.id === "supplements")) {
       nutritionView.date = todayISO();
@@ -89,7 +87,7 @@ function App() {
     view = (
       <>
         {!library && (
-          <div style={{ display: activeWorkout ? "none" : "block" }}>
+          <div className="app-view" style={activeWorkout ? { display: "none" } : undefined}>
             <HomeView
               key={navKey}
               page={section}
@@ -97,18 +95,12 @@ function App() {
               onUseTemplate={() => go({ kind: "workouts", tab: "templates" })}
               onOpenMenu={openMenu}
               onOpenLibrary={(tab) => go({ kind: "workouts", tab })}
-              onOpenCalendar={() => go({ kind: "screen", id: "calendar" })}
               onOpenNutrition={() => go({ kind: "page", id: "nutrition" })}
               onOpenPlanDay={(dayId) => setActiveWorkout({ type: "plan", dayId })}
               onBuildFromScratch={(date) => setActiveWorkout({ type: "custom", date })}
               onOpenWorkout={(entry) => setHistoryDetail(entry)}
               expanded={homeExpanded}
               onExpandedChange={setHomeExpanded}
-              onNavigate={(route: HomeRoute) => {
-                if (route === "settings") openMenu();
-                else if (route === "workouts") go({ kind: "workouts", tab: "workouts" });
-                else if (route === "trends") setHomeExpanded("trends");
-              }}
             />
           </div>
         )}

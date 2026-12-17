@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
+import { loadPrefs, type TodaySectionId } from "./sectionPrefs";
 import { IconCheck, IconChevronLeft, IconDumbbell, IconMoon, IconTrophy, IconTrophyDotted } from "../components/icons";
-import { StreakIcon } from "../locked/StreakIcon";
-import { streakTier } from "../lib/lockedInStreak";
-import "../locked/locked.css";
+import { LockedCard } from "../locked/LockedCard";
+import { DailyInsights } from "./DailyInsights";
 import { addDaysISO, todayISO, weekdayOfISO } from "../lib/dateUtils";
 import { getCalendarWeeks } from "../lib/db/calendarCells";
 import { getLockedInStreak } from "../lib/db/lockedInData";
@@ -30,6 +30,24 @@ export function TodayScreen({ onOpenPlanDay, onBuildFromScratch, onUseTemplate, 
   const today = todayISO();
   const streak = useDbData(`locked:${today}`, () => getLockedInStreak(today));
 
+  const [prefs] = useState(loadPrefs);
+  const sections: Record<TodaySectionId, ReactNode> = {
+    status: <StatusSection date={date} />,
+    sleep: <SleepSection date={date} />,
+    workout: (
+          <WorkoutSection
+            date={date}
+            onOpenPlanDay={onOpenPlanDay}
+            onBuildFromScratch={onBuildFromScratch}
+            onUseTemplate={onUseTemplate}
+            onPickWorkout={onPickWorkout}
+            onOpenScreen={onOpenScreen}
+          />
+    ),
+    meals: <MealsSection date={date} onOpenScreen={onOpenScreen} />,
+    body: <BodySection date={date} onOpenScreen={onOpenScreen} />,
+  };
+
   function pick(next: string) {
     if (!next || next > today) return;
     todayState.date = next === today ? null : next;
@@ -38,6 +56,8 @@ export function TodayScreen({ onOpenPlanDay, onBuildFromScratch, onUseTemplate, 
 
   return (
     <div className="timeline">
+      {streak && <LockedCard streak={streak} onOpen={() => onOpenScreen("locked-in")} />}
+
       <div className="tl-date">
         <button type="button" className="tl-date__arrow" aria-label="Previous day" onClick={() => pick(addDaysISO(date, -1))}>
           <IconChevronLeft width={20} height={20} />
@@ -53,30 +73,19 @@ export function TodayScreen({ onOpenPlanDay, onBuildFromScratch, onUseTemplate, 
         <button type="button" className="tl-date__arrow tl-date__arrow--next" aria-label="Next day" disabled={date === today} onClick={() => pick(addDaysISO(date, 1))}>
           <IconChevronLeft width={20} height={20} />
         </button>
-        {streak && (
-          <button type="button" className={`tl-streak lk-tier--${streakTier(streak.current)}`} aria-label={`Locked in ${streak.current} days`} onClick={() => onOpenScreen("locked-in")}>
-            <StreakIcon days={streak.current} size={16} />
-            {streak.current}
-          </button>
-        )}
       </div>
 
       <WeekStrip date={date} onPick={pick} />
 
+      {date === today && streak && <DailyInsights streak={streak} />}
+
       {/* Keyed by date so every section starts clean on another day. */}
       <div className="tl-sections" key={date}>
-        <StatusSection date={date} />
-        <SleepSection date={date} />
-        <WorkoutSection
-          date={date}
-          onOpenPlanDay={onOpenPlanDay}
-          onBuildFromScratch={onBuildFromScratch}
-          onUseTemplate={onUseTemplate}
-          onPickWorkout={onPickWorkout}
-          onOpenScreen={onOpenScreen}
-        />
-        <MealsSection date={date} onOpenScreen={onOpenScreen} />
-        <BodySection date={date} onOpenScreen={onOpenScreen} />
+        {prefs.order
+          .filter((id) => !prefs.hidden.includes(id))
+          .map((id) => (
+            <Fragment key={id}>{sections[id]}</Fragment>
+          ))}
       </div>
     </div>
   );
