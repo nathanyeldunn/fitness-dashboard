@@ -21,6 +21,8 @@ import { CalendarExpanded } from "./CalendarExpanded";
 import { TodayWorkoutExpanded } from "./TodayWorkoutExpanded";
 import type { HomePageId } from "./pages";
 import { TodayScreen } from "../../timeline/TodayScreen";
+import { TrainingScreen } from "../../training/TrainingScreen";
+import type { WorkoutsTab } from "../WorkoutsView";
 import { AppHeader } from "../../shell/AppHeader";
 import { SECTIONS } from "../../shell/nav";
 import { WidgetPage } from "./WidgetPage";
@@ -40,11 +42,12 @@ interface Props {
   onOpenMenu: () => void;
   onOpenCalendar: () => void;
   onUseTemplate: () => void;
+  onOpenLibrary: (tab: WorkoutsTab) => void;
   /** True while a full-screen logger is open, so the timeline reloads its loggers on return. */
   suspended: boolean;
 }
 
-export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpenWorkout, expanded, onExpandedChange: setExpanded, page, onOpenMenu, onOpenCalendar, onUseTemplate, suspended }: Props) {
+export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpenWorkout, expanded, onExpandedChange: setExpanded, page, onOpenMenu, onOpenCalendar, onUseTemplate, onOpenLibrary, suspended }: Props) {
   const [nutritionOpen, setNutritionOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   /** Date the Recovery view opens on (set when opened from a Calendar day). */
@@ -355,7 +358,13 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
   return (
     <div className="home-view">
       <AppHeader onOpenCalendar={onOpenCalendar} onOpenMenu={onOpenMenu} />
-      {page !== "status" ? (
+      {page === "training" ? (
+        <TrainingScreen
+          onOpenScreen={onExpandedChange}
+          onOpenWorkout={onOpenWorkout}
+          onOpenLibrary={onOpenLibrary}
+        />
+      ) : page !== "status" ? (
         <WidgetPage
           key={page}
           page={page}

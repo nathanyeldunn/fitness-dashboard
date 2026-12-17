@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { addDaysISO, todayISO, weekdayOfISO } from "../../lib/dateUtils";
+import { todayISO } from "../../lib/dateUtils";
 import { getBodyWeightEntry } from "../../lib/db/bodyWeight";
 import { getCalendarWeeks, type CalendarCell } from "../../lib/db/calendarCells";
 import type { WeekSummary } from "../../lib/weekAdherence";
@@ -11,30 +11,9 @@ import { getWaterEntry } from "../../lib/db/water";
 import { getRecoveryEntriesInRange } from "../../lib/db/recovery";
 import { getSleepEntry } from "../../lib/db/sleep";
 import { getWorkoutHistory, type WorkoutHistoryEntry } from "../../lib/db/workoutHistory";
-import { WEEKDAY_LABELS } from "../../lib/weekdays";
 import { CalendarKey } from "../CalendarKey";
-import { IconDumbbell, IconMoon, IconTrophy, IconTrophyDotted } from "../icons";
+import { buildMonthGrid, MONTH_LABELS, MonthGrid } from "../MonthGrid";
 import { ExpandedShell } from "./ExpandedShell";
-
-const MONTH_LABELS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-
-function ymd(year: number, monthIndex: number, day: number): string {
-  return new Date(Date.UTC(year, monthIndex, day)).toISOString().slice(0, 10);
-}
-
-/** Every date in the grid weeks spanning the month, padded so each row is a full week. */
-function buildMonthGrid(year: number, monthIndex: number): string[] {
-  const first = ymd(year, monthIndex, 1);
-  const last = ymd(year, monthIndex + 1, 0);
-  const start = addDaysISO(first, -weekdayOfISO(first));
-  const end = addDaysISO(last, 6 - weekdayOfISO(last));
-  const out: string[] = [];
-  for (let d = start; d <= end; d = addDaysISO(d, 1)) out.push(d);
-  return out;
-}
 
 function formatLong(dateISO: string): string {
   return new Date(`${dateISO}T00:00:00Z`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -111,63 +90,7 @@ export function CalendarExpanded({ onBack, onOpenWorkout, onOpenRecovery }: Prop
               Today
             </button>
           </div>
-          <div className="month-grid">
-            {WEEKDAY_LABELS.map((label) => (
-              <div className="month-grid__weekday" key={label}>
-                {label}
-              </div>
-            ))}
-            <div />
-            {dates
-              .filter((_, i) => i % 7 === 0)
-              .map((start) => {
-                const week = weeks.get(start);
-                return (
-                  <div className={week?.level ? `month-grid__week month-grid__week--${week.level}` : "month-grid__week"} key={start}>
-                    {Array.from({ length: 7 }, (_, i) => addDaysISO(start, i)).map((d) => {
-                      const inMonth = d.startsWith(prefix);
-                      const cell = cells.get(d);
-                      const outcome = inMonth ? cell?.outcome : undefined;
-                      const isTest = Boolean(outcome);
-                      const isTraining = inMonth && Boolean(cell?.hasLogged);
-                      const isRest = inMonth && (Boolean(cell?.isRest) || cell?.mark === "flex");
-                      const cls = [
-                        "month-grid__cell",
-                        !inMonth && "month-grid__cell--outside",
-                        isRest && "month-grid__cell--rest",
-                        inMonth && cell?.mark === "missed" && "month-grid__cell--missed",
-                        cell?.completed && "month-grid__cell--logged",
-                        outcome === "newMax" && "month-grid__cell--1rm-new",
-                        outcome === "noImprovement" && "month-grid__cell--1rm-failed",
-                        d === today && "month-grid__cell--today",
-                        d === selected && "month-grid__cell--selected",
-                      ]
-                        .filter(Boolean)
-                        .join(" ");
-                      return (
-                        <button type="button" key={d} className={cls} onClick={() => setSelected(d)}>
-                          <span className="month-grid__daynum">{Number(d.slice(8))}</span>
-                          {(isTraining || isRest) && (
-                            <span
-                              className={
-                                isTest
-                                  ? "month-grid__badge month-grid__badge--1rm"
-                                  : isTraining
-                                    ? "month-grid__badge month-grid__badge--training"
-                                    : "month-grid__badge month-grid__badge--rest"
-                              }
-                            >
-                              {outcome === "noImprovement" ? <IconTrophyDotted /> : isTest ? <IconTrophy /> : isTraining ? <IconDumbbell /> : <IconMoon />}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                    <span className="month-grid__count">{week ? `${week.done}/${week.target}` : ""}</span>
-                  </div>
-                );
-              })}
-          </div>
+          <MonthGrid dates={dates} prefix={prefix} cells={cells} weeks={weeks} selected={selected} onSelect={setSelected} />
           <CalendarKey />
         </section>
 
@@ -190,13 +113,14 @@ interface DayData {
   saunaMin: number;
 }
 
-function DayHistory({
+export function DayHistory({
   date,
   cell,
   version,
   onOpenWorkout,
   onOpenRecovery,
   onRestChanged,
+  trainingOnly = false,
 }: {
   date: string;
   cell: CalendarCell | undefined;
@@ -204,6 +128,8 @@ function DayHistory({
   onOpenWorkout: Props["onOpenWorkout"];
   onOpenRecovery?: Props["onOpenRecovery"];
   onRestChanged: () => void;
+  /** Leave out the nutrition, water, body and recovery summary (the Training tab). */
+  trainingOnly?: boolean;
 }) {
   const [data, setData] = useState<DayData | null>(null);
   const [local, setLocal] = useState(0);
@@ -267,7 +193,7 @@ function DayHistory({
     <section className="expanded__card">
       <div className="expanded__row">
         <h3>{formatLong(date)}</h3>
-        <span className="muted">Day history</span>
+        {!trainingOnly && <span className="muted">Day history</span>}
       </div>
 
       {workouts.length > 0 ? (
@@ -307,6 +233,8 @@ function DayHistory({
         </div>
       )}
 
+      {!trainingOnly && (
+      <>
       <div className="dh__section">
         <div className="expanded__row">
           <span className="dh__label">Nutrition</span>
@@ -363,6 +291,8 @@ function DayHistory({
           </button>
         )}
       </div>
+      </>
+      )}
     </section>
   );
 }
