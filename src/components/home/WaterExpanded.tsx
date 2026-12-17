@@ -8,7 +8,7 @@ import { DateStepper } from "./DateStepper";
 import { ExpandedShell } from "./ExpandedShell";
 import { ProgressRing } from "./ProgressRing";
 
-const WATER = "#3b99fc";
+const WATER = "var(--accent)";
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const PRESETS = [8, 16, 32];
 

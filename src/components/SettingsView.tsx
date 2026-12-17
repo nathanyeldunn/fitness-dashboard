@@ -1,17 +1,19 @@
 import { useState } from "react";
+import { AppearanceSettings } from "./AppearanceSettings";
 import { BackupSettings } from "./BackupSettings";
 import { GoalSettingsForm } from "./GoalSettingsForm";
 import { TdeeSettings } from "./TdeeSettings";
 import { TrainingMaxesSettings } from "./TrainingMaxesSettings";
-import { IconChevronLeft, IconDumbbell, IconGoals, IconLink, IconTrends } from "./icons";
+import { IconChevronLeft, IconDumbbell, IconGoals, IconLink, IconMoon, IconTrends } from "./icons";
 
-export type SettingsSection = "home" | "goals" | "trainingMaxes" | "tdee" | "backup";
+export type SettingsSection = "home" | "goals" | "trainingMaxes" | "tdee" | "backup" | "appearance";
 
 const SECTION_TITLES: Record<Exclude<SettingsSection, "home">, string> = {
   goals: "Daily & Weekly Goals",
   trainingMaxes: "Training Maxes",
   tdee: "TDEE Settings",
   backup: "Backup & Restore",
+  appearance: "Appearance",
 };
 
 export interface SettingsViewProps {
@@ -61,6 +63,13 @@ export function SettingsView({ onBack, initialSection = "home" }: SettingsViewPr
               </span>
               <IconChevronLeft className="list-row__chev" width={15} height={15} />
             </button>
+            <button type="button" className="list-row" onClick={() => setSection("appearance")}>
+              <span className="list-row__l">
+                <IconMoon width={17} height={17} />
+                <span>Appearance</span>
+              </span>
+              <IconChevronLeft className="list-row__chev" width={15} height={15} />
+            </button>
           </div>
 
           <p className="settings-view__section-label">Data</p>
@@ -77,6 +86,8 @@ export function SettingsView({ onBack, initialSection = "home" }: SettingsViewPr
       )}
 
       {section === "backup" && <BackupSettings />}
+
+      {section === "appearance" && <AppearanceSettings />}
 
       {section === "goals" && <GoalSettingsForm />}
 

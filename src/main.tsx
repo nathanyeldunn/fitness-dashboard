@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { initTheme } from './theme/theme'
 import { registerSW } from 'virtual:pwa-register'
 
 // An installed iOS PWA is suspended and resumed rather than relaunched, so the
@@ -19,6 +20,8 @@ registerSW({
     setInterval(check, 60 * 60 * 1000)
   },
 })
+
+initTheme()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

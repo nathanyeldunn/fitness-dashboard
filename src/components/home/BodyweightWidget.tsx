@@ -5,8 +5,8 @@ import { buildTrend, spanChange, trailingAverage, weeklyChange, type TrendPoint,
 import { emitHomeDataChanged, subscribeHomeData } from "./dataBus";
 import type { WidgetDefinition, WidgetRenderProps } from "./types";
 
-const BLUE = "#3b99fc";
-const GRAY = "#a0a0a5";
+const BLUE = "var(--accent)";
+const GRAY = "var(--text-muted)";
 
 function Sparkline({ trend, height, rawOpacity = 1, rawWidth = 2.5, avgWidth = 1.5, avgDashed = true }: {
   trend: TrendPoint[];

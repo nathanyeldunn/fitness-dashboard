@@ -113,8 +113,8 @@ export function BodyweightExpanded({ onBack }: { onBack: () => void }) {
           ) : (
             <LineChart
               series={[
-                { key: "raw", label: "Weigh-in", color: "#ec4899", points: trend.map((p) => ({ date: p.date, value: p.raw })) },
-                { key: "avg", label: "7-day avg", color: "#14b8a6", points: trend.map((p) => ({ date: p.date, value: p.avg })) },
+                { key: "raw", label: "Weigh-in", color: "var(--series-weighin)", points: trend.map((p) => ({ date: p.date, value: p.raw })) },
+                { key: "avg", label: "7-day avg", color: "var(--series-average)", points: trend.map((p) => ({ date: p.date, value: p.avg })) },
               ]}
               yAxisLabel="lbs"
               formatValue={(v) => String(Math.round(v * 10) / 10)}

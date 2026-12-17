@@ -11,7 +11,7 @@ import { Sheet } from "../Sheet";
 import { ExpandedShell } from "./ExpandedShell";
 import { emitHomeDataChanged } from "./dataBus";
 
-const LIFT_COLOR: Record<CanonicalLift, string> = { squat: "#3b99fc", bench: "#8b5cf6", deadlift: "#30d158", ohp: "#e8b339" };
+const LIFT_COLOR: Record<CanonicalLift, string> = { squat: "var(--accent)", bench: "var(--chart-2)", deadlift: "var(--chart-3)", ohp: "var(--chart-4)" };
 
 function fmtDate(d: string): string {
   return new Date(`${d}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });

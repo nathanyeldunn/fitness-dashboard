@@ -15,7 +15,7 @@ interface Loaded {
 
 const TIER_COLOR: Record<GapTier, string> = {
   met: "var(--success)",
-  near: "#ffd60a",
+  near: "var(--caution)",
   low: "var(--warning)",
   "very-low": "var(--danger)",
 };

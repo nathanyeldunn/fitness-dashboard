@@ -7,7 +7,7 @@ import { subscribeHomeData } from "./dataBus";
 import { ProgressRing } from "./ProgressRing";
 import type { WidgetDefinition, WidgetRenderProps } from "./types";
 
-const WATER = "#3b99fc";
+const WATER = "var(--accent)";
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
 interface State {

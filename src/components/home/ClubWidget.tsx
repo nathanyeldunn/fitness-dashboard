@@ -8,7 +8,7 @@ import { subscribeHomeData } from "./dataBus";
 import { ProgressRing } from "./ProgressRing";
 import type { WidgetDefinition, WidgetRenderProps } from "./types";
 
-const LIFT_COLOR = { squat: "var(--accent)", bench: "var(--chart-2)", deadlift: "var(--chart-3)", ohp: "#e8b339" } as const;
+const LIFT_COLOR = { squat: "var(--accent)", bench: "var(--chart-2)", deadlift: "var(--chart-3)", ohp: "var(--chart-4)" } as const;
 const ACCENT = "var(--accent)";
 
 function Club({ size, page }: WidgetRenderProps) {

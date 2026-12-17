@@ -157,7 +157,7 @@ export function WeeklyVolumeExpanded({ onBack }: { onBack: () => void }) {
                   </span>
                 </div>
                 <div className="pw__bar">
-                  <i style={{ width: `${(r.tonnage / maxRow) * 100}%`, background: r.key === "untagged" ? "var(--text-disabled, #5a5a5e)" : "var(--accent)" }} />
+                  <i style={{ width: `${(r.tonnage / maxRow) * 100}%`, background: r.key === "untagged" ? "var(--text-disabled)" : "var(--accent)" }} />
                 </div>
               </div>
             ))

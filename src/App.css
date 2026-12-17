@@ -177,7 +177,7 @@ button:active:not(:disabled) {
 button.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--text);
+  color: var(--on-accent);
   border-radius: 10px;
   padding: 11px 22px;
   font-size: var(--fs-body);
@@ -192,15 +192,15 @@ button.primary:hover {
 button.success {
   background: var(--success);
   border-color: var(--success);
-  color: #04240f;
+  color: var(--on-success);
   border-radius: 10px;
   padding: 11px 22px;
   font-size: var(--fs-body);
 }
 
 button.success:hover {
-  background: #29b94d;
-  border-color: #29b94d;
+  background: var(--success-hover);
+  border-color: var(--success-hover);
 }
 
 /* Destructive: red text on dark-maroon fill — "Cancel Workout", plan/day
@@ -216,8 +216,8 @@ button.destructive {
 }
 
 button.destructive:hover {
-  background: #4a171a;
-  border-color: #4a171a;
+  background: color-mix(in srgb, var(--danger) 18%, var(--danger-bg));
+  border-color: color-mix(in srgb, var(--danger) 18%, var(--danger-bg));
 }
 
 /* The one uniform pill. Outline = off / secondary; fills to solid blue
@@ -239,7 +239,7 @@ button.btn-toggle:hover {
 button.btn-toggle[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--text);
+  color: var(--on-accent);
 }
 
 button.btn-toggle[aria-pressed="true"]:hover {
@@ -812,11 +812,11 @@ a:focus-visible,
   font-size: var(--fs-secondary);
   font-weight: 700;
   background: var(--success);
-  color: #04240f;
+  color: var(--on-success);
 }
 
 .btn-pill-sm:hover {
-  background: #29b94d;
+  background: var(--success-hover);
 }
 
 .workout-log__exercises {
@@ -976,7 +976,7 @@ a:focus-visible,
 .exercise-log-card__1rm-hint button {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--text);
+  color: var(--on-accent);
   border-radius: 10px;
   padding: 10px 20px;
 }
@@ -1082,12 +1082,12 @@ a:focus-visible,
 }
 
 .badge-set--warmup {
-  background: rgba(255, 159, 10, 0.16);
+  background: color-mix(in srgb, var(--warning) 16%, transparent);
   color: var(--set-warmup);
 }
 
 .badge-set--dropSet {
-  background: rgba(139, 92, 246, 0.16);
+  background: color-mix(in srgb, var(--chart-2) 16%, transparent);
   color: var(--set-drop);
 }
 
@@ -1104,7 +1104,7 @@ a:focus-visible,
   border-radius: 9px;
   font-weight: 700;
   font-size: 13px;
-  color: #e4e4e7;
+  color: var(--text);
   font-variant-numeric: tabular-nums;
   text-align: center;
   padding: 0 4px;
@@ -1185,7 +1185,7 @@ a:focus-visible,
   min-height: 0;
   font-size: 11.5px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, var(--text) 12%, transparent);
 }
 
 /* Editable rest-timer duration — auto-populated from prescribed rest (or a
@@ -1224,7 +1224,7 @@ a:focus-visible,
   min-height: 0;
   font-size: 11.5px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
   color: var(--text-muted);
 }
 
@@ -1262,9 +1262,9 @@ a:focus-visible,
 
 /* Progressive Overload drill-in (reuses .day-sheet-backdrop / .day-sheet) */
 .progressive-overload-sheet {
-  --series-e1rm: #0066cc;
-  --series-e1rm-avg: #8a8f98;
-  --series-volume: #1a7f52;
+  --series-e1rm: var(--accent);
+  --series-e1rm-avg: var(--text-muted);
+  --series-volume: var(--chart-3);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -1592,8 +1592,8 @@ a:focus-visible,
   grid-template-columns: subgrid;
   border-radius: var(--radius-sm);
 }
-.month-grid__week--short { background: rgba(255, 159, 10, 0.13); box-shadow: 0 0 0 2px rgba(255, 159, 10, 0.4); }
-.month-grid__week--under { background: rgba(255, 159, 10, 0.28); box-shadow: 0 0 0 2px var(--warning); }
+.month-grid__week--short { background: color-mix(in srgb, var(--warning) 13%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--warning) 40%, transparent); }
+.month-grid__week--under { background: color-mix(in srgb, var(--warning) 28%, transparent); box-shadow: 0 0 0 2px var(--warning); }
 .month-grid__count { align-self: center; text-align: center; font-size: 11px; color: var(--text-muted); }
 .month-grid__week--short .month-grid__count,
 .month-grid__week--under .month-grid__count { color: var(--warning); font-weight: 600; }
@@ -1652,7 +1652,7 @@ a:focus-visible,
 .month-grid__cell--selected .month-grid__badge,
 .month-grid__cell--logged .month-grid__badge,
 .month-grid__cell--1rm-failed .month-grid__badge {
-  color: var(--text);
+  color: var(--on-accent);
 }
 
 .month-grid__cell:hover {
@@ -1710,7 +1710,7 @@ a:focus-visible,
 }
 
 .month-grid__cell--logged .month-grid__daynum {
-  color: var(--text);
+  color: var(--on-accent);
 }
 
 /* 1RM test, new max: solid warning fill — declared after --logged so it wins
@@ -1722,7 +1722,7 @@ a:focus-visible,
 
 .month-grid__cell--1rm-new .month-grid__daynum,
 .month-grid__cell--1rm-new .month-grid__badge {
-  color: #1a1300;
+  color: var(--on-warning);
 }
 
 /* 1RM test, no improvement: solid fill in the same red as the destructive
@@ -1834,7 +1834,7 @@ a:focus-visible,
   width: 36px;
   height: 5px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.3);
+  background: color-mix(in srgb, var(--text) 30%, transparent);
   margin: 0 auto var(--space-4);
   padding: 12px 40px;
   margin-top: -12px;
@@ -2533,7 +2533,7 @@ a:focus-visible,
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.25));
+  border: 1px solid var(--border, color-mix(in srgb, var(--text) 25%, transparent));
 }
 
 .micro-editor__unit {
@@ -2751,7 +2751,7 @@ a:focus-visible,
   margin: 8px 0;
   padding: 8px 10px;
   border-radius: 10px;
-  background: rgba(0, 122, 255, 0.07);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
   font-size: 0.9rem;
 }
 .progression-suggestion__main {
@@ -2767,7 +2767,7 @@ a:focus-visible,
   opacity: 0.65;
 }
 .progression-suggestion__flag {
-  color: #b26a00;
+  color: var(--warning);
   cursor: help;
 }
 .progression-suggestion__why ul {
@@ -2775,7 +2775,7 @@ a:focus-visible,
   padding-left: 18px;
 }
 .progression-suggestion__flags {
-  color: #b26a00;
+  color: var(--warning);
   list-style: none;
   padding-left: 0 !important;
 }
@@ -2835,8 +2835,8 @@ a:focus-visible,
 
 /* Muscle balance (Trends) */
 .muscle-map__svg { width: 100%; display: block; margin-top: var(--space-2); }
-.muscle-map__region { cursor: pointer; stroke: #0a0a0a; stroke-width: 0.8; stroke-linejoin: round; transition: fill-opacity 0.2s; }
-.muscle-map__region:hover, .muscle-map__region--on { stroke: #fff; }
+.muscle-map__region { cursor: pointer; stroke: var(--surface); stroke-width: 0.8; stroke-linejoin: round; transition: fill-opacity 0.2s; }
+.muscle-map__region:hover, .muscle-map__region--on { stroke: var(--text); }
 .muscle-map__legend { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); font-size: 12px; color: var(--text-muted); margin-top: 6px; }
 .muscle-map__legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
 .muscle-map__nodata { border: 1px dashed var(--text-disabled); }
@@ -2860,14 +2860,14 @@ a:focus-visible,
 .cal-key span { display: inline-flex; align-items: center; gap: 5px; }
 .cal-key__cell { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--border-hairline); background: var(--bg); color: var(--text-muted); }
 .cal-key__cell svg { width: 11px; height: 11px; }
-.cal-key__cell--logged { background: var(--accent); border-color: var(--accent); color: var(--text); }
-.cal-key__cell--new { background: var(--warning); border-color: var(--warning); color: #1a1300; }
-.cal-key__cell--failed { background: var(--danger); border-color: var(--danger); color: var(--text); }
+.cal-key__cell--logged { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.cal-key__cell--new { background: var(--warning); border-color: var(--warning); color: var(--on-warning); }
+.cal-key__cell--failed { background: var(--danger); border-color: var(--danger); color: var(--on-accent); }
 .cal-key__cell--rest { background: var(--cal-rest-bg); }
 .cal-key__cell--today { border: 2px solid var(--accent-dim); }
 .cal-key__cell--missed { border: 1.5px dashed var(--warning); }
-.cal-key__cell--short { background: rgba(255, 159, 10, 0.13); border-color: rgba(255, 159, 10, 0.4); }
-.cal-key__cell--under { background: rgba(255, 159, 10, 0.28); border-color: var(--warning); }
+.cal-key__cell--short { background: color-mix(in srgb, var(--warning) 13%, transparent); border-color: color-mix(in srgb, var(--warning) 40%, transparent); }
+.cal-key__cell--under { background: color-mix(in srgb, var(--warning) 28%, transparent); border-color: var(--warning); }
 .cal-key--compact { gap: 4px 8px; margin: 0; font-size: 10px; }
 .cal-key--compact .cal-key__cell { width: 14px; height: 14px; border-radius: 4px; }
 .cal-key--compact .cal-key__cell svg { width: 9px; height: 9px; }
@@ -2902,3 +2902,7 @@ a:focus-visible,
 .side-menu__label--link { display: block; width: calc(100% - 32px); text-align: left; background: none; border: 0; padding: 0; cursor: pointer; }
 .side-menu__label--link:hover { background: none; color: var(--text); }
 .side-menu__label--on { color: var(--accent); }
+
+/* Day numbers on solid fills stay white in both themes. */
+.month-grid__cell--selected .month-grid__daynum,
+.month-grid__cell--1rm-failed .month-grid__daynum { color: var(--on-accent); }

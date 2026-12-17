@@ -19,7 +19,7 @@ const MINERALS: MicroKey[] = ["calcium", "copper", "iron", "magnesium", "phospho
 
 const TIER_COLOR: Record<GapTier, string> = {
   met: "var(--success)",
-  near: "#ffd60a",
+  near: "var(--caution)",
   low: "var(--warning)",
   "very-low": "var(--danger)",
 };

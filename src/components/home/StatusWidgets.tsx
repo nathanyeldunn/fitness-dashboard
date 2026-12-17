@@ -36,7 +36,7 @@ function DailyStatus({ size }: WidgetRenderProps) {
   const final = status.final === null ? null : Math.round(status.final);
   const note = final === null ? "Not enough data yet" : status.presentCount < 6 ? `Based on ${status.presentCount} of 6` : "Based on all 6";
   const ring = (px: number) => (
-    <ProgressRing size={px} fraction={(final ?? 0) / 100} color="#3b99fc" strokeWidth={px > 100 ? 11 : 9}>
+    <ProgressRing size={px} fraction={(final ?? 0) / 100} color="var(--accent)" strokeWidth={px > 100 ? 11 : 9}>
       <b className="pw__ring-value" style={{ fontSize: px > 100 ? 30 : 22 }}>{final ?? "—"}</b>
     </ProgressRing>
   );
@@ -166,7 +166,7 @@ function Recovery(_props: WidgetRenderProps) {
         <span>{m.adopted ? `${m.days}/${m.goal} days` : "Not started"}</span>
       </div>
       <div className="pw__bar">
-        <i style={{ width: `${m.goal > 0 ? Math.min(100, (m.days / m.goal) * 100) : 0}%`, background: "#ff9f0a" }} />
+        <i style={{ width: `${m.goal > 0 ? Math.min(100, (m.days / m.goal) * 100) : 0}%`, background: "var(--warning)" }} />
       </div>
     </div>
   );

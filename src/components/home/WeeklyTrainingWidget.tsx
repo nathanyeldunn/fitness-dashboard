@@ -7,8 +7,8 @@ import { weekGoal, weekMinimum } from "../../lib/weekAdherence";
 import { subscribeHomeData } from "./dataBus";
 import type { WidgetDefinition, WidgetRenderProps } from "./types";
 
-const AMBER = "#ff9f0a";
-const GREEN = "#30d158";
+const AMBER = "var(--warning)";
+const GREEN = "var(--chart-3)";
 const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -56,10 +56,10 @@ function WeeklyTraining({ size }: WidgetRenderProps) {
   const target = goal;
   const MIN_SESSIONS = weekMinimum(target);
   const pct = Math.min(100, (done / target) * 100);
-  const color = done >= target ? GREEN : done >= MIN_SESSIONS ? "#3b99fc" : AMBER;
+  const color = done >= target ? GREEN : done >= MIN_SESSIONS ? "var(--accent)" : AMBER;
   const note =
     done >= target ? "Goal reached" : done >= MIN_SESSIONS ? `${target - done} more to hit goal` : `${MIN_SESSIONS - done} more to hit minimum`;
-  const noteColor = done >= target ? GREEN : done >= MIN_SESSIONS ? "#3b99fc" : AMBER;
+  const noteColor = done >= target ? GREEN : done >= MIN_SESSIONS ? "var(--accent)" : AMBER;
   const bar = (
     <div className="pw__bar">
       <i style={{ width: `${pct}%`, background: color }} />
@@ -120,7 +120,7 @@ function WeeklyTraining({ size }: WidgetRenderProps) {
           <li key={d.date} className="twk__row">
             <Dot day={d} today={today} />
             <span className={d.name ? "" : "pw__label"}>{d.name || WEEKDAYS[d.weekday]}</span>
-            <span className="pw__label twk__status" style={d.date === today ? { color: "#3b99fc" } : undefined}>
+            <span className="pw__label twk__status" style={d.date === today ? { color: "var(--accent)" } : undefined}>
               {d.date === today ? "today" : d.state === "done" ? (d.outcome === "newMax" ? "new 1RM" : d.outcome === "noImprovement" ? "1RM, no gain" : "done") : d.state === "rest" ? "rest day" : WEEKDAYS[d.weekday]}
             </span>
           </li>

@@ -24,10 +24,10 @@ interface MetricDef {
 }
 
 const METRICS: Record<MetricKey, MetricDef> = {
-  bodyweight: { label: "Bodyweight", short: "Weight", unit: "lbs", color: "#bf5af2", decimals: 1 },
-  bodyweightAvg: { label: "7-day avg weight", short: "Weight", unit: "lbs", color: "#3b99fc", decimals: 1 },
-  protein: { label: "Protein", short: "Protein", unit: "g", color: "#30d158", decimals: 0 },
-  calories: { label: "Calories", short: "Calories", unit: "kcal", color: "#ff9f0a", decimals: 0 },
+  bodyweight: { label: "Bodyweight", short: "Weight", unit: "lbs", color: "var(--series-bodyweight)", decimals: 1 },
+  bodyweightAvg: { label: "7-day avg weight", short: "Weight", unit: "lbs", color: "var(--accent)", decimals: 1 },
+  protein: { label: "Protein", short: "Protein", unit: "g", color: "var(--chart-3)", decimals: 0 },
+  calories: { label: "Calories", short: "Calories", unit: "kcal", color: "var(--warning)", decimals: 0 },
 };
 const METRIC_KEYS = Object.keys(METRICS) as MetricKey[];
 
@@ -72,7 +72,7 @@ function Chart({ lines, height, grid, strokeWidth }: { lines: Line[]; height: nu
     <svg className="to__chart" viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" style={{ height }} aria-hidden="true">
       {grid &&
         [0.25, 0.5, 0.75].map((f) => (
-          <line key={f} x1="0" x2={W} y1={height * f} y2={height * f} stroke="rgba(255,255,255,.12)" vectorEffect="non-scaling-stroke" />
+          <line key={f} x1="0" x2={W} y1={height * f} y2={height * f} stroke="var(--border-hairline)" vectorEffect="non-scaling-stroke" />
         ))}
       {lines.map((l) => (
         <polyline

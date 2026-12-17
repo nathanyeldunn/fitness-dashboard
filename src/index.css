@@ -1,40 +1,6 @@
+@import "./theme/tokens.css";
+
 :root {
-  /* ---------------------------------------------------------------------------
-   * Strong-inspired dark design language (see REDESIGN-strong.md §1)
-   * Pure-black canvas, one-step-up surfaces, hairline separation (no card
-   * shadows), sky-blue accent, dense tap-friendly rows.
-   * ------------------------------------------------------------------------- */
-
-  /* Core tokens (REDESIGN-strong.md §1) */
-  --bg: #000000;
-  --surface: #1c1c1e;
-  --surface-raised: #2c2c2e;
-  --border-hairline: rgba(255, 255, 255, 0.12);
-  --text: #ffffff;
-  --text-muted: #a0a0a5;
-  --text-disabled: #5a5a5e;
-  --accent: #3b99fc;
-  --accent-muted-bg: rgba(59, 153, 252, 0.15);
-  /* Darker than --accent on purpose — the calendar's "today" outline needs to read as a distinct ring even on a day that's also solid-accent-filled for having a logged workout. */
-  --accent-dim: #1f5f9e;
-  --success: #30d158;
-  --danger: #ff453a;
-  --danger-bg: #3a1214;
-  --warning: #ff9f0a;
-  --warning-bg: rgba(255, 159, 10, 0.15);
-  --set-warmup: #ff9f0a;
-  --set-drop: #8b5cf6;
-  --chart-2: #8b5cf6;
-  --chart-3: #30d158;
-
-  /* Secondary/interaction-state tokens — not in REDESIGN's core table, but
-   * genuinely distinct from the above (hover/focus variants, a stronger
-   * border weight for inputs that still show one). */
-  --border-strong: rgba(255, 255, 255, 0.2);
-  --accent-hover: #5aa9fd;
-  --accent-focus: #5aa9fd;
-  --accent-border: rgba(59, 153, 252, 0.35);
-
   /* System font stack — unchanged, no font downloads */
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI",
     Roboto, sans-serif;
@@ -77,12 +43,7 @@
   --radius-sheet: 20px;
   --radius-pill: 980px;
 
-  /* Soft shadow reserved for raised surfaces (sheets/popovers) only — never on
-   * cards, buttons, or text. Deepened for a black canvas. */
-  --shadow-raised: 0 12px 40px rgba(0, 0, 0, 0.6);
-
   font: var(--fs-body) / 1.47 var(--sans);
-  color-scheme: dark;
   color: var(--text);
   background: var(--bg);
   letter-spacing: normal;

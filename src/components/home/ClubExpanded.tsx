@@ -8,7 +8,7 @@ import { LineChart } from "../LineChart";
 import { useClubCelebration } from "../useClubCelebration";
 import { ExpandedShell } from "./ExpandedShell";
 
-const LIFT_COLOR = { squat: "var(--accent)", bench: "var(--chart-2)", deadlift: "var(--chart-3)", ohp: "#e8b339" } as const;
+const LIFT_COLOR = { squat: "var(--accent)", bench: "var(--chart-2)", deadlift: "var(--chart-3)", ohp: "var(--chart-4)" } as const;
 
 interface TotalPoint {
   date: string;
@@ -108,7 +108,7 @@ export function ClubExpanded({ onBack }: { onBack: () => void }) {
               <section className="expanded__card">
                 <span className="muted">Total over time</span>
                 <LineChart
-                  series={[{ key: "total", label: "Total", color: "#3b99fc", points: totals }]}
+                  series={[{ key: "total", label: "Total", color: "var(--accent)", points: totals }]}
                   yAxisLabel="lb"
                   formatValue={(v) => String(Math.round(v))}
                 />

@@ -12,10 +12,10 @@ import { ExpandedShell } from "./ExpandedShell";
 import { LogFoodScreen } from "./LogFoodScreen";
 import { ProgressRing } from "./ProgressRing";
 
-const PROTEIN = "#30d158";
-const CAL = "#3b99fc";
-const CARBS = "#ff9f0a";
-const FAT = "#8b5cf6";
+const PROTEIN = "var(--macro-protein)";
+const CAL = "var(--macro-calories)";
+const CARBS = "var(--macro-carbs)";
+const FAT = "var(--macro-fat)";
 
 const r0 = (n: number) => Math.round(n);
 const frac = (v: number, goal: number | null) => (goal && goal > 0 ? Math.min(1, v / goal) : 0);

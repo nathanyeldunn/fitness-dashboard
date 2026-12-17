@@ -10,9 +10,9 @@ import { emitHomeDataChanged } from "./dataBus";
 import { DateStepper } from "./DateStepper";
 import { ExpandedShell } from "./ExpandedShell";
 
-const SLEEP = "#8b5cf6";
-const COOL = "#3b99fc";
-const HEAT = "#ff9f0a";
+const SLEEP = "var(--chart-2)";
+const COOL = "var(--accent)";
+const HEAT = "var(--warning)";
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
 function fmtDuration(min: number): string {

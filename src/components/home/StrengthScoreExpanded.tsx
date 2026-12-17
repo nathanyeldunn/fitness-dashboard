@@ -9,7 +9,7 @@ import { Sheet } from "../Sheet";
 import { TdeeSettings } from "../TdeeSettings";
 import { ExpandedShell } from "./ExpandedShell";
 
-const LIFT_COLOR: Record<CanonicalLift, string> = { squat: "#3b99fc", bench: "#8b5cf6", deadlift: "#30d158", ohp: "#e8b339" };
+const LIFT_COLOR: Record<CanonicalLift, string> = { squat: "var(--accent)", bench: "var(--chart-2)", deadlift: "var(--chart-3)", ohp: "var(--chart-4)" };
 const WEEKS = 8;
 
 /** Expanded view of the Strength score widget: e1RM total and trend, DOTS with its bands, the per-lift breakdown and how it's all calculated. */
@@ -61,7 +61,7 @@ export function StrengthScoreExpanded({ onBack, onOpenBodyweight }: { onBack: ()
                 {total} <span className="muted" style={{ fontSize: 14, fontWeight: 400 }}>lb</span>
               </div>
               {points.length >= 2 && (
-                <LineChart series={[{ key: "total", label: "e1RM total", color: "#3b99fc", points }]} yAxisLabel="lb" formatValue={(v) => String(Math.round(v))} />
+                <LineChart series={[{ key: "total", label: "e1RM total", color: "var(--accent)", points }]} yAxisLabel="lb" formatValue={(v) => String(Math.round(v))} />
               )}
             </>
           )}

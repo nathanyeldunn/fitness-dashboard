@@ -4,10 +4,10 @@ import { subscribeHomeData } from "./dataBus";
 import { ProgressRing } from "./ProgressRing";
 import type { WidgetDefinition, WidgetRenderProps } from "./types";
 
-const PROTEIN = "#30d158";
-const CAL = "#3b99fc";
-const CARBS = "#ff9f0a";
-const FAT = "#8b5cf6";
+const PROTEIN = "var(--macro-protein)";
+const CAL = "var(--macro-calories)";
+const CARBS = "var(--macro-carbs)";
+const FAT = "var(--macro-fat)";
 
 const r0 = (n: number) => Math.round(n);
 

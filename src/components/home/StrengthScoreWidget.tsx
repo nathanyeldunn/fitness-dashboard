@@ -10,7 +10,7 @@ const LIFT_COLOR: Record<CanonicalLift, string> = {
   squat: "var(--accent)",
   bench: "var(--chart-2)",
   deadlift: "var(--chart-3)",
-  ohp: "#e8b339",
+  ohp: "var(--chart-4)",
 };
 
 function Spark({ values, width, height }: { values: (number | null)[]; width: number; height: number }) {

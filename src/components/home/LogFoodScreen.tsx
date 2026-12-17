@@ -86,7 +86,7 @@ export function LogFoodScreen({ date, onBack, backLabel = "Protein" }: Props) {
             <span className="muted">{Math.max(0, Math.round(snap.goals.proteinGoalG - snap.totals.protein))} g to go</span>
           </div>
           <div className="pw__bar">
-            <i style={{ width: `${Math.min(100, (snap.totals.protein / Math.max(1, snap.goals.proteinGoalG)) * 100)}%`, background: "#30d158" }} />
+            <i style={{ width: `${Math.min(100, (snap.totals.protein / Math.max(1, snap.goals.proteinGoalG)) * 100)}%`, background: "var(--macro-protein)" }} />
           </div>
         </div>
       )}

@@ -1,4 +1,4 @@
-const CONFETTI_COLORS = ["var(--accent)", "var(--chart-2)", "var(--chart-3)", "#e8b339"];
+const CONFETTI_COLORS = ["var(--accent)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)"];
 
 export function MilestoneCelebration({ milestone, total, onClose }: { milestone: number; total: number; onClose: () => void }) {
   const isClub = milestone === 1000;

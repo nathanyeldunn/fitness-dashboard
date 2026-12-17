@@ -7,7 +7,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <title>Locked-In Fitness Calendar</title>
 
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#08101b" />
+    <script>
+      // Set the theme before first paint (see src/theme/theme.ts).
+      try {
+        var t = localStorage.getItem('theme');
+        if (t === 'system') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+        if (t === 'light') document.querySelector('meta[name="theme-color"]').content = '#f3f5f9';
+      } catch (e) {}
+    </script>
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -23,7 +32,7 @@
         var root = document.getElementById('root');
         if (!root || root.childElementCount > 0) return;
         root.innerHTML =
-          '<div style="font:16px -apple-system,system-ui,sans-serif;padding:32px 24px;text-align:center;color:#111">' +
+          '<div style="font:16px -apple-system,system-ui,sans-serif;padding:32px 24px;text-align:center;color:#111;background:#fff">' +
           '<p><strong>The app didn\u2019t start.</strong></p>' +
           '<p>This is usually an out-of-date cached copy. Your logged data is not affected.</p>' +
           '<button id="boot-reset" style="font:inherit;padding:12px 20px;border-radius:10px;border:0;background:#0a84ff;color:#fff">Reload app</button></div>';

@@ -10,9 +10,9 @@ import { GoalSettingsForm } from "../GoalSettingsForm";
 import { Sheet } from "../Sheet";
 import { ExpandedShell } from "./ExpandedShell";
 
-const AMBER = "#ff9f0a";
-const GREEN = "#30d158";
-const BLUE = "#3b99fc";
+const AMBER = "var(--warning)";
+const GREEN = "var(--chart-3)";
+const BLUE = "var(--accent)";
 const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 const HISTORY_WEEKS = 12;
 
@@ -168,8 +168,8 @@ export function WeeklyTrainingExpanded({ onBack, onOpenWorkout }: Props) {
                   className="pe__bar"
                   style={{
                     height: `${(h.count / barMax) * 100}%`,
-                    background: h.count >= weekGoal(targets, h.start, goal) ? GREEN : h.count >= weekMinimum(weekGoal(targets, h.start, goal)) ? "rgba(59,153,252,0.55)" : AMBER,
-                    outline: h.start === weekStart ? "2px solid #fff" : undefined,
+                    background: h.count >= weekGoal(targets, h.start, goal) ? GREEN : h.count >= weekMinimum(weekGoal(targets, h.start, goal)) ? "color-mix(in srgb, var(--accent) 55%, transparent)" : AMBER,
+                    outline: h.start === weekStart ? "2px solid var(--text)" : undefined,
                   }}
                 />
               </button>

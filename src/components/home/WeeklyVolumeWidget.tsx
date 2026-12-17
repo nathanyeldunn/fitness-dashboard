@@ -27,7 +27,7 @@ function Bars({ rows, total, labelWidth, showTonnage }: { rows: Row[]; total: nu
               {r.label}
             </span>
             <div className="pw__bar">
-              <i style={{ width: `${(r.tonnage / max) * 100}%`, background: r.key === "untagged" ? "var(--text-disabled, #5a5a5e)" : "var(--accent)" }} />
+              <i style={{ width: `${(r.tonnage / max) * 100}%`, background: r.key === "untagged" ? "var(--text-disabled)" : "var(--accent)" }} />
             </div>
             <span className={`pw__label wv__val${showTonnage ? " wv__val--wide" : ""}`}>{showTonnage ? `${k(r.tonnage)} · ${pct}%` : `${pct}%`}</span>
           </div>

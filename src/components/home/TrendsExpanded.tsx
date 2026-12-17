@@ -21,10 +21,10 @@ interface MetricDef {
 }
 
 const METRICS: Record<MetricKey, MetricDef> = {
-  bodyweightAvg: { label: "7-day avg weight", unit: "lb", color: "#3b99fc", decimals: 1, kind: "level" },
-  bodyweight: { label: "Bodyweight", unit: "lb", color: "#bf5af2", decimals: 1, kind: "level" },
-  protein: { label: "Protein", unit: "g", color: "#30d158", decimals: 0, kind: "average" },
-  calories: { label: "Calories", unit: "kcal", color: "#ff9f0a", decimals: 0, kind: "average" },
+  bodyweightAvg: { label: "7-day avg weight", unit: "lb", color: "var(--accent)", decimals: 1, kind: "level" },
+  bodyweight: { label: "Bodyweight", unit: "lb", color: "var(--series-bodyweight)", decimals: 1, kind: "level" },
+  protein: { label: "Protein", unit: "g", color: "var(--chart-3)", decimals: 0, kind: "average" },
+  calories: { label: "Calories", unit: "kcal", color: "var(--warning)", decimals: 0, kind: "average" },
 };
 const KEYS = Object.keys(METRICS) as MetricKey[];
 const RANGES: { id: Range; label: string }[] = [

@@ -9,8 +9,8 @@ import { DateStepper } from "./DateStepper";
 import { ExpandedShell } from "./ExpandedShell";
 import { ProgressRing } from "./ProgressRing";
 
-const ACCENT = "#3b99fc";
-const WARN = "#ff9f0a";
+const ACCENT = "var(--accent)";
+const WARN = "var(--warning)";
 
 interface Loaded {
   date: string;
