@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { loadPrefs, type TodaySectionId } from "./sectionPrefs";
 import { IconCheck, IconChevronLeft, IconDumbbell, IconMoon, IconTrophy, IconTrophyDotted } from "../components/icons";
 import { LockedCard } from "../locked/LockedCard";
@@ -6,6 +6,7 @@ import { DailyInsights } from "./DailyInsights";
 import { addDaysISO, todayISO, weekdayOfISO } from "../lib/dateUtils";
 import { getCalendarWeeks } from "../lib/db/calendarCells";
 import { getLockedInStreak } from "../lib/db/lockedInData";
+import { publishStreak } from "../lib/widgetSync";
 import { BodySection, MealsSection, SleepSection, StatusSection, type OpenScreen } from "./sections";
 import { MARK_LABEL, stripMark } from "./dayMark";
 import { shownDate, todayState } from "./todayState";
@@ -29,6 +30,11 @@ export function TodayScreen({ onOpenPlanDay, onBuildFromScratch, onUseTemplate, 
   const [date, setDate] = useState(shownDate);
   const today = todayISO();
   const streak = useDbData(`locked:${today}`, () => getLockedInStreak(today));
+
+  const current = streak?.current;
+  useEffect(() => {
+    if (current !== undefined) void publishStreak(current, today);
+  }, [current, today]);
 
   const [prefs] = useState(loadPrefs);
   const sections: Record<TodaySectionId, ReactNode> = {

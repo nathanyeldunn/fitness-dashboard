@@ -1,6 +1,7 @@
 import { nutritionView } from "./nutrition/view";
 import { todayISO } from "./lib/dateUtils";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { publishCurrentStreak } from "./lib/widgetSync";
 import "./App.css";
 import "./shell/shell.css";
 import { WorkoutLogView } from "./components/WorkoutLogView";
@@ -21,6 +22,13 @@ type ActiveWorkout = { type: "plan"; dayId: string } | { type: "custom"; date: s
 type HistoryDetail = { dayId: string | null; customWorkoutId: string | null };
 
 function App() {
+  // Catches anything logged since Today was last shown, as the app is closed or reopened.
+  useEffect(() => {
+    const send = () => void publishCurrentStreak();
+    document.addEventListener("visibilitychange", send);
+    return () => document.removeEventListener("visibilitychange", send);
+  }, []);
+
   const [section, setSection] = useState<SectionId>("status");
   /** Library sub-page on screen, or null. */
   const [library, setLibrary] = useState<WorkoutsTab | null>(null);

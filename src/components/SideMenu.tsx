@@ -66,6 +66,7 @@ const SETTINGS_ITEMS: { section: Exclude<SettingsSection, "home">; label: string
   { section: "trainingMaxes", label: "Training maxes" },
   { section: "tdee", label: "TDEE settings" },
   { section: "sections", label: "Today sections" },
+  { section: "widget", label: "Home Screen widget" },
   { section: "appearance", label: "Appearance" },
   { section: "backup", label: "Backup and restore" },
 ];
