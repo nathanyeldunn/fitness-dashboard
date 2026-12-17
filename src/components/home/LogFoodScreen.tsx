@@ -7,6 +7,7 @@ import { CustomFoodManager } from "../CustomFoodManager";
 import { FoodSearch } from "../FoodSearch";
 import { RecipeManager } from "../RecipeManager";
 import { Sheet } from "../Sheet";
+import { useEmbeddedDate } from "./embedded";
 import { ExpandedShell } from "./ExpandedShell";
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -44,6 +45,7 @@ interface Props {
 
 /** Log food: the meal-by-meal log reached from the Protein view's Log food button, plus Recipes and Foods management. */
 export function LogFoodScreen({ date, onBack, backLabel = "Protein" }: Props) {
+  const embedded = useEmbeddedDate() !== null;
   const [tab, setTab] = useState<Tab>("log");
   const [entries, setEntries] = useState<FoodLogEntryRecord[]>([]);
   const [recipes, setRecipes] = useState<RecipeRecord[]>([]);
@@ -73,7 +75,7 @@ export function LogFoodScreen({ date, onBack, backLabel = "Protein" }: Props) {
 
   return (
     <ExpandedShell title="Log food" backLabel={backLabel} onBack={onBack}>
-      {snap && (
+      {snap && !embedded && (
         <div className="lf__sticky">
           <div className="expanded__row">
             <span>{dateLabel}</span>

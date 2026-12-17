@@ -6,11 +6,15 @@
  */
 import { schedulePlan } from "../lib/db/calendar";
 import { db } from "../lib/db/database";
+import { createRecipe } from "../lib/db/nutrition";
 import type { ExerciseRecord } from "../lib/db/schema";
 
 export async function loadSampleData(): Promise<void> {
   await seedLogs();
   await seedPlan();
+  if ((await db.recipes.count()) === 0) {
+    await createRecipe({ name: "Sample oats", proteinPerServing: 30, caloriesPerServing: 420, carbsPerServing: 50, fatPerServing: 10 });
+  }
 }
 
 async function seedPlan(): Promise<void> {

@@ -15,13 +15,15 @@ import { MicroAmountsEditor } from "../MicroAmountsEditor";
 import { Sheet } from "../Sheet";
 import { SupplementManager } from "../SupplementManager";
 import { DateStepper } from "./DateStepper";
+import { useEmbeddedDate } from "./embedded";
 import { ExpandedShell } from "./ExpandedShell";
 import { emitHomeDataChanged } from "./dataBus";
 import { readSkipped, writeSkipped } from "./SupplementsWidget";
 
 /** Expanded view of the Supplements widget: the daily toggle and per-item checks for any day, plus adding and managing the list. */
 export function SupplementsExpanded({ onBack }: { onBack: () => void }) {
-  const [date, setDate] = useState(todayISO());
+  const embeddedDate = useEmbeddedDate();
+  const [date, setDate] = useState(embeddedDate ?? todayISO());
   const [saved, setSaved] = useState<SupplementRecord[]>([]);
   const [entries, setEntries] = useState<SupplementLogEntryRecord[]>([]);
   const [skipped, setSkipped] = useState<Set<string>>(new Set());

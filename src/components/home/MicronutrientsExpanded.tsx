@@ -9,6 +9,7 @@ import { MICRO_DEFS, type MicroKey } from "../../lib/micronutrients";
 import { Sheet } from "../Sheet";
 import { TdeeSettings } from "../TdeeSettings";
 import { DateStepper } from "./DateStepper";
+import { useEmbeddedDate } from "./embedded";
 import { ExpandedShell } from "./ExpandedShell";
 
 const VITAMINS: MicroKey[] = [
@@ -79,7 +80,8 @@ function MicroRow({ row, entryCount }: { row: MicroRollupRow; entryCount: number
 
 /** Expanded view of the Micronutrients widget: every vitamin and mineral against its daily target for any day. */
 export function MicronutrientsExpanded({ onBack }: { onBack: () => void }) {
-  const [date, setDate] = useState(todayISO());
+  const embeddedDate = useEmbeddedDate();
+  const [date, setDate] = useState(embeddedDate ?? todayISO());
   const [data, setData] = useState<Loaded | null>(null);
   const [version, setVersion] = useState(0);
   const [profileOpen, setProfileOpen] = useState(false);

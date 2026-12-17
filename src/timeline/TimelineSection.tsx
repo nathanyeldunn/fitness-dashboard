@@ -57,3 +57,34 @@ export function TimelineSection({ id, icon, title, value, detail, progress, asid
     </section>
   );
 }
+
+/** A row inside a section that opens its own panel, loaded on first open. */
+export function SubSection({ id, title, value, children }: { id: string; title: string; value?: ReactNode; children: ReactNode }) {
+  const key = `sub:${id}`;
+  const [open, setOpen] = useState(() => todayState.open.has(key));
+  const [loaded, setLoaded] = useState(open);
+
+  function toggle() {
+    setOpen(!open);
+    setLoaded(true);
+    if (open) todayState.open.delete(key);
+    else todayState.open.add(key);
+  }
+
+  return (
+    <div className={open ? "tl-sub tl-sub--open" : "tl-sub"}>
+      <button type="button" className="tl-link" aria-expanded={open} onClick={toggle}>
+        <span>{title}</span>
+        <span className="tl-sub__value">
+          {value}
+          <IconChevronLeft className="tl-section__chevron" width={16} height={16} />
+        </span>
+      </button>
+      {loaded && (
+        <div className="tl-sub__body" hidden={!open}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}

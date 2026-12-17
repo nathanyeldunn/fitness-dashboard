@@ -5,6 +5,7 @@ import type { BodyWeightEntryRecord } from "../../lib/db/schema";
 import { buildTrend, spanChange, trailingAverage, weeklyChange, type WeightPoint } from "../../lib/bodyweightTrend";
 import { LineChart } from "../LineChart";
 import { DateStepper } from "./DateStepper";
+import { useEmbeddedDate } from "./embedded";
 import { ExpandedShell } from "./ExpandedShell";
 import { GoalModeCard } from "./GoalModeCard";
 import { emitHomeDataChanged } from "./dataBus";
@@ -22,7 +23,8 @@ function fmtDate(d: string): string {
 
 /** Expanded view of the Bodyweight widget: weigh in for any day, the 7-day average, a range chart and the full history. */
 export function BodyweightExpanded({ onBack }: { onBack: () => void }) {
-  const [date, setDate] = useState(todayISO());
+  const embeddedDate = useEmbeddedDate();
+  const [date, setDate] = useState(embeddedDate ?? todayISO());
   const [all, setAll] = useState<BodyWeightEntryRecord[] | null>(null);
   const [input, setInput] = useState("");
   const [range, setRange] = useState(30);

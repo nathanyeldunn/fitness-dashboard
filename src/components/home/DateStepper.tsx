@@ -1,3 +1,4 @@
+import { useEmbeddedDate } from "./embedded";
 import { addDaysISO, todayISO } from "../../lib/dateUtils";
 
 function label(date: string): string {
@@ -10,7 +11,9 @@ function label(date: string): string {
 
 /** Previous/next-day stepper shared by the nutrition expanded views. Can't go past today. */
 export function DateStepper({ date, onChange }: { date: string; onChange: (date: string) => void }) {
+  const embedded = useEmbeddedDate() !== null;
   const today = todayISO();
+  if (embedded) return null;
   return (
     <div className="stepper">
       <button type="button" className="stepper__btn" aria-label="Previous day" onClick={() => onChange(addDaysISO(date, -1))}>

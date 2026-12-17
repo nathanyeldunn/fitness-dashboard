@@ -80,3 +80,11 @@
 .tl-add { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: none; border: 1px solid var(--border-hairline); border-radius: 10px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
 /* The loggers drop their own card frame inside a row, for width. */
 .tl-ex .exercise-log-card { padding: 0 0 12px; margin: 0; border: 0; background: none; box-shadow: none; }
+
+.tl-sub__value { display: flex; align-items: center; gap: 8px; color: var(--text-muted); }
+.tl-sub--open .tl-sub__value .tl-section__chevron { transform: rotate(-90deg); }
+.tl-sub__body { display: flex; flex-direction: column; gap: 10px; padding: 0 0 12px; }
+.tl-sub__body[hidden] { display: none; }
+/* Views shown inside a section: no extra top gap, and outlined cards instead of filled ones. */
+.tl-section__body .expanded__body { margin-top: 0 !important; }
+.tl-section__body .expanded__body .expanded__card, .tl-section__body .tl-sub__body > .expanded__card { background: none; border: 1px solid var(--border-hairline); border-radius: 10px; }

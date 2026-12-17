@@ -5,6 +5,7 @@ import { addWater, deleteWaterEntry, getWaterEntriesInRange, logWater } from "..
 import { GoalSettingsForm } from "../GoalSettingsForm";
 import { Sheet } from "../Sheet";
 import { DateStepper } from "./DateStepper";
+import { useEmbeddedDate } from "./embedded";
 import { ExpandedShell } from "./ExpandedShell";
 import { ProgressRing } from "./ProgressRing";
 
@@ -14,7 +15,8 @@ const PRESETS = [8, 16, 32];
 
 /** Expanded view of the Water widget: add water for any day, fix the total, and see the week. */
 export function WaterExpanded({ onBack }: { onBack: () => void }) {
-  const [date, setDate] = useState(todayISO());
+  const embeddedDate = useEmbeddedDate();
+  const [date, setDate] = useState(embeddedDate ?? todayISO());
   const [version, setVersion] = useState(0);
   const [goalOz, setGoalOz] = useState(128);
   const [week, setWeek] = useState<{ date: string; oz: number }[]>([]);

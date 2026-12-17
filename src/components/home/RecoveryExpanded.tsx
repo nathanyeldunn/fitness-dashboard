@@ -225,7 +225,7 @@ export function SleepCard({ date, data, onChanged }: { date: string; data: Recov
   );
 }
 
-function ModalityCard({ kind, date, data, onChanged }: { kind: RecoveryKind; date: string; data: RecoveryData; onChanged: () => void }) {
+export function ModalityCard({ kind, date, data, onChanged }: { kind: RecoveryKind; date: string; data: RecoveryData; onChanged: () => void }) {
   const label = kind === "cardio" ? "Cardio" : "Sauna";
   const color = kind === "cardio" ? COOL : HEAT;
   const goalMin = kind === "cardio" ? data.goals.cardioMinutesGoal : data.goals.saunaMinutesGoal;
