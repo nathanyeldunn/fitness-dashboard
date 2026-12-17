@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { IconCheck, IconChevronLeft, IconDumbbell, IconMoon, IconTrophy, IconTrophyDotted } from "../components/icons";
+import { StreakIcon } from "../locked/StreakIcon";
+import { streakTier } from "../lib/lockedInStreak";
+import "../locked/locked.css";
 import { addDaysISO, todayISO, weekdayOfISO } from "../lib/dateUtils";
 import { getCalendarWeeks } from "../lib/db/calendarCells";
+import { getLockedInStreak } from "../lib/db/lockedInData";
 import { BodySection, MealsSection, SleepSection, StatusSection, type OpenScreen } from "./sections";
 import { MARK_LABEL, stripMark } from "./dayMark";
 import { shownDate, todayState } from "./todayState";
@@ -24,6 +28,7 @@ const fmt = (date: string, options: Intl.DateTimeFormatOptions) => new Date(`${d
 export function TodayScreen({ onOpenPlanDay, onBuildFromScratch, onUseTemplate, onOpenScreen, onPickWorkout }: Props) {
   const [date, setDate] = useState(shownDate);
   const today = todayISO();
+  const streak = useDbData(`locked:${today}`, () => getLockedInStreak(today));
 
   function pick(next: string) {
     if (!next || next > today) return;
@@ -48,6 +53,12 @@ export function TodayScreen({ onOpenPlanDay, onBuildFromScratch, onUseTemplate, 
         <button type="button" className="tl-date__arrow tl-date__arrow--next" aria-label="Next day" disabled={date === today} onClick={() => pick(addDaysISO(date, 1))}>
           <IconChevronLeft width={20} height={20} />
         </button>
+        {streak && (
+          <button type="button" className={`tl-streak lk-tier--${streakTier(streak.current)}`} aria-label={`Locked in ${streak.current} days`} onClick={() => onOpenScreen("locked-in")}>
+            <StreakIcon days={streak.current} size={16} />
+            {streak.current}
+          </button>
+        )}
       </div>
 
       <WeekStrip date={date} onPick={pick} />

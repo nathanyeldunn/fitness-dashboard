@@ -1,6 +1,6 @@
 /* Today timeline (mockup #2). */
 .tl-eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
-.tl-date { display: flex; align-items: center; gap: 14px; margin-bottom: var(--space-4); }
+.tl-date { display: flex; align-items: center; gap: 10px; margin-bottom: var(--space-4); }
 .tl-date__arrow { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--border-hairline); background: none; color: var(--text); display: flex; align-items: center; justify-content: center; }
 .tl-date__arrow--next svg { transform: rotate(180deg); }
 .tl-date__arrow:disabled { opacity: 0.3; }
@@ -92,3 +92,7 @@
 .tl-section__body .expanded__body .expanded__card, .tl-section__body .tl-sub__body > .expanded__card { background: none; border: 1px solid var(--border-hairline); border-radius: 10px; }
 /* Status rows are for reading, not tapping. */
 .tl-status__row { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-top: 1px solid var(--border-hairline); text-align: left; }
+.tl-streak { flex: none; display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 8px; border: 1px solid var(--border-hairline); border-radius: 18px; background: none; color: var(--tier); font-size: 13px; font-weight: 600; white-space: nowrap; min-width: 36px; justify-content: center; }
+.tl-streak:hover { background: none; }
+.tl-streak.lk-tier--fire, .tl-streak.lk-tier--gold { background: var(--tier); border-color: var(--tier); color: #000; }
+.tl-streak.lk-tier--fire:hover, .tl-streak.lk-tier--gold:hover { background: var(--tier); }

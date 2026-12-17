@@ -37,17 +37,23 @@ export function behindPace(m: ModalityInput, weekdayIndex: number): boolean {
   return (elapsed * m.daysGoal) / 7 - credit > 1;
 }
 
-export function nextAction(c: NextActionContext): NextAction {
-  if (!c.sleepLogged) return { id: "sleep", title: "Log last night's sleep", route: "expand-recovery" };
+/** Everything worth doing now, most important first. */
+export function nextActions(c: NextActionContext): NextAction[] {
+  const out: NextAction[] = [];
+  if (!c.sleepLogged) out.push({ id: "sleep", title: "Log last night's sleep", route: "expand-recovery" });
   const pace = Math.min(1, Math.max(0, (c.hourDecimal - 7) / 14));
   const targetNow = c.proteinGoal * Math.max(pace, 0.3);
   if (c.hourDecimal >= 11 && c.protein < 0.8 * targetNow) {
-    return { id: "protein", title: `${Math.max(0, Math.round(c.proteinGoal - c.protein))} g protein left`, route: "log-food" };
+    out.push({ id: "protein", title: `${Math.max(0, Math.round(c.proteinGoal - c.protein))} g protein left`, route: "log-food" });
   }
-  if (c.workoutName) return { id: "workout", title: `Start ${c.workoutName}`, route: "expand-today-workout" };
-  if (c.mode && !c.weighedToday && c.weighInsLast7 < 3) return { id: "weight", title: "Log your weight", route: "expand-bodyweight" };
-  if (behindPace(c.cardio, c.weekdayIndex)) return { id: "cardio", title: "Add cardio", route: "expand-recovery" };
-  if (behindPace(c.sauna, c.weekdayIndex)) return { id: "sauna", title: "Add sauna", route: "expand-recovery" };
-  if (c.hourDecimal >= 15 && c.waterFraction < 0.5) return { id: "water", title: "Drink some water", route: "expand-water" };
-  return { id: "none", title: "You're on track today", route: null };
+  if (c.workoutName) out.push({ id: "workout", title: `Start ${c.workoutName}`, route: "expand-today-workout" });
+  if (c.mode && !c.weighedToday && c.weighInsLast7 < 3) out.push({ id: "weight", title: "Log your weight", route: "expand-bodyweight" });
+  if (behindPace(c.cardio, c.weekdayIndex)) out.push({ id: "cardio", title: "Add cardio", route: "expand-recovery" });
+  if (behindPace(c.sauna, c.weekdayIndex)) out.push({ id: "sauna", title: "Add sauna", route: "expand-recovery" });
+  if (c.hourDecimal >= 15 && c.waterFraction < 0.5) out.push({ id: "water", title: "Drink some water", route: "expand-water" });
+  return out;
+}
+
+export function nextAction(c: NextActionContext): NextAction {
+  return nextActions(c)[0] ?? { id: "none", title: "You're on track today", route: null };
 }

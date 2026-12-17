@@ -1,3 +1,4 @@
+import { getCalorieTarget } from "../lib/db/calorieTarget";
 /**
  * Fake data for previewing the redesign. Dev server only (main.tsx loads it behind
  * import.meta.env.DEV and ?sample), so it is not part of the built app. Does nothing
@@ -17,6 +18,7 @@ export async function loadSampleData(): Promise<void> {
   await seedPlan();
   await seedHistory();
   await seedRecovery();
+  await seedStreak();
   if ((await db.recipes.count()) === 0) {
     await createRecipe({ name: "Sample oats", proteinPerServing: 30, caloriesPerServing: 420, carbsPerServing: 50, fatPerServing: 10 });
   }
@@ -34,6 +36,24 @@ async function seedRecovery(): Promise<void> {
     if (n % 3 !== 2) await add("cardio", 12);
     if (n % 2 === 0) await add("sauna", 20);
     if (!(await db.sleepEntries.get(d))) await db.sleepEntries.put({ id: d, wakeDate: d, bedTime: "22:45", wakeTime: "06:15", durationMin: 450, rested: 7, loggedAt });
+  }
+}
+
+/** Twelve days that meet every goal, so the Locked In streak has something to show. */
+async function seedStreak(): Promise<void> {
+  if (!(await db.plans.get("sample-plan")) || (await db.foodLogEntries.get("sample-streak-1"))) return;
+  const goals = await getGoalSettings();
+  const today = new Date().toLocaleDateString("en-CA");
+  const calories = (await getCalorieTarget(today)).target ?? 2400;
+  for (let n = 12; n >= 1; n--) {
+    const d = new Date(Date.now() - n * 864e5).toLocaleDateString("en-CA");
+    const loggedAt = new Date(`${d}T20:00:00`).toISOString();
+    await db.foodLogEntries.where("loggedDate").equals(d).and((e) => e.id.startsWith("sample")).delete();
+    await db.foodLogEntries.put({ id: "sample-streak-" + n, recipeId: null, recipeName: "Sample meal", proteinPerServing: goals.proteinGoalG + 5, caloriesPerServing: calories, carbsPerServing: 220, fatPerServing: 70, servings: 1, mealType: "dinner", loggedDate: d, loggedAt });
+    await db.waterLogEntries.put({ id: d, loggedDate: d, ounces: Math.ceil(goals.waterGoalGal * 128), loggedAt });
+    await db.sleepEntries.put({ id: d, wakeDate: d, bedTime: "22:30", wakeTime: "06:30", durationMin: 480, rested: 8, loggedAt });
+    await db.recoveryEntries.put({ id: `${d}:cardio`, loggedDate: d, kind: "cardio", minutes: 12, loggedAt });
+    await db.recoveryEntries.put({ id: `${d}:sauna`, loggedDate: d, kind: "sauna", minutes: 20, loggedAt });
   }
 }
 

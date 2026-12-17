@@ -23,6 +23,9 @@ import type { WorkoutsTab } from "../WorkoutsView";
 import { AppHeader } from "../../shell/AppHeader";
 import { BodyScreen } from "../../body/BodyScreen";
 import type { HomeRoute } from "./types";
+import { LockedInExpanded } from "../../locked/LockedInExpanded";
+import type { NextActionRoute } from "../../lib/dailyStatus/nextAction";
+import { useToday } from "../../shell/useToday";
 import "./home.css";
 
 interface Props {
@@ -45,6 +48,8 @@ interface Props {
 }
 
 export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpenWorkout, expanded, onExpandedChange: setExpanded, page, onOpenMenu, onOpenCalendar, onUseTemplate, onOpenLibrary, onOpenNutrition, suspended }: Props) {
+  // Re-renders the screen (and the bell) when the day changes.
+  const today = useToday();
   const [logOpen, setLogOpen] = useState(false);
   /** Date the Recovery view opens on (set when opened from a Calendar day). */
   const [recoveryDate, setRecoveryDate] = useState<string | undefined>(undefined);
@@ -67,6 +72,26 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
       originRef.current = expanded !== null && expanded !== id ? expanded : null;
       setExpanded(id);
     }
+  }
+
+  /** Where each notification is logged. */
+  function follow(route: NextActionRoute) {
+    if (route === "log-food" || route === "expand-water") {
+      nutritionView.date = todayISO();
+      nutritionView.focus = route === "expand-water" ? "water" : null;
+      onOpenNutrition();
+      return;
+    }
+    if (route === "expand-recovery") setRecoveryDate(undefined);
+    onExpandedChange(route === "expand-recovery" ? "recovery" : route === "expand-bodyweight" ? "bodyweight" : "today-workout");
+  }
+
+  if (expanded === "locked-in") {
+    return (
+      <div className="home-view">
+        <LockedInExpanded onBack={() => onExpandedChange(null)} />
+      </div>
+    );
   }
 
   if (expanded === "today-workout") {
@@ -237,7 +262,7 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
 
   return (
     <div className="home-view">
-      <AppHeader onOpenCalendar={onOpenCalendar} onOpenMenu={onOpenMenu} />
+      <AppHeader onOpenCalendar={onOpenCalendar} onOpenMenu={onOpenMenu} onAction={follow} />
       {page === "training" ? (
         <TrainingScreen
           onOpenScreen={onExpandedChange}
@@ -253,6 +278,7 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
       ) : (
         !suspended && (
           <TodayScreen
+            key={today}
             onOpenPlanDay={onOpenPlanDay}
             onBuildFromScratch={onBuildFromScratch}
             onUseTemplate={onUseTemplate}

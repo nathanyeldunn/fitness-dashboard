@@ -10,12 +10,14 @@ import type { WorkoutsTab } from "../components/WorkoutsView";
 import { loadHiddenMarkers, MARKERS, saveHiddenMarkers, type MarkerId } from "../lib/calendarFilters";
 import { todayISO } from "../lib/dateUtils";
 import { getCalendarWeeks } from "../lib/db/calendarCells";
+import { LockedCard } from "../locked/LockedCard";
 import { useDbData } from "../timeline/useDbData";
+import { Insights } from "./Insights";
 import { loadTrainingSummary } from "./trainingData";
 import "./training.css";
 
 interface Props {
-  onOpenScreen: (id: "weekly-volume" | "weekly-training" | "streak") => void;
+  onOpenScreen: (id: "weekly-volume" | "weekly-training" | "streak" | "locked-in" | "today-workout") => void;
   onOpenWorkout: (entry: { dayId: string | null; customWorkoutId: string | null }) => void;
   onOpenLibrary: (tab: WorkoutsTab) => void;
 }
@@ -182,6 +184,10 @@ export function TrainingScreen({ onOpenScreen, onOpenWorkout, onOpenLibrary }: P
           </div>
         </section>
       )}
+
+      <LockedCard onOpen={() => onOpenScreen("locked-in")} onAllStreaks={() => onOpenScreen("streak")} />
+
+      <Insights onPlanWorkout={() => onOpenScreen("today-workout")} />
 
       <section className="tr-card">
         <p className="tl-eyebrow">Library</p>

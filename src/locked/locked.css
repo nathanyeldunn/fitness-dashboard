@@ -1,0 +1,22 @@
+.lk-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 0; border: 0; background: none; color: var(--tier); text-align: left; }
+.lk-head:hover { background: none; }
+.lk-head__text { display: flex; flex: 1; flex-direction: column; }
+.lk-head b { font-size: 24px; }
+.lk-miles { display: flex; align-self: stretch; margin: 10px 0; }
+.lk-mile { display: flex; flex: 1; align-items: center; }
+.lk-mile:first-child { flex: none; }
+.lk-mile::before { content: ""; flex: 1; height: 3px; background: var(--surface-raised); }
+.lk-mile:first-child::before { display: none; }
+.lk-mile b { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--surface-raised); color: var(--text-muted); font-size: 12px; }
+.lk-mile--on::before { background: var(--tier); }
+.lk-mile--on b { background: var(--tier); color: var(--on-accent); }
+.lk-missed { display: block; font-size: 12px; }
+.lk-status { flex: none; font-size: 12px; font-weight: 600; }
+.lk-status--locked { color: var(--success); }
+.lk-status--grace { color: var(--warning); }
+.lk-status--broken { color: var(--danger); }
+.lk-status--today { color: var(--text-muted); }
+.lk-tier--blue { --tier: var(--accent); }
+.lk-tier--fire { --tier: var(--warning); }
+.lk-tier--gold { --tier: #d9b23c; }
+.lk-total { display: flex; align-items: center; gap: 8px; color: var(--tier); }
