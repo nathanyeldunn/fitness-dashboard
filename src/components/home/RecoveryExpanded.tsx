@@ -217,7 +217,8 @@ function SleepCard({ date, data, onChanged }: { date: string; data: Data; onChan
             </span>
           )}
           <div>
-            <span className="muted">How rested do you feel?</span>
+            <span className="muted">How rested do you feel? </span>
+            <strong>{rested === null ? "Not rated" : `${rested}/10`}</strong>
             <div className="rc__rate" role="group" aria-label="Rested feeling, 1 to 10">
               {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
                 <button key={n} type="button" className={rested === n ? "rc__rate-btn rc__rate-btn--on" : "rc__rate-btn"} onClick={() => setRested(rested === n ? null : n)}>
