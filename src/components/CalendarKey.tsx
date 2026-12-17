@@ -1,4 +1,4 @@
-import { IconDumbbell, IconMoon, IconTrophy } from "./icons";
+import { IconDumbbell, IconMoon, IconTrophy, IconTrophyDotted } from "./icons";
 
 /** One key for the Calendar page and the Home calendar tile: sample cells showing icon + colour together. */
 export function CalendarKey({ compact = false }: { compact?: boolean }) {
@@ -11,7 +11,7 @@ export function CalendarKey({ compact = false }: { compact?: boolean }) {
         <i className="cal-key__cell cal-key__cell--new"><IconTrophy /></i>New 1RM
       </span>
       <span>
-        <i className="cal-key__cell cal-key__cell--failed"><IconTrophy /></i>No gain
+        <i className="cal-key__cell cal-key__cell--failed"><IconTrophyDotted /></i>No gain
       </span>
       <span>
         <i className="cal-key__cell cal-key__cell--rest"><IconMoon /></i>Rest

@@ -20,6 +20,8 @@ interface Props {
   onSelectDay: (dayId: string) => void;
   onBuildFromScratch: (dateISO: string) => void;
   onChanged: () => Promise<void>;
+  /** Date the sheet opens on; today when omitted. */
+  initialDate?: string;
 }
 
 type Step = "menu" | "pick" | "confirmWeek" | "place" | "confirmPlace";
@@ -34,9 +36,9 @@ function formatShort(dateISO: string): string {
 }
 
 /** "Log Workout" menu: choose the date you trained, then log the next workout in the queue, skip it, jump a week, or pick another day. */
-export function LogWorkoutSheet({ onClose, onSelectDay, onBuildFromScratch, onChanged }: Props) {
+export function LogWorkoutSheet({ onClose, onSelectDay, onBuildFromScratch, onChanged, initialDate }: Props) {
   const today = todayISO();
-  const [dateISO, setDateISO] = useState(today);
+  const [dateISO, setDateISO] = useState(initialDate ?? today);
   const [data, setData] = useState<LogMenuData | null | undefined>(undefined);
   const [step, setStep] = useState<Step>("menu");
   const [busy, setBusy] = useState(false);

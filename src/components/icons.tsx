@@ -158,3 +158,21 @@ export function IconSettings(props: IconProps) {
     </svg>
   );
 }
+
+export function IconCheck(props: IconProps) {
+  return (
+    <svg {...base} strokeWidth={3} {...props}>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+/** A trophy not won: the 1RM test that set no new max. */
+export function IconTrophyDotted(props: IconProps) {
+  return (
+    <svg {...base} strokeWidth={2.4} strokeDasharray="0 3.5" {...props}>
+      <path d="M5.5 4h13v4a6.500 6.500 0 0 1-13 0Z" />
+      <path d="M12 14.500v5.500M8.500 20h7" />
+    </svg>
+  );
+}

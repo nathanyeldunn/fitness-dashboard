@@ -3,7 +3,7 @@ import { addDaysISO, todayISO, weekdayOfISO } from "../../lib/dateUtils";
 import { getCalendarWeeks, type CalendarCell } from "../../lib/db/calendarCells";
 import { WEEKDAY_LABELS } from "../../lib/weekdays";
 import { CalendarKey } from "../CalendarKey";
-import { IconDumbbell, IconMoon, IconTrophy } from "../icons";
+import { IconDumbbell, IconMoon, IconTrophy, IconTrophyDotted } from "../icons";
 import { subscribeHomeData } from "./dataBus";
 import type { WidgetDefinition, WidgetRenderProps } from "./types";
 
@@ -40,7 +40,7 @@ function Cell({ date, cell, today, inMonth }: { date: string; cell: CalendarCell
   ]
     .filter(Boolean)
     .join(" ");
-  const icon = !inMonth ? null : outcome && outcome !== "untested" ? <IconTrophy /> : cell?.hasLogged ? <IconDumbbell /> : cell?.isRest || cell?.mark === "flex" ? <IconMoon /> : null;
+  const icon = !inMonth ? null : outcome === "noImprovement" ? <IconTrophyDotted /> : outcome === "newMax" ? <IconTrophy /> : cell?.hasLogged ? <IconDumbbell /> : cell?.isRest || cell?.mark === "flex" ? <IconMoon /> : null;
   return (
     <span className={cls}>
       <span className="cal__num">{Number(date.slice(8))}</span>

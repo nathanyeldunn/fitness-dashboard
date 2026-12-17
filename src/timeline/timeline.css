@@ -1,0 +1,82 @@
+/* Today timeline (mockup #2). */
+.tl-eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+.tl-date { display: flex; align-items: center; gap: 14px; margin-bottom: var(--space-4); }
+.tl-date__arrow { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--border-hairline); background: none; color: var(--text); display: flex; align-items: center; justify-content: center; }
+.tl-date__arrow--next svg { transform: rotate(180deg); }
+.tl-date__arrow:disabled { opacity: 0.3; }
+.tl-date__label { position: relative; flex: 1; min-width: 0; display: block; }
+.tl-date__value { display: flex; align-items: center; gap: 6px; font-size: 24px; font-weight: 700; line-height: 1.2; }
+.tl-date__caret { transform: rotate(-90deg); color: var(--text-muted); }
+/* The native picker sits invisibly over the date text. */
+.tl-date__label input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+.tl-weekbox { margin-bottom: var(--space-4); border-radius: 10px; }
+/* Short weeks use the Calendar's tints. */
+.tl-weekbox--short { background: color-mix(in srgb, var(--warning) 13%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--warning) 40%, transparent); }
+.tl-weekbox--under { background: color-mix(in srgb, var(--warning) 28%, transparent); box-shadow: 0 0 0 2px var(--warning); }
+.tl-weekbox__note { margin: 0; padding: 0 0 6px; text-align: center; font-size: 11px; font-weight: 600; color: var(--warning); }
+.tl-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding-top: 4px; }
+.tl-day { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 0 6px; background: none; border: 0; border-radius: 10px; color: var(--text); }
+.tl-day:hover { background: none; }
+.tl-day:disabled { color: var(--text-muted); opacity: 0.55; }
+.tl-day__name { align-self: stretch; padding-bottom: 8px; border-bottom: 1px solid var(--border-hairline); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.tl-day__num { min-width: 38px; padding: 4px 0 6px; border-radius: 10px; font-size: 17px; font-weight: 600; }
+.tl-day--on .tl-day__num { background: var(--accent-muted-bg); box-shadow: inset 0 -3px 0 var(--accent); }
+.tl-day__mark { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.tl-day__mark--done { background: var(--accent); color: var(--on-accent); }
+.tl-day--today:not(.tl-day--on) .tl-day__num { box-shadow: inset 0 0 0 2px var(--accent-dim); }
+.tl-day__mark--newMax { background: var(--warning); color: var(--on-warning); }
+.tl-day__mark--noGain { background: var(--no-gain); color: var(--on-accent); }
+.tl-day__mark--test { color: var(--warning); box-shadow: inset 0 0 0 1.5px var(--warning); }
+.tl-day__mark--started { color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.tl-day__mark--rest { color: var(--text-muted); }
+.tl-day__mark--missed { border: 1.5px dashed var(--warning); }
+
+.tl-sections { display: flex; flex-direction: column; gap: 12px; }
+.tl-section { background: var(--surface); border: 1px solid var(--border-hairline); border-radius: 14px; }
+.tl-section__head { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px; background: none; border: 0; border-radius: 14px; text-align: left; color: var(--text); }
+.tl-section__head:hover { background: none; }
+.tl-section__icon { flex: none; width: 48px; height: 48px; border-radius: 12px; border: 1px solid var(--border-hairline); display: flex; align-items: center; justify-content: center; color: var(--accent); }
+.tl-section__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.tl-section__row { display: flex; align-items: center; gap: 8px; }
+.tl-section__title { font-size: 15px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.tl-section__value { margin-left: auto; font-size: 14px; font-weight: 500; text-align: right; }
+.tl-section__chevron { flex: none; transform: rotate(180deg); color: var(--text-muted); }
+.tl-section--open .tl-section__chevron { transform: rotate(-90deg); }
+.tl-section__detail { font-size: 13px; color: var(--text-muted); }
+.tl-bar { display: block; height: 6px; border-radius: 3px; background: var(--accent-track); overflow: hidden; }
+.tl-bar i { display: block; height: 100%; background: var(--accent); }
+.tl-ring { flex: none; font-size: 13px; }
+.tl-section__body { display: flex; flex-direction: column; gap: 12px; padding: 0 14px 14px; }
+.tl-section__body[hidden] { display: none; }
+.tl-section__body > p { margin: 0; }
+/* The shared sleep card sits flat inside its section. */
+.tl-section__body > .expanded__card { background: none; padding: 0; }
+
+.tl-rows { display: flex; flex-direction: column; }
+.tl-link { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 11px 2px; background: none; border: 0; border-top: 1px solid var(--border-hairline); border-radius: 0; font-size: 14px; text-align: left; color: var(--text); }
+.tl-link:hover { background: none; color: var(--accent); }
+.tl-link b { color: var(--text-muted); }
+.tl-macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tl-macros span { display: flex; flex-direction: column; gap: 2px; padding: 10px; border: 1px solid var(--border-hairline); border-radius: 10px; font-size: 12px; color: var(--text-muted); }
+.tl-macros b { font-size: 18px; color: var(--text); }
+
+.tl-block { display: flex; flex-direction: column; gap: 8px; }
+.tl-block h3, .tl-block p { margin: 0; }
+.tl-block h3 { font-size: 17px; }
+.tl-block .expanded__actions { flex-wrap: wrap; }
+.tl-block .expanded__actions button { flex: 1; }
+.tl-exlist { list-style: none; margin: 0; padding: 0; }
+.tl-ex { border-top: 1px solid var(--border-hairline); }
+.tl-ex__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 12px 0; background: none; border: 0; border-radius: 0; text-align: left; color: var(--text); }
+.tl-ex__head:hover { background: none; }
+.tl-ex__name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tl-ex__name b { font-size: 15px; font-weight: 600; }
+.tl-ex__name > span { font-size: 12px; color: var(--text-muted); }
+.tl-ex__done { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-left: 6px; border-radius: 50%; background: var(--accent); color: var(--on-accent); vertical-align: 1px; }
+.tl-ex__sets { display: flex; gap: 12px; flex: none; font-size: 13px; white-space: nowrap; }
+.tl-ex__sets > span { display: flex; flex-direction: column; }
+.tl-ex__sets i { font-style: normal; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); }
+.tl-add { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: none; border: 1px solid var(--border-hairline); border-radius: 10px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
+/* The loggers drop their own card frame inside a row, for width. */
+.tl-ex .exercise-log-card { padding: 0 0 12px; margin: 0; border: 0; background: none; box-shadow: none; }

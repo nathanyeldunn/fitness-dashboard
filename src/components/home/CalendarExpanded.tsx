@@ -13,7 +13,7 @@ import { getSleepEntry } from "../../lib/db/sleep";
 import { getWorkoutHistory, type WorkoutHistoryEntry } from "../../lib/db/workoutHistory";
 import { WEEKDAY_LABELS } from "../../lib/weekdays";
 import { CalendarKey } from "../CalendarKey";
-import { IconDumbbell, IconMoon, IconTrophy } from "../icons";
+import { IconDumbbell, IconMoon, IconTrophy, IconTrophyDotted } from "../icons";
 import { ExpandedShell } from "./ExpandedShell";
 
 const MONTH_LABELS = [
@@ -157,7 +157,7 @@ export function CalendarExpanded({ onBack, onOpenWorkout, onOpenRecovery }: Prop
                                     : "month-grid__badge month-grid__badge--rest"
                               }
                             >
-                              {isTest ? <IconTrophy /> : isTraining ? <IconDumbbell /> : <IconMoon />}
+                              {outcome === "noImprovement" ? <IconTrophyDotted /> : isTest ? <IconTrophy /> : isTraining ? <IconDumbbell /> : <IconMoon />}
                             </span>
                           )}
                         </button>

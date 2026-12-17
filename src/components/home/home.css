@@ -763,8 +763,8 @@
   color: var(--on-warning);
 }
 .twk__dot--failed {
-  background: var(--danger);
-  border-color: var(--danger);
+  background: var(--no-gain);
+  border-color: var(--no-gain);
   color: var(--on-accent);
 }
 .twk__dot--rest {
@@ -879,8 +879,8 @@
   color: var(--on-warning);
 }
 .cal__cell--failed {
-  background: var(--danger);
-  border-color: var(--danger);
+  background: var(--no-gain);
+  border-color: var(--no-gain);
 }
 .cal__cell--logged .cal__badge,
 .cal__cell--failed .cal__badge {
@@ -1132,7 +1132,7 @@
 .bwe__chips { display: flex; gap: 6px; margin-bottom: 8px; }
 .bwe__chip { background: var(--surface-raised); color: var(--text-muted); border: 0; border-radius: 10px; padding: 5px 12px; font-size: 12px; }
 .bwe__chip--on, .bwe__chip--on:hover { background: var(--accent); color: var(--on-accent); }
-.bwe__chip:hover { background: var(--surface-raised); }
+.bwe__chip:not(.bwe__chip--on):hover { background: var(--surface-raised); }
 .bwe__chip--on, .bwe__chip--on:hover { background: var(--accent); color: var(--on-accent); }
 
 /* Body map expanded view */
@@ -1281,7 +1281,7 @@
 .rc__rate { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 6px; }
 .rc__rate-btn { background: var(--surface-raised); color: var(--text); border: 0; border-radius: 8px; padding: 8px 0; font-size: 13px; }
 .rc__rate-btn--on, .rc__rate-btn--on:hover { background: var(--accent); color: var(--on-accent); }
-.rc__rate-btn:hover { background: var(--surface-raised); filter: brightness(1.15); }
+.rc__rate-btn:not(.rc__rate-btn--on):hover { background: var(--surface-raised); filter: brightness(1.15); }
 .rc__save { flex: 1; }
 .rc__error { color: var(--danger); font-size: 13px; }
 .rc__bar { background: color-mix(in srgb, var(--chart-2) 55%, transparent); }

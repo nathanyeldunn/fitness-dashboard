@@ -12,6 +12,7 @@ import { HomeView } from "./components/home/HomeView";
 import type { HomeRoute } from "./components/home/types";
 import { BottomTabBar } from "./shell/BottomTabBar";
 import { Sidebar } from "./shell/Sidebar";
+import { resetTodayDate } from "./timeline/todayState";
 import { sectionForScreen, type SectionId } from "./shell/nav";
 
 type ActiveWorkout = { type: "plan"; dayId: string } | { type: "custom"; date: string };
@@ -40,6 +41,8 @@ function App() {
         : { kind: "page", id: section };
 
   function go(t: MenuTarget) {
+    // Picking the Today tab goes back to today's date.
+    if (t.kind === "page" && t.id === "status") resetTodayDate();
     setMenuOpen(false);
     setNavKey((k) => k + 1);
     setHistoryDetail(null);
@@ -79,6 +82,8 @@ function App() {
             <HomeView
               key={navKey}
               page={section}
+              suspended={activeWorkout !== null}
+              onUseTemplate={() => go({ kind: "workouts", tab: "templates" })}
               onOpenMenu={openMenu}
               onOpenCalendar={() => go({ kind: "screen", id: "calendar" })}
               onOpenPlanDay={(dayId) => setActiveWorkout({ type: "plan", dayId })}

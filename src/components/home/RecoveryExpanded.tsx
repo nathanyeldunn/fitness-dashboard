@@ -1,11 +1,12 @@
 import { useEffect, useState, type ChangeEvent } from "react";
-import { addDaysISO, todayISO } from "../../lib/dateUtils";
-import { getGoalSettings, updateGoalSettings } from "../../lib/db/goals";
-import { addRecoveryMinutes, getRecoveryEntriesInRange, hasEverLogged, setRecoveryMinutes } from "../../lib/db/recovery";
+import { todayISO } from "../../lib/dateUtils";
+import { updateGoalSettings } from "../../lib/db/goals";
+import { addRecoveryMinutes, setRecoveryMinutes } from "../../lib/db/recovery";
 import type { GoalSettingsRecord, RecoveryKind, SleepEntryRecord } from "../../lib/db/schema";
-import { deleteSleepEntry, getSleepEntriesInRange, logSleep, sleepDurationMin } from "../../lib/db/sleep";
+import { deleteSleepEntry, logSleep, sleepDurationMin } from "../../lib/db/sleep";
 import { durationScore } from "../../lib/dailyStatus/sleep";
 import { Sheet } from "../Sheet";
+import { loadRecoveryData, type RecoveryData } from "./recoveryData";
 import { emitHomeDataChanged } from "./dataBus";
 import { DateStepper } from "./DateStepper";
 import { ExpandedShell } from "./ExpandedShell";
@@ -24,19 +25,6 @@ function fmtTime(hhmm: string): string {
   return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 }
 
-interface Data {
-  /** The date this data was loaded for; cards only render once it matches the visible date. */
-  date: string;
-  goals: GoalSettingsRecord;
-  /** Seven wake dates ending on `date`, oldest first. */
-  nights: { date: string; entry: SleepEntryRecord | undefined }[];
-  /** Minutes per day for the same seven days, per modality. */
-  minutes: Record<RecoveryKind, number[]>;
-  adopted: Record<RecoveryKind, boolean>;
-  /** Most recent night before the visible one, used to prefill bed/wake times. */
-  lastTimes: { bed: string; wake: string } | null;
-}
-
 interface Props {
   onBack: () => void;
   /** Opens on this date (e.g. from a Calendar day) instead of today. */
@@ -47,37 +35,12 @@ interface Props {
 export function RecoveryExpanded({ onBack, initialDate }: Props) {
   const [date, setDate] = useState(initialDate ?? todayISO());
   const [version, setVersion] = useState(0);
-  const [data, setData] = useState<Data | null>(null);
+  const [data, setData] = useState<RecoveryData | null>(null);
   const [targetsOpen, setTargetsOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    const start = addDaysISO(date, -6);
-    void Promise.all([
-      getGoalSettings(),
-      getSleepEntriesInRange(addDaysISO(date, -40), date),
-      getRecoveryEntriesInRange(start, date),
-      hasEverLogged("cardio"),
-      hasEverLogged("sauna"),
-    ]).then(([goals, sleepRows, recRows, cardioEver, saunaEver]) => {
-      if (cancelled) return;
-      const byDate = new Map(sleepRows.map((s) => [s.wakeDate, s]));
-      const days = Array.from({ length: 7 }, (_, i) => addDaysISO(start, i));
-      const minutes = { cardio: days.map(() => 0), sauna: days.map(() => 0) } as Record<RecoveryKind, number[]>;
-      for (const r of recRows) {
-        const idx = days.indexOf(r.loggedDate);
-        if (idx >= 0) minutes[r.kind][idx] = r.minutes;
-      }
-      const prior = sleepRows.filter((s) => s.wakeDate < date).sort((a, b) => b.wakeDate.localeCompare(a.wakeDate))[0];
-      setData({
-        date,
-        goals,
-        nights: days.map((d) => ({ date: d, entry: byDate.get(d) })),
-        minutes,
-        adopted: { cardio: cardioEver, sauna: saunaEver },
-        lastTimes: prior ? { bed: prior.bedTime, wake: prior.wakeTime } : null,
-      });
-    });
+    void loadRecoveryData(date).then((d) => !cancelled && setData(d));
     return () => {
       cancelled = true;
     };
@@ -133,7 +96,7 @@ export function RecoveryExpanded({ onBack, initialDate }: Props) {
   );
 }
 
-function SleepCard({ date, data, onChanged }: { date: string; data: Data; onChanged: () => void }) {
+export function SleepCard({ date, data, onChanged }: { date: string; data: RecoveryData; onChanged: () => void }) {
   const entry = data.nights[6].entry;
   const { goals } = data;
   const [editing, setEditing] = useState(!entry);
@@ -217,7 +180,8 @@ function SleepCard({ date, data, onChanged }: { date: string; data: Data; onChan
             </span>
           )}
           <div>
-            <span className="muted">How rested do you feel?</span>
+            <span className="muted">How rested do you feel? </span>
+            <strong>{rested === null ? "Not rated" : `${rested}/10`}</strong>
             <div className="rc__rate" role="group" aria-label="Rested feeling, 1 to 10">
               {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
                 <button key={n} type="button" className={rested === n ? "rc__rate-btn rc__rate-btn--on" : "rc__rate-btn"} onClick={() => setRested(rested === n ? null : n)}>
@@ -261,7 +225,7 @@ function SleepCard({ date, data, onChanged }: { date: string; data: Data; onChan
   );
 }
 
-function ModalityCard({ kind, date, data, onChanged }: { kind: RecoveryKind; date: string; data: Data; onChanged: () => void }) {
+function ModalityCard({ kind, date, data, onChanged }: { kind: RecoveryKind; date: string; data: RecoveryData; onChanged: () => void }) {
   const label = kind === "cardio" ? "Cardio" : "Sauna";
   const color = kind === "cardio" ? COOL : HEAT;
   const goalMin = kind === "cardio" ? data.goals.cardioMinutesGoal : data.goals.saunaMinutesGoal;

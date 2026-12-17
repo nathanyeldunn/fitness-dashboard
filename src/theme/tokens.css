@@ -29,6 +29,7 @@
   --success-hover: #57ad7c;
   --on-success: #06210f;
   --danger: #ef6a64;
+  --no-gain: #6e7891;
   --danger-bg: #361a1f;
   --warning: #f0a04b;
   --warning-bg: rgba(240, 160, 75, 0.15);
@@ -78,6 +79,7 @@
   --success-hover: #197347;
   --on-success: #ffffff;
   --danger: #c93a34;
+  --no-gain: #737c8f;
   --danger-bg: #fbe5e4;
   --warning: #b26a00;
   --warning-bg: rgba(178, 106, 0, 0.13);

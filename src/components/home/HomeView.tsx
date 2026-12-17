@@ -20,6 +20,7 @@ import { ProteinExpanded } from "./ProteinExpanded";
 import { CalendarExpanded } from "./CalendarExpanded";
 import { TodayWorkoutExpanded } from "./TodayWorkoutExpanded";
 import type { HomePageId } from "./pages";
+import { TodayScreen } from "../../timeline/TodayScreen";
 import { AppHeader } from "../../shell/AppHeader";
 import { SECTIONS } from "../../shell/nav";
 import { WidgetPage } from "./WidgetPage";
@@ -38,13 +39,20 @@ interface Props {
   page: HomePageId;
   onOpenMenu: () => void;
   onOpenCalendar: () => void;
+  onUseTemplate: () => void;
+  /** True while a full-screen logger is open, so the timeline reloads its loggers on return. */
+  suspended: boolean;
 }
 
-export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpenWorkout, expanded, onExpandedChange: setExpanded, page, onOpenMenu, onOpenCalendar }: Props) {
+export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpenWorkout, expanded, onExpandedChange: setExpanded, page, onOpenMenu, onOpenCalendar, onUseTemplate, suspended }: Props) {
   const [nutritionOpen, setNutritionOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   /** Date the Recovery view opens on (set when opened from a Calendar day). */
   const [recoveryDate, setRecoveryDate] = useState<string | undefined>(undefined);
+  /** Date the food log and Daily status open on (set from the timeline). */
+  const [foodDate, setFoodDate] = useState<string | undefined>(undefined);
+  const [statusDate, setStatusDate] = useState<string | undefined>(undefined);
+  const [logDate, setLogDate] = useState<string | undefined>(undefined);
   /** Bumped when a sheet that can change data closes, so widgets refetch. */
   const [dataVersion, setDataVersion] = useState(0);
   /** View a detail view was opened from, so Back returns there (one level). */
@@ -208,10 +216,11 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
     return (
       <div className="home-view">
         <LogFoodScreen
-          date={todayISO()}
-          backLabel="Home"
+          date={foodDate ?? todayISO()}
+          backLabel={foodDate ? "Today" : "Home"}
           onBack={() => {
             setNutritionOpen(false);
+            setFoodDate(undefined);
             setDataVersion((v) => v + 1);
           }}
         />
@@ -302,7 +311,9 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
     return (
       <div className="home-view">
         <DailyStatusExpanded
+          initialDate={statusDate}
           onBack={() => {
+            setStatusDate(undefined);
             onExpandedChange(null);
             setDataVersion((v) => v + 1);
           }}
@@ -318,9 +329,8 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
         <RecoveryExpanded
           initialDate={recoveryDate}
           onBack={() => {
-            const backToCalendar = recoveryDate !== undefined;
             setRecoveryDate(undefined);
-            onExpandedChange(backToCalendar ? "calendar" : null);
+            onExpandedChange(null);
             setDataVersion((v) => v + 1);
           }}
         />
@@ -345,17 +355,42 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
   return (
     <div className="home-view">
       <AppHeader onOpenCalendar={onOpenCalendar} onOpenMenu={onOpenMenu} />
-      <WidgetPage
-        key={page}
-        page={page}
-        title={SECTIONS.find((s) => s.id === page)!.label}
-        navigate={navigate}
-        openPlanDay={onOpenPlanDay}
-        dataVersion={dataVersion}
-      />
+      {page !== "status" ? (
+        <WidgetPage
+          key={page}
+          page={page}
+          title={SECTIONS.find((s) => s.id === page)!.label}
+          navigate={navigate}
+          openPlanDay={onOpenPlanDay}
+          dataVersion={dataVersion}
+        />
+      ) : (
+        !suspended && (
+          <TodayScreen
+            onOpenPlanDay={onOpenPlanDay}
+            onBuildFromScratch={onBuildFromScratch}
+            onUseTemplate={onUseTemplate}
+            onOpenScreen={(id, date) => {
+              if (id === "log-food") {
+                setFoodDate(date);
+                setNutritionOpen(true);
+                return;
+              }
+              if (id === "recovery") setRecoveryDate(date);
+              if (id === "daily-status") setStatusDate(date);
+              onExpandedChange(id);
+            }}
+            onPickWorkout={(date) => {
+              setLogDate(date);
+              setLogOpen(true);
+            }}
+          />
+        )
+      )}
 
       {logOpen && (
         <LogWorkoutSheet
+          initialDate={logDate}
           onClose={() => setLogOpen(false)}
           onSelectDay={onOpenPlanDay}
           onBuildFromScratch={onBuildFromScratch}
