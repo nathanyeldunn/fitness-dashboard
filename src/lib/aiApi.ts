@@ -35,6 +35,8 @@ export interface ParsedFoodItem {
   state: FoodState;
   confidence: "high" | "medium" | "low";
   needs_input: string | null;
+  /** Restaurant or named brand item: looked up on the web when it isn't saved. */
+  branded?: boolean;
 }
 
 async function post<T>(path: string, body: unknown): Promise<T> {
@@ -55,8 +57,8 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   return (await res.json()) as T;
 }
 
-export async function parseFoodText(text: string): Promise<ParsedFoodItem[]> {
-  return (await post<{ items: ParsedFoodItem[] }>("parse", { text })).items;
+export async function parseFoodText(text: string, known: string[] = []): Promise<ParsedFoodItem[]> {
+  return (await post<{ items: ParsedFoodItem[] }>("parse", { text, known })).items;
 }
 
 export function lookupFood(query: string, original: string): Promise<{ foods: UsdaFood[]; pickedFdcId: number | null }> {
@@ -87,4 +89,21 @@ export interface OffProductApi {
 
 export function lookupMore(query: string, original: string): Promise<{ products: OffProductApi[]; pickedCode: string | null }> {
   return post("more", { query, original });
+}
+
+/** Published numbers for one serving, with the page they came from. */
+export interface WebFoodApi {
+  name: string;
+  brand: string | null;
+  servingLabel: string;
+  protein: number;
+  calories: number;
+  carbs: number;
+  fat: number;
+  sourceUrl: string;
+  micros: Record<string, number>;
+}
+
+export async function lookupWeb(query: string, original: string): Promise<WebFoodApi | null> {
+  return (await post<{ food: WebFoodApi | null }>("web", { query, original })).food;
 }

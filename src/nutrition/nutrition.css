@@ -2,7 +2,7 @@
 .nu-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-2); }
 .nu-eyebrow { color: var(--accent); }
 .nutrition .nu-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: var(--space-4) 0 0; padding: 16px; border: 1px solid var(--border-hairline); border-radius: 14px; background: var(--surface); }
-.nu-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.nu-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
 .nu-head h2 { margin: 0; font-size: 17px; }
 .nu-btn { min-height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border-hairline); background: none; color: var(--text); font-weight: 600; }
 .nu-btn--wide { width: 100%; }
@@ -34,3 +34,29 @@
 @media (min-width: 900px) {
   .nu-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--space-4); align-items: start; }
 }
+.nu-actions { display: flex; gap: 6px; }
+.nu-actions .nu-btn { padding: 0 10px; white-space: nowrap; }
+/* Meals on Today: the Nutrition page at a glance. No boxes inside the section, only dividers. */
+.nutrition.nu-compact { display: flex; flex-direction: column; }
+.nutrition.nu-compact .nu-card { gap: 8px; margin: 0; padding: 12px 0; border: 0; border-top: 1px solid var(--border-hairline); border-radius: 0; background: none; }
+.nutrition.nu-compact .nu-card > p { margin: 0; }
+.nu-compact .nu-card:first-child > .nu-head { display: none; }
+.nu-compact .nu-head h2 { font-size: 15px; }
+.nu-compact .nu-head .link-button, .nu-compact .nu-head .nu-btn:only-of-type { min-height: 0; padding: 4px 0; border: 0; color: var(--accent); font-size: 13px; }
+.nu-compact .nu-actions .nu-btn:only-of-type { min-height: 36px; }
+.nu-compact .nu-water b { font-size: 22px; }
+.nu-compact .nu-cups { display: none; }
+.nu-compact .nu-meal > button { padding: 6px 0; }
+.nu-compact .tl-link { padding-bottom: 0; }
+.nu-macros--four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.nu-macros--four .nu-macro { padding: 0; border: 0; font-size: 11px; }
+.nu-macros--four .nu-macro i { width: 7px; height: 7px; margin-right: 3px; }
+.nu-addwater { display: flex; gap: 8px; margin: 0; }
+.nu-addwater input { flex: 1; min-width: 0; min-height: 40px; font-size: 16px; }
+.nu-addwater .nu-btn { white-space: nowrap; }
+.nu-addwater .nu-btn:disabled { opacity: 0.45; }
+/* One line of detail per meal; the rings already show the totals. */
+.nu-compact .nu-total { display: none; }
+.nu-compact .nu-meal > button > span:first-child { flex-direction: row; flex-wrap: wrap; column-gap: 8px; }
+.nu-compact .nu-meal > button > span:first-child b { flex-basis: 100%; }
+.nu-compact .nu-meal__cal { flex-direction: row; align-items: baseline; gap: 3px; }

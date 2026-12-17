@@ -54,7 +54,7 @@ export function TodayScreen({ onOpenPlanDay, onBuildFromScratch, onUseTemplate, 
 
       {/* Keyed by date so every section starts clean on another day. */}
       <div className="tl-sections" key={date}>
-        <StatusSection date={date} onOpenScreen={onOpenScreen} />
+        <StatusSection date={date} />
         <SleepSection date={date} />
         <WorkoutSection
           date={date}

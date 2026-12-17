@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { getAppSecret, lookupFood, lookupMore, parseFoodText, setAppSecret, type FoodState, type ParsedFoodItem } from "../lib/aiApi";
+import { getAppSecret, lookupFood, lookupMore, lookupWeb, parseFoodText, setAppSecret, type FoodState, type ParsedFoodItem } from "../lib/aiApi";
 import { GRAMS_PORTION, parseSearchFoods, portionsFromDetail, type FoodPortion } from "../lib/foodSearch";
 import {
   candidateFromMatch,
+  closeLocalFoods,
+  webCandidate,
   customFoodCandidate,
   isLocalCandidate,
   macrosForAmount,
@@ -13,11 +15,11 @@ import {
   type FoodCandidate,
 } from "../lib/foodCandidates";
 import { buildMicrosSnapshot, getFoodDetailViaProxy } from "../lib/db/usdaFoods";
-import { dropConfirmedMatch, getConfirmedMatch, saveConfirmedMatch } from "../lib/db/foodMatches";
+import { dropConfirmedMatch, getConfirmedMatch, getLastAmount, saveConfirmedMatch } from "../lib/db/foodMatches";
 import { getAllCustomFoods } from "../lib/db/customFoods";
 import { getAllRecipes } from "../lib/db/nutrition";
 import { recipeMicrosToLogMicros } from "../lib/db/recipeMicros";
-import { MICRO_DEFS, missingMicroLabels, scaleMicros, type MicroAmounts } from "../lib/micronutrients";
+import { emptyMicroValues, MICRO_DEFS, missingMicroLabels, scaleMicros, type MicroAmounts } from "../lib/micronutrients";
 import type { FoodLogMicrosRecord, UsdaFoodCacheRecord } from "../lib/db/schema";
 import type { RecipeIngredientFields } from "../lib/db/nutrition";
 
@@ -38,6 +40,9 @@ export interface AiLogEntry {
 interface Props {
   confirmLabel: string;
   placeholder?: string;
+  /** Recipes are built from databases and hand-entered numbers only. */
+  allowWeb?: boolean;
+  autoFocus?: boolean;
   /** Recipe being edited; never offered as a match for itself. */
   excludeRecipeId?: string | null;
   onLog: (entry: AiLogEntry) => void | Promise<void>;
@@ -45,7 +50,7 @@ interface Props {
 }
 
 /** Where the offered matches came from: a remembered confirmation, the user's own foods/recipes, or a fresh USDA search. */
-type Origin = "cache" | "local" | "usda" | "off";
+type Origin = "cache" | "local" | "close" | "usda" | "off" | "web";
 
 interface ReviewItem {
   key: number;
@@ -70,6 +75,10 @@ interface ReviewItem {
   /** Extra explanation shown under the amount (e.g. a weight was said but the food is logged by serving). */
   note: string | null;
   quantity: string;
+  /** A shortened name matched a saved item: blocked until the user says it's right. */
+  unconfirmed: boolean;
+  /** Where a filled-in amount came from, when the text didn't give one. */
+  filled: string | null;
 }
 
 const WEIGHT_PORTIONS: FoodPortion[] = [
@@ -150,12 +159,13 @@ function sourceLabel(item: ReviewItem): string {
     c.source === "custom" ? "your custom food"
     : c.source === "recipe" ? "your saved recipe"
     : c.source === "off" ? "Open Food Facts (community-contributed data)"
+    : c.source === "web" ? "published numbers found on the web"
     : "USDA FoodData Central";
   return item.origin === "cache" ? `Source: remembered match — ${kind}` : `Source: ${kind}`;
 }
 
 function candidateOptionText(c: FoodCandidate): string {
-  if (isLocalCandidate(c)) return `${c.description} · ${c.source === "custom" ? "Custom food" : "Recipe"}`;
+  if (isLocalCandidate(c)) return `${c.description} · ${c.source === "custom" ? "Custom food" : c.source === "web" ? "From the web" : "Recipe"}`;
   const micros = c.microTotal > 0 ? ` — ${c.microCount} of ${c.microTotal} micros` : "";
   return `${c.description}${c.brand ? ` · ${c.brand}` : ""}${micros}`;
 }
@@ -165,6 +175,7 @@ function blockReason(item: ReviewItem): string | null {
   if (item.status === "error") return item.error ?? "Lookup failed.";
   if (item.status === "nomatch") return "No match — try rewording.";
   if (item.state === "unspecified") return "Choose raw or cooked.";
+  if (item.unconfirmed) return "Confirm this is what you meant.";
   if (item.unitUnresolved) return `Pick a unit — no gram weight found for "${item.parsed.unit ?? "that amount"}".`;
   if (amountOf(item) === null) return "Enter an amount.";
   return null;
@@ -213,6 +224,28 @@ function buildEntry(item: ReviewItem, amount: number): AiLogEntry | null {
       },
     };
   }
+  if (c.source === "web") {
+    const perServing = c.webMicros ?? {};
+    const values = emptyMicroValues();
+    const amountMicros: MicroAmounts = {};
+    for (const def of MICRO_DEFS) {
+      const v = perServing[def.key];
+      if (typeof v === "number") values[def.key] = amountMicros[def.key] = Math.round(v * amount * 100) / 100;
+    }
+    return {
+      description: c.description,
+      macros,
+      // Stored per serving eaten; nutrients the page doesn't publish stay unknown.
+      micros: { fdcId: null, dataType: "Web", gramsEaten: amount, basisAmountG: 1, incomplete: true, values },
+      recipeId: null,
+      servings: 1,
+      ingredient: {
+        source: "manual", description: c.description, amountLabel: `${q} × ${item.unitLabel}`,
+        protein: macros.protein, calories: macros.calories, carbs: macros.carbs, fat: macros.fat,
+        ...(Object.keys(amountMicros).length > 0 ? { micros: amountMicros } : {}),
+      },
+    };
+  }
   if (isLocalCandidate(c)) {
     return {
       description: c.description, macros, micros: null, recipeId: null, servings: 1,
@@ -236,7 +269,7 @@ function buildEntry(item: ReviewItem, amount: number): AiLogEntry | null {
   };
 }
 
-export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, onLog, onDone }: Props) {
+export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, allowWeb = true, autoFocus = false, onLog, onDone }: Props) {
   const [secret, setSecret] = useState<string | null>(getAppSecret());
   const [secretInput, setSecretInput] = useState("");
   const [online, setOnline] = useState(navigator.onLine);
@@ -261,6 +294,23 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
     setItems((prev) => prev.map((i) => (i.key === key ? { ...i, ...change } : i)));
   }
 
+  /** Shows a match as ready, filling in an amount if the text didn't give one. */
+  async function ready(item: ReviewItem, c: FoodCandidate, change: Partial<ReviewItem>) {
+    // Never overwrite a number the user said or typed.
+    if (item.parsed.quantity === null && (item.quantity === "" || item.filled)) {
+      const portions = change.portions ?? [];
+      const last = await getLastAmount(c.source, c.id);
+      if (last && portions.some((p) => p.label === last.unitLabel)) {
+        Object.assign(change, { quantity: last.quantity, unitLabel: last.unitLabel, unitUnresolved: false, assumedUnit: false, filled: "your last amount" });
+      } else {
+        const measured = !change.unitUnresolved && change.unitLabel !== GRAMS_PORTION.label && !WEIGHT_PORTIONS.some((p) => p.label === change.unitLabel);
+        const one = isServingOnly(c) || measured;
+        Object.assign(change, { quantity: one ? "1" : "", filled: one ? "one" : null });
+      }
+    }
+    patch(item.key, { ...change, status: "ready" });
+  }
+
   /** Loads a candidate's units and resolves the parsed unit against them. */
   async function applyCandidate(item: ReviewItem, selected: number, candidates: FoodCandidate[], origin: Origin) {
     const c = candidates[selected];
@@ -268,20 +318,23 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
       const label = c.servingLabel ?? "1 serving";
       const portions = [GRAMS_PORTION, ...(c.servingGrams ? [{ label, gramsPerUnit: c.servingGrams }] : []), ...WEIGHT_PORTIONS];
       const unit = resolveUnit(item.parsed.unit, item.parsed.name, portions);
-      patch(item.key, {
-        status: "ready", candidates, selected, origin, detail: null, portions, note: null,
+      await ready(item, c, {
+        candidates, selected, origin, detail: null, portions, note: null,
         unitLabel: unit.label, assumedUnit: unit.assumed, unitUnresolved: unit.unresolved,
       });
       return;
     }
     if (isLocalCandidate(c)) {
-      const base = { status: "ready" as const, candidates, selected, origin, detail: null };
+      const base = { candidates, selected, origin, detail: null };
       if (c.servingOnly) {
         // Logged by count only. A weight/volume the user said can't be converted, so ask for servings instead of guessing.
         const u = normalizeUnit(item.parsed.unit);
         const measuredUnit = !!WEIGHT_ALIASES[u] || !!volumeWords(u);
+        const change = { ...base, portions: c.portions, unitLabel: c.portions[0].label, assumedUnit: false, unitUnresolved: false };
+        if (!measuredUnit) return ready(item, c, { ...change, note: null });
         patch(item.key, {
-          ...base, portions: c.portions, unitLabel: c.portions[0].label, assumedUnit: false, unitUnresolved: false,
+          ...change,
+          status: "ready",
           ...(measuredUnit
             ? { quantity: "", note: `"${c.description}" has no gram weight, so it's logged by serving — enter how many servings.` }
             : { note: null }),
@@ -290,15 +343,15 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
       }
       const portions = [...c.portions, ...WEIGHT_PORTIONS];
       const unit = resolveUnit(item.parsed.unit, item.parsed.name, portions);
-      patch(item.key, { ...base, portions, unitLabel: unit.label, assumedUnit: unit.assumed, unitUnresolved: unit.unresolved, note: null });
+      await ready(item, c, { ...base, portions, unitLabel: unit.label, assumedUnit: unit.assumed, unitUnresolved: unit.unresolved, note: null });
       return;
     }
     try {
       const detail = await getFoodDetailViaProxy(c.id);
       const portions = [...portionsFromDetail(detail), ...WEIGHT_PORTIONS];
       const unit = resolveUnit(item.parsed.unit, item.parsed.name, portions);
-      patch(item.key, {
-        status: "ready", candidates, selected, origin, detail, portions, note: null,
+      await ready(item, c, {
+        candidates, selected, origin, detail, portions, note: null,
         unitLabel: unit.label, assumedUnit: unit.assumed, unitUnresolved: unit.unresolved,
       });
     } catch {
@@ -311,24 +364,34 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
   }
 
   /**
-   * Priority: (1) remembered match, (2) custom foods, (3) saved recipes, (4) USDA via the proxy.
-   * `skipLocal` jumps straight to USDA (the "Search USDA instead" button).
+   * Priority: (1) the exact name or nickname of a saved food or recipe, (2) a remembered match, (3) saved names
+   * inside the phrase, (4) shortened saved names, to confirm, (5) the web for restaurant and brand items,
+   * (6) USDA, then Open Food Facts. The other modes are the "search instead" buttons.
    */
-  async function runLookup(item: ReviewItem, state: FoodState, mode: "auto" | "usda" | "off" = "auto") {
+  async function runLookup(item: ReviewItem, state: FoodState, mode: "auto" | "usda" | "off" | "web" = "auto") {
     const base = item.parsed.search_query;
     const query = state === "raw" || state === "cooked" ? (base.toLowerCase().includes(state) ? base : `${base} ${state}`) : base;
     // A manual source switch must never leave the item empty: if it finds nothing (or fails), put the previous matches back.
     const manual = mode !== "auto" && item.candidates.length > 0;
     const keepPrevious = (why: string) => {
-      const { candidates, selected, origin, detail, portions, unitLabel, assumedUnit, unitUnresolved, note, quantity } = item;
-      patch(item.key, { status: "ready", candidates, selected, origin, detail, portions, unitLabel, assumedUnit, unitUnresolved, note, quantity, lookupQuery: item.lookupQuery, lookupNote: why });
+      const { candidates, selected, origin, detail, portions, unitLabel, assumedUnit, unitUnresolved, note, quantity, unconfirmed, filled } = item;
+      patch(item.key, { status: "ready", candidates, selected, origin, detail, portions, unitLabel, assumedUnit, unitUnresolved, note, quantity, unconfirmed, filled, lookupQuery: item.lookupQuery, lookupNote: why });
     };
-    const sourceName = mode === "off" ? "Open Food Facts" : "USDA";
-    patch(item.key, { status: "loading", state, lookupQuery: query, lookupNote: null });
+    const sourceName = mode === "off" ? "Open Food Facts" : mode === "web" ? "Web" : "USDA";
+    patch(item.key, { status: "loading", state, lookupQuery: query, lookupNote: null, unconfirmed: false });
     try {
       if (mode === "auto") {
         const [customs, allRecipes] = await Promise.all([getAllCustomFoods(), getAllRecipes()]);
         const recipes = allRecipes.filter((r) => r.id !== excludeRecipeId);
+        // Something of the user's own doesn't need the raw-or-cooked question.
+        const settle = () => {
+          if (state === "unspecified") patch(item.key, { state: "not_applicable" });
+        };
+        const local = matchLocalFoods([query, item.parsed.name], customs, recipes);
+        if (local[0]?.exact) {
+          settle();
+          return await applyCandidate(item, 0, local, "local");
+        }
         const remembered = await getConfirmedMatch(query);
         if (remembered) {
           // Own foods/recipes resolve live by id; if one was deleted the stale memory is dropped and we fall through.
@@ -337,14 +400,43 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
           const live =
             remembered.source === "custom" ? (customHit ? customFoodCandidate(customHit) : null)
             : remembered.source === "recipe" ? (recipeHit ? recipeCandidate(recipeHit) : null)
+            : remembered.source === "web" ? (allowWeb && remembered.web ? webCandidate({ ...remembered.web, description: remembered.description }) : null)
             : candidateFromMatch(remembered);
-          if (live) return await applyCandidate(item, 0, [live], "cache");
-          await dropConfirmedMatch(query);
+          if (live) {
+            settle();
+            return await applyCandidate(item, 0, [live], "cache");
+          }
+          if (remembered.source !== "web") await dropConfirmedMatch(query);
         }
-        const local = matchLocalFoods([query, item.parsed.name], customs, recipes);
-        if (local.length > 0) return await applyCandidate(item, 0, local, "local");
+        if (local.length > 0) {
+          settle();
+          return await applyCandidate(item, 0, local, "local");
+        }
+        const close = closeLocalFoods([query, item.parsed.name], customs, recipes);
+        if (close.length > 0) {
+          settle();
+          patch(item.key, { unconfirmed: true });
+          return await applyCandidate(item, 0, close, "close");
+        }
+        // An "unspecified" raw/cooked item waits for the user instead of being guessed.
+        if (state === "unspecified" && !item.parsed.branded) return patch(item.key, { status: "nomatch", candidates: [] });
+        if (item.parsed.branded) settle();
       }
       const original = `${item.parsed.quantity ?? ""} ${item.parsed.unit ?? ""} ${item.parsed.name}`.trim();
+      if (allowWeb && (mode === "web" || (mode === "auto" && item.parsed.branded))) {
+        try {
+          const found = await lookupWeb(query, original);
+          if (found) {
+            const description = found.brand && !found.name.toLowerCase().includes(found.brand.toLowerCase()) ? `${found.brand} ${found.name}` : found.name;
+            return await applyCandidate(item, 0, [webCandidate({ ...found, description })], "web");
+          }
+          if (mode === "web") return manual ? keepPrevious("No published numbers found on the web — keeping your current choice.") : patch(item.key, { status: "nomatch", candidates: [] });
+        } catch (e) {
+          // On an automatic lookup the databases are still worth trying.
+          if (mode === "web") throw e;
+        }
+        patch(item.key, { lookupNote: "No published numbers found on the web, so this is from a food database — check it." });
+      }
       if (mode !== "off") {
         const { foods, pickedFdcId } = await lookupFood(query, original);
         const candidates = parseSearchFoods(foods);
@@ -374,19 +466,18 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
     setError(null);
     setItems([]);
     try {
-      const parsed = await parseFoodText(text);
+      const [customs, recipes] = await Promise.all([getAllCustomFoods(), getAllRecipes()]);
+      const known = [...recipes.filter((r) => r.id !== excludeRecipeId), ...customs].flatMap((f) => [f.name, ...(f.nicknames ?? "").split(",").map((n) => n.trim()).filter(Boolean)]);
+      const parsed = await parseFoodText(text, known);
       const fresh: ReviewItem[] = parsed.map((p, i) => ({
         key: i, parsed: p, state: p.state, status: "loading", candidates: [], selected: 0, origin: "usda", lookupQuery: p.search_query,
         detail: null, portions: [GRAMS_PORTION], unitLabel: GRAMS_PORTION.label, assumedUnit: false, unitUnresolved: false, note: null, lookupNote: null,
         quantity: p.quantity !== null ? String(p.quantity) : "",
+        unconfirmed: false, filled: null,
       }));
       setItems(fresh);
       if (fresh.length === 0) setError("Nothing recognized as food in that text.");
-      // An "unspecified" raw/cooked item waits for the user instead of being guessed.
-      fresh.forEach((it) => {
-        if (it.state === "unspecified") patch(it.key, { status: "nomatch", candidates: [] });
-        else void runLookup(it, it.state);
-      });
+      fresh.forEach((it) => void runLookup(it, it.state));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Parse failed.");
     } finally {
@@ -407,6 +498,8 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
         try {
           await saveConfirmedMatch(item.lookupQuery, {
             source: c.source, refId: c.id, description: c.description, brand: c.brand,
+            quantity: item.quantity, unitLabel: item.unitLabel,
+            ...(c.source === "web" && c.url ? { web: { servingLabel: c.portions[0].label, ...c.macros, sourceUrl: c.url, micros: c.webMicros ?? {} } } : {}),
             ...(!isLocalCandidate(c)
               ? { per100g: { protein: c.proteinPer100g, calories: c.caloriesPer100g, carbs: c.carbsPer100g, fat: c.fatPer100g } }
               : {}),
@@ -452,7 +545,8 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
     <div className="food-search">
       <textarea
         rows={3}
-        placeholder={placeholder ?? "e.g. 3 eggs, 1.5 cups cooked rice, a scoop of whey"}
+        autoFocus={autoFocus}
+        placeholder={placeholder ?? "e.g. a recipe name, 3 eggs, or a Chick-fil-A sandwich and a Coke Zero"}
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
@@ -502,7 +596,7 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
                 <select
                   value={item.selected}
                   onChange={(e) => {
-                    patch(item.key, { status: "loading" });
+                    patch(item.key, { status: "loading", unconfirmed: false });
                     void applyCandidate(item, Number(e.target.value), item.candidates, item.origin);
                   }}
                 >
@@ -512,8 +606,31 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
                     </option>
                   ))}
                 </select>
+                {item.unconfirmed && (
+                  <div className="food-search__actions">
+                    <button type="button" className="primary" onClick={() => patch(item.key, { unconfirmed: false })}>
+                      Yes, that's it
+                    </button>
+                  </div>
+                )}
+                {chosen?.source === "web" && chosen.url && (
+                  <p>
+                    <a href={chosen.url} target="_blank" rel="noreferrer">
+                      From {new URL(chosen.url).hostname.replace(/^www\./, "")}
+                    </a>
+                    <span className="muted"> · per {chosen.portions[0].label}. Check the item and size.</span>
+                  </p>
+                )}
                 <p className="muted">
                   {sourceLabel(item)}
+                  {allowWeb && item.origin !== "web" && (
+                    <>
+                      {" · "}
+                      <button type="button" className="link-button" onClick={() => void runLookup(item, item.state, "web")}>
+                        Search the web
+                      </button>
+                    </>
+                  )}
                   {item.origin !== "usda" && (
                     <>
                       {" · "}
@@ -536,7 +653,7 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
                     {servingOnly ? "Servings" : "Amount"}
                     <input
                       type="number" inputMode="decimal" min="0" step="any" value={item.quantity}
-                      onChange={(e) => patch(item.key, { quantity: e.target.value, assumedUnit: false, note: null })}
+                      onChange={(e) => patch(item.key, { quantity: e.target.value, assumedUnit: false, note: null, filled: null })}
                     />
                   </label>
                   {!servingOnly && (
@@ -560,6 +677,7 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, o
                 </div>
                 {item.lookupNote && <p className="food-search__flag">{item.lookupNote}</p>}
                 {item.note && <p className="food-search__flag">{item.note}</p>}
+                {item.filled && <p className="food-search__flag">Amount filled in ({item.filled === "one" ? "1" : item.filled}) — change it if needed.</p>}
                 {item.assumedUnit && <p className="food-search__flag">Unit assumed — confirm it's right.</p>}
                 {amount !== null && !servingOnly && <p className="muted">≈ {round1(amount)}g</p>}
                 {missing.length > 0 && (

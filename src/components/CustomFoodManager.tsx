@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { NicknameField } from "./NicknameField";
 import type { CustomFoodRecord } from "../lib/db/schema";
 import { createCustomFood, deleteCustomFood, getAllCustomFoods, updateCustomFood, type CustomFoodFields } from "../lib/db/customFoods";
 
@@ -102,6 +103,7 @@ export function CustomFoodManager() {
                 <div className="recipe-row__info">
                   <strong>{food.name}</strong>
                   <span className="muted">{describe(food)}</span>
+                  <NicknameField table="customFoods" id={food.id} value={food.nicknames} />
                 </div>
                 <div className="recipe-row__actions">
                   <button

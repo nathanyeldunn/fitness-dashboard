@@ -1,6 +1,6 @@
 import { GRAMS_PORTION, type FoodPortion, type FoodSearchResult } from "./foodSearch";
 import { emptyMicroValues, MICRO_COVERAGE_TOTAL, missingMicroLabels, MICRO_DEFS, type MicroValues } from "./micronutrients";
-import type { OffProductApi } from "./aiApi";
+import type { OffProductApi, WebFoodApi } from "./aiApi";
 import type { CustomFoodRecord, FoodMatchRecord, RecipeMicrosRecord, RecipeRecord } from "./db/schema";
 
 export interface BasisMacros {
@@ -16,10 +16,14 @@ export interface BasisMacros {
  * gram weight, recipes), whose only unit is the serving and which never offer weight units.
  */
 export interface LocalFoodCandidate {
-  source: "custom" | "recipe";
+  /** "web": a restaurant or brand item's published numbers, per serving. */
+  source: "custom" | "recipe" | "web";
   id: string;
   description: string;
   brand: null;
+  /** Web only: the page the numbers came from, and the few micronutrients it lists. */
+  url?: string;
+  webMicros?: Record<string, number>;
   servingOnly: boolean;
   macros: BasisMacros;
   basisAmount: 100 | 1;
@@ -51,7 +55,7 @@ export interface OffFoodCandidate {
 export type FoodCandidate = FoodSearchResult | OffFoodCandidate | LocalFoodCandidate;
 
 export function isLocalCandidate(c: FoodCandidate): c is LocalFoodCandidate {
-  return c.source === "custom" || c.source === "recipe";
+  return c.source === "custom" || c.source === "recipe" || c.source === "web";
 }
 
 export function offCandidate(
@@ -113,6 +117,16 @@ export function candidateFromMatch(m: FoodMatchRecord): FoodSearchResult | OffFo
   };
 }
 
+export function webCandidate(f: Omit<WebFoodApi, "name" | "brand"> & { description: string }): LocalFoodCandidate {
+  return {
+    source: "web", id: f.sourceUrl + "#" + f.description, description: f.description, brand: null, servingOnly: true, basisAmount: 1,
+    macros: { protein: f.protein, calories: f.calories, carbs: f.carbs, fat: f.fat },
+    portions: [{ label: f.servingLabel, gramsPerUnit: 1 }],
+    url: f.sourceUrl,
+    webMicros: f.micros,
+  };
+}
+
 export function customFoodCandidate(f: CustomFoodRecord): LocalFoodCandidate {
   const servingLabel = f.servingLabel?.trim() || "serving";
   const grams = f.servingGrams && f.servingGrams > 0 ? f.servingGrams : null;
@@ -152,26 +166,60 @@ function tokens(text: string): string[] {
     .map((w) => (w.length > 3 ? w.replace(/(es|s)$/, "") : w));
 }
 
+type Saved = { nicknames?: string };
+
+/** A saved item's name and nicknames, as word lists. */
+function namesOf(name: string, item: Saved): string[][] {
+  return [name, ...(item.nicknames ?? "").split(",")].map(tokens).filter((t) => t.length > 0);
+}
+
+const phraseSetsOf = (phrases: string[]) => phrases.map((p) => new Set(tokens(p))).filter((s) => s.size > 0);
+
 /**
  * Deterministic name match against the user's own foods and recipes: every word of the saved name
- * must appear in the phrase ("cooked white rice" finds "White rice"; "rice" does NOT find
+ * (or a nickname) must appear in the phrase ("cooked white rice" finds "White rice"; "rice" does NOT find
  * "Rice Krispies Treat"). Exact matches first, then longer (more specific) names; customs before recipes.
  */
-export function matchLocalFoods(phrases: string[], customs: CustomFoodRecord[], recipes: RecipeRecord[]): LocalFoodCandidate[] {
-  const phraseSets = phrases.map((p) => new Set(tokens(p))).filter((s) => s.size > 0);
+export function matchLocalFoods(
+  phrases: string[],
+  customs: CustomFoodRecord[],
+  recipes: RecipeRecord[],
+): (LocalFoodCandidate & { exact: boolean })[] {
+  const phraseSets = phraseSetsOf(phrases);
   const scored: { c: LocalFoodCandidate; exact: boolean; len: number; rank: number }[] = [];
-  const consider = (c: LocalFoodCandidate, rank: number) => {
-    const name = tokens(c.description);
-    if (name.length === 0) return;
-    for (const set of phraseSets) {
-      if (name.every((w) => set.has(w))) {
-        scored.push({ c, exact: name.length === set.size, len: name.length, rank });
-        return;
+  const consider = (c: LocalFoodCandidate, item: Saved, rank: number) => {
+    let best: { exact: boolean; len: number } | null = null;
+    for (const name of namesOf(c.description, item)) {
+      for (const set of phraseSets) {
+        if (!name.every((w) => set.has(w))) continue;
+        const hit = { exact: name.length === set.size, len: name.length };
+        if (!best || (hit.exact && !best.exact) || (hit.exact === best.exact && hit.len > best.len)) best = hit;
       }
     }
+    if (best) scored.push({ c, ...best, rank });
   };
-  customs.forEach((f) => consider(customFoodCandidate(f), 0));
-  recipes.forEach((r) => consider(recipeCandidate(r), 1));
+  customs.forEach((f) => consider(customFoodCandidate(f), f, 0));
+  recipes.forEach((r) => consider(recipeCandidate(r), r, 1));
   scored.sort((a, b) => Number(b.exact) - Number(a.exact) || a.rank - b.rank || b.len - a.len);
-  return scored.map((s) => s.c);
+  return scored.map((s) => ({ ...s.c, exact: s.exact }));
+}
+
+/**
+ * Saved items the phrase is a shortened name for ("chicken chili" for "White Chicken Chili"), to offer for
+ * confirmation. A single word counts only if it is the name's last word ("chili", not "chicken").
+ */
+export function closeLocalFoods(phrases: string[], customs: CustomFoodRecord[], recipes: RecipeRecord[]): LocalFoodCandidate[] {
+  const sets = phraseSetsOf(phrases).map((s) => [...s].filter((w) => w !== "raw" && w !== "cooked"));
+  const found: { c: LocalFoodCandidate; extra: number }[] = [];
+  const consider = (c: LocalFoodCandidate, item: Saved) => {
+    const extras = namesOf(c.description, item).flatMap((name) =>
+      sets
+        .filter((words) => words.length > 0 && words.every((w) => name.includes(w)) && (words.length > 1 || words[0] === name[name.length - 1]))
+        .map((words) => name.length - words.length),
+    );
+    if (extras.length > 0) found.push({ c, extra: Math.min(...extras) });
+  };
+  customs.forEach((f) => consider(customFoodCandidate(f), f));
+  recipes.forEach((r) => consider(recipeCandidate(r), r));
+  return found.sort((a, b) => a.extra - b.extra).map((f) => f.c);
 }

@@ -1,3 +1,4 @@
+import { NicknameField } from "./NicknameField";
 import { useEffect, useState } from "react";
 import type { RecipeIngredientRecord, RecipeRecord } from "../lib/db/schema";
 import {
@@ -274,6 +275,7 @@ export function RecipeManager() {
                     {recipe.proteinPerServing}g protein · {recipe.caloriesPerServing} cal · {recipe.carbsPerServing}g
                     carbs · {recipe.fatPerServing}g fat (per serving)
                   </span>
+                  <NicknameField table="recipes" id={recipe.id} value={recipe.nicknames} />
                   <span className="muted">
                     {recipe.micros
                       ? `Micronutrients: data for ${recipe.micros.ingredientsWithData} of ${recipe.micros.ingredientCount} ${recipe.micros.ingredientCount === 1 ? "entry" : "ingredients"}`

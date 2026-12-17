@@ -1,3 +1,5 @@
+import { nutritionView } from "./nutrition/view";
+import { todayISO } from "./lib/dateUtils";
 import { useState } from "react";
 import "./App.css";
 import "./shell/shell.css";
@@ -43,6 +45,12 @@ function App() {
   function go(target: MenuTarget) {
     // The calendar now lives on the Training tab.
     const t: MenuTarget = target.kind === "screen" && target.id === "calendar" ? { kind: "page", id: "training" } : target;
+    // Water and supplements live on the Nutrition tab.
+    if (target.kind === "screen" && (target.id === "water" || target.id === "supplements")) {
+      nutritionView.date = todayISO();
+      nutritionView.focus = target.id;
+      return go({ kind: "page", id: "nutrition" });
+    }
     // Picking the Today tab goes back to today's date.
     if (t.kind === "page" && t.id === "status") resetTodayDate();
     setMenuOpen(false);
@@ -89,6 +97,7 @@ function App() {
               onOpenMenu={openMenu}
               onOpenLibrary={(tab) => go({ kind: "workouts", tab })}
               onOpenCalendar={() => go({ kind: "screen", id: "calendar" })}
+              onOpenNutrition={() => go({ kind: "page", id: "nutrition" })}
               onOpenPlanDay={(dayId) => setActiveWorkout({ type: "plan", dayId })}
               onBuildFromScratch={(date) => setActiveWorkout({ type: "custom", date })}
               onOpenWorkout={(entry) => setHistoryDetail(entry)}

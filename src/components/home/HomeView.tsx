@@ -23,6 +23,7 @@ import type { HomePageId } from "./pages";
 import { TodayScreen } from "../../timeline/TodayScreen";
 import { TrainingScreen } from "../../training/TrainingScreen";
 import { NutritionScreen } from "../../nutrition/NutritionScreen";
+import { nutritionView } from "../../nutrition/view";
 import type { WorkoutsTab } from "../WorkoutsView";
 import { AppHeader } from "../../shell/AppHeader";
 import { SECTIONS } from "../../shell/nav";
@@ -42,13 +43,14 @@ interface Props {
   page: HomePageId;
   onOpenMenu: () => void;
   onOpenCalendar: () => void;
+  onOpenNutrition: () => void;
   onUseTemplate: () => void;
   onOpenLibrary: (tab: WorkoutsTab) => void;
   /** True while a full-screen logger is open, so the timeline reloads its loggers on return. */
   suspended: boolean;
 }
 
-export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpenWorkout, expanded, onExpandedChange: setExpanded, page, onOpenMenu, onOpenCalendar, onUseTemplate, onOpenLibrary, suspended }: Props) {
+export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpenWorkout, expanded, onExpandedChange: setExpanded, page, onOpenMenu, onOpenCalendar, onUseTemplate, onOpenLibrary, onOpenNutrition, suspended }: Props) {
   const [nutritionOpen, setNutritionOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   /** Date the Recovery view opens on (set when opened from a Calendar day). */
@@ -383,6 +385,12 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
             onBuildFromScratch={onBuildFromScratch}
             onUseTemplate={onUseTemplate}
             onOpenScreen={(id, date) => {
+              if (id === "nutrition" || id === "water" || id === "supplements") {
+                nutritionView.date = date ?? todayISO();
+                nutritionView.focus = id === "nutrition" ? null : id;
+                onOpenNutrition();
+                return;
+              }
               if (id === "log-food") {
                 setFoodDate(date);
                 setNutritionOpen(true);

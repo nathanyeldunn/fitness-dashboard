@@ -20,3 +20,10 @@ export async function saveConfirmedMatch(query: string, match: Omit<FoodMatchRec
 export async function dropConfirmedMatch(query: string): Promise<void> {
   await db.foodMatches.delete(normalizeMatchKey(query));
 }
+
+/** The amount last logged for a food, under any phrase. */
+export async function getLastAmount(source: FoodMatchRecord["source"], refId: string): Promise<{ quantity: string; unitLabel: string } | null> {
+  const rows = await db.foodMatches.filter((m) => m.source === source && m.refId === refId && !!m.quantity && !!m.unitLabel).toArray();
+  const last = rows.sort((a, b) => b.confirmedAt.localeCompare(a.confirmedAt))[0];
+  return last ? { quantity: last.quantity!, unitLabel: last.unitLabel! } : null;
+}

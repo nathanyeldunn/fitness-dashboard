@@ -260,6 +260,8 @@ export interface CustomExerciseRecord {
 
 /** A manually entered recipe — macros are per serving, calculated by hand by the user. Editable anytime. */
 export interface RecipeRecord {
+  /** Other things to call it in "Describe a meal", comma separated. */
+  nicknames?: string;
   id: string;
   name: string;
   proteinPerServing: number;
@@ -411,6 +413,8 @@ export interface UsdaFoodCacheRecord {
  * food with no `servingGrams` is "serving only" (logged by count, never by weight).
  */
 export interface CustomFoodRecord {
+  /** Other things to call it in "Describe a meal", comma separated. */
+  nicknames?: string;
   id: string;
   name: string;
   basis: "per100g" | "perServing";
@@ -433,7 +437,7 @@ export interface CustomFoodRecord {
 export interface FoodMatchRecord {
   /** Normalized search phrase. */
   key: string;
-  source: "usda" | "off" | "custom" | "recipe";
+  source: "usda" | "off" | "custom" | "recipe" | "web";
   /** FDC id, Open Food Facts barcode, custom food id or recipe id. */
   refId: string;
   description: string;
@@ -442,6 +446,11 @@ export interface FoodMatchRecord {
   per100g?: { protein: number; calories: number; carbs: number; fat: number };
   /** Open Food Facts matches only: what the search result carried, so the match works offline. */
   off?: { servingGrams: number | null; servingLabel: string | null; micros: MicroValues };
+  /** Web matches only: the published per-serving numbers and their source, so the item isn't searched again. */
+  web?: { servingLabel: string; protein: number; calories: number; carbs: number; fat: number; sourceUrl: string; micros: Record<string, number> };
+  /** Amount last logged, filled in when the next entry doesn't say one. */
+  quantity?: string;
+  unitLabel?: string;
   confirmedAt: string;
 }
 

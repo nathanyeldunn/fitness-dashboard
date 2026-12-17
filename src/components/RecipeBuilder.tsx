@@ -299,6 +299,7 @@ export function RecipeBuilder({ recipeId, initialName, initialServings, initialI
             Servings are never guessed — set them above.
           </p>
           <AiFoodLog
+            allowWeb={false}
             confirmLabel="Add to recipe"
             placeholder="e.g. 2 cups cooked rice, 1 lb chicken breast raw, 1 tbsp olive oil"
             excludeRecipeId={recipeId}

@@ -1,73 +1,93 @@
 /** The Status, Sleep, Meals and Body sections. Workout has its own file. */
+import { useState } from "react";
 import { IconGoals, IconMoon, IconPerson, IconUtensils } from "../components/icons";
 import { BodyweightExpanded } from "../components/home/BodyweightExpanded";
 import { EmbeddedContext } from "../components/home/embedded";
-import { LogFoodScreen } from "../components/home/LogFoodScreen";
-import { MicronutrientsExpanded } from "../components/home/MicronutrientsExpanded";
 import { ModalityCard, SleepCard } from "../components/home/RecoveryExpanded";
-import { SupplementsExpanded } from "../components/home/SupplementsExpanded";
-import { WaterExpanded } from "../components/home/WaterExpanded";
 import { loadRecoveryData } from "../components/home/recoveryData";
 import { computeDailyStatus } from "../lib/dailyStatus/compute";
-import { COMPONENT_LABEL, COMPONENT_TARGET, fmtDuration } from "../lib/dailyStatus/describe";
-import { todayISO } from "../lib/dateUtils";
+import { COMPONENT_LABEL, describeComponent, fmtDuration } from "../lib/dailyStatus/describe";
+import { addDaysISO, todayISO } from "../lib/dateUtils";
 import { getDailyStatusInputs } from "../lib/db/dailyStatusInputs";
-import { getGoalSettings } from "../lib/db/goals";
-import { getNextAction } from "../lib/db/nextActionData";
-import { computeDailyTotals, getLogEntriesForDate } from "../lib/db/nutrition";
-import { getWaterEntry } from "../lib/db/water";
 import { getBodyWeightEntry } from "../lib/db/bodyWeight";
-import { countTaken, getSupplementLogEntriesForDate, getSupplements } from "../lib/db/supplements";
+import { loadNutrition } from "../nutrition/data";
+import { MacrosCard, MealsCard, NutritionSheets, SupplementsCard, WaterCard, type SheetId } from "../nutrition/cards";
+import { StatusInfo } from "../components/home/StatusInfo";
 import { SubSection, TimelineSection } from "./TimelineSection";
 import { useDbData } from "./useDbData";
 
 /** Opens a detail view ("calendar", "protein", ...) or the food log ("log-food") for a date. */
 export type OpenScreen = (id: string, date?: string) => void;
 
-const NEXT_SCREEN: Record<string, string> = {
-  "expand-recovery": "recovery",
-  "log-food": "log-food",
-  "expand-today-workout": "today-workout",
-  "expand-bodyweight": "bodyweight",
-  "expand-water": "water",
-};
+const weekday = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" });
 
-export function StatusSection({ date, onOpenScreen }: { date: string; onOpenScreen: OpenScreen }) {
-  const isToday = date === todayISO();
-  const data = useDbData(date, async () => ({
-    status: computeDailyStatus(await getDailyStatusInputs(date)),
-    next: isToday ? await getNextAction() : null,
-  }));
+/** How the day is going: the score, what makes it up and the last 7 days. Read only; logging happens in each section. */
+export function StatusSection({ date }: { date: string }) {
+  const [info, setInfo] = useState(false);
+  const data = useDbData(date, async () => {
+    const dates = Array.from({ length: 7 }, (_, i) => addDaysISO(date, i - 6));
+    const inputs = await Promise.all(dates.map(getDailyStatusInputs));
+    const statuses = inputs.map(computeDailyStatus);
+    return {
+      inputs: inputs[6],
+      status: statuses[6],
+      trend: dates.map((d, i) => ({ date: d, score: statuses[i].final === null ? null : Math.round(statuses[i].final) })),
+    };
+  });
   const status = data?.status;
   const final = status?.final == null ? null : Math.round(status.final);
-  const next = data?.next;
   return (
     <TimelineSection
       id="status"
       icon={<IconGoals width={24} height={24} />}
       title="Status"
       value={status && (final === null ? "No score" : `${final} · ${status.label}`)}
-      detail={next ? `Next: ${next.title}` : undefined}
       progress={(final ?? 0) / 100}
     >
-      {status && (
+      {data && status && (
         <>
-          {next?.route && (
-            <button type="button" className="expanded__primary" onClick={() => onOpenScreen(NEXT_SCREEN[next.route!] ?? "daily-status")}>
-              {next.title}
-            </button>
+          {status.capped && (
+            <p className="muted">
+              Capped at 70 (raw {status.raw === null ? "—" : Math.round(status.raw)}): {status.capReasons.map((k) => COMPONENT_LABEL[k].toLowerCase()).join(" and ")} scored under 50.
+            </p>
           )}
-          <div className="tl-rows">
+          <div>
             {status.components.map((c) => (
-              <button key={c.key} type="button" className="tl-link" onClick={() => onOpenScreen(COMPONENT_TARGET[c.key], isToday ? undefined : date)}>
-                <span>{COMPONENT_LABEL[c.key]}</span>
-                <b>{c.score === null ? "—" : Math.round(c.score)}</b>
-              </button>
+              <div key={c.key} className="ds__row tl-status__row">
+                <span className="expanded__row">
+                  <span>
+                    {COMPONENT_LABEL[c.key]} <span className="muted">{c.weight}%</span>
+                  </span>
+                  <strong className={c.score === null ? "muted" : undefined}>{c.score === null ? "—" : Math.round(c.score)}</strong>
+                </span>
+                <span className="ds__bar">
+                  <i style={{ width: `${c.score ?? 0}%`, background: c.score !== null && c.score < 50 ? "var(--warning)" : "var(--accent)" }} />
+                </span>
+                <span className="muted">{describeComponent(c.key, data.inputs, c)}</span>
+                {c.flags.filter((f) => f !== describeComponent(c.key, data.inputs, c)).map((f) => (
+                  <span key={f} className="ds__flag">
+                    {f}
+                  </span>
+                ))}
+              </div>
             ))}
           </div>
-          <button type="button" className="link-button" onClick={() => onOpenScreen("daily-status", isToday ? undefined : date)}>
-            Full breakdown and 7-day trend
+          <span className="muted">Last 7 days</span>
+          <div className="ds__trend">
+            {data.trend.map((t) => (
+              <div key={t.date} className={t.date === date ? "ds__day ds__day--on" : "ds__day"}>
+                <span className="ds__num">{t.score ?? "—"}</span>
+                <span className="ds__col">
+                  <i style={{ height: `${t.score ?? 0}%` }} />
+                </span>
+                <span className="muted">{weekday(t.date)}</span>
+              </div>
+            ))}
+          </div>
+          <button type="button" className="link-button" onClick={() => setInfo(true)}>
+            How it's calculated
           </button>
+          {info && <StatusInfo onClose={() => setInfo(false)} />}
         </>
       )}
     </TimelineSection>
@@ -91,57 +111,35 @@ export function SleepSection({ date }: { date: string }) {
   );
 }
 
+/** A smaller Nutrition tab for the shown day, built from the same pieces. */
 export function MealsSection({ date, onOpenScreen }: { date: string; onOpenScreen: OpenScreen }) {
-  const data = useDbData(date, async () => {
-    const [entries, goals, water, supplements, taken] = await Promise.all([
-      getLogEntriesForDate(date),
-      getGoalSettings(),
-      getWaterEntry(date),
-      getSupplements(),
-      getSupplementLogEntriesForDate(date),
-    ]);
-    return { totals: computeDailyTotals(entries), count: entries.length, goals, water: water?.ounces ?? 0, supplements, taken };
-  });
-  const isToday = date === todayISO();
-  const protein = data ? Math.round(data.totals.protein) : 0;
-  const taken = data ? countTaken(data.supplements, data.taken) : 0;
+  const data = useDbData(date, () => loadNutrition(date));
+  const [sheet, setSheet] = useState<SheetId | null>(null);
+  const totals = data?.snap.totals;
+  const goals = data?.snap.goals;
+  const protein = totals ? Math.round(totals.protein) : 0;
   return (
     <TimelineSection
       id="meals"
       icon={<IconUtensils width={24} height={24} />}
       title="Meals"
-      value={data && `${protein} / ${data.goals.proteinGoalG} g protein`}
-      detail={data && `${Math.round(data.totals.calories).toLocaleString()} kcal · ${data.water} oz water`}
-      progress={data ? protein / data.goals.proteinGoalG : 0}
+      value={goals && `${protein} / ${goals.proteinGoalG} g protein`}
+      detail={data && totals && `${Math.round(totals.calories).toLocaleString()} kcal · ${data.ounces} oz water`}
+      progress={goals ? protein / goals.proteinGoalG : 0}
     >
-      <EmbeddedContext.Provider value={date}>
-        {data && (
-          <div className="tl-macros">
-            <span>Protein<b>{protein} g</b></span>
-            <span>Carbs<b>{Math.round(data.totals.carbs)} g</b></span>
-            <span>Fat<b>{Math.round(data.totals.fat)} g</b></span>
-          </div>
-        )}
-        <LogFoodScreen date={date} onBack={() => {}} />
-        <div>
-          <SubSection id="water" title="Water" value={data && `${data.water} / ${Math.round(data.goals.waterGoalGal * 128)} oz`}>
-            <WaterExpanded onBack={() => {}} />
-          </SubSection>
-          <SubSection id="supplements" title="Supplements" value={data && (data.supplements.length === 0 ? "None saved" : `${taken} of ${data.supplements.length} taken`)}>
-            <SupplementsExpanded onBack={() => {}} />
-          </SubSection>
-          <SubSection id="micros" title="Micronutrients">
-            {/* Re-read when what was eaten or taken changes. */}
-            <MicronutrientsExpanded key={data ? `${data.count}-${data.totals.calories}-${data.taken.length}` : "loading"} onBack={() => {}} />
-          </SubSection>
-          {isToday && (
-            <button type="button" className="tl-link" onClick={() => onOpenScreen("protein")}>
-              <span>Protein detail and trends</span>
-              <b>›</b>
-            </button>
-          )}
+      {data && (
+        <div className="nutrition nu-compact">
+          <MacrosCard data={data} onSheet={setSheet} compact />
+          <MealsCard data={data} onSheet={setSheet} />
+          <WaterCard key={date} data={data} date={date} compact />
+          <SupplementsCard key={date} data={data} date={date} onSheet={setSheet} compact />
+          <button type="button" className="tl-link" onClick={() => onOpenScreen("nutrition", date)}>
+            <span>Open Nutrition</span>
+            <b>›</b>
+          </button>
+          <NutritionSheets sheet={sheet} onSheet={setSheet} data={data} date={date} />
         </div>
-      </EmbeddedContext.Provider>
+      )}
     </TimelineSection>
   );
 }
