@@ -6,12 +6,16 @@
  */
 import { schedulePlan } from "../lib/db/calendar";
 import { db } from "../lib/db/database";
+import { getGoalSettings } from "../lib/db/goals";
 import { createRecipe } from "../lib/db/nutrition";
 import type { ExerciseRecord } from "../lib/db/schema";
+import type { CanonicalLift } from "../lib/lifts";
+import type { Subgroup } from "../lib/muscles";
 
 export async function loadSampleData(): Promise<void> {
   await seedLogs();
   await seedPlan();
+  await seedHistory();
   if ((await db.recipes.count()) === 0) {
     await createRecipe({ name: "Sample oats", proteinPerServing: 30, caloriesPerServing: 420, carbsPerServing: 50, fatPerServing: 10 });
   }
@@ -49,5 +53,73 @@ async function seedLogs(): Promise<void> {
     await db.waterLogEntries.put({ id: d, loggedDate: d, ounces: 80, loggedAt: at });
     if (n % 2 === 0) await db.recoveryEntries.put({ id: d + ":cardio", loggedDate: d, kind: "cardio", minutes: 12, loggedAt: at });
     if (n % 3 === 2) await db.customWorkouts.put({ id: "sample-c" + n, date: d, title: "Sample session", status: "completed", createdAt: at, endedAt: at });
+  }
+}
+
+/**
+ * Ten weeks of made-up lifting and daily logs ending yesterday, so past months
+ * have something to show. Only adds to a database that already holds sample data.
+ */
+async function seedHistory(): Promise<void> {
+  if (!(await db.plans.get("sample-plan")) || (await db.trainingMaxes.get("sample-tm-ohp-10"))) return;
+  // Clear the empty two-week placeholders and any half-finished history first: one workout per date.
+  for (const table of [db.customWorkouts, db.customExercises, db.performedSets]) {
+    await table.where("id").startsWith("sample-c").delete();
+    await table.where("id").startsWith("sample-h").delete();
+  }
+  const date = (n: number) => new Date(Date.now() - n * 864e5).toLocaleDateString("en-CA");
+  const stamp = (d: string) => new Date(`${d}T18:00:00`).toISOString();
+  type Lift = [name: string, start: number, perWeek: number, reps: number];
+  const sessions: Lift[][] = [
+    [["Back Squat", 275, 6, 5], ["Leg Curl", 90, 2.5, 10]],
+    [["Bench Press", 190, 3, 5], ["Barbell Row", 155, 2.5, 8], ["Triceps Pushdown", 60, 2.5, 12]],
+    [["Deadlift", 325, 7, 4], ["Lat Pulldown", 140, 2.5, 10]],
+    [["Overhead Press", 115, 2, 5], ["Lateral Raise", 20, 0, 15], ["Barbell Curl", 70, 1, 10]],
+  ];
+  const round = (w: number) => String(Math.round(w / 2.5) * 2.5);
+  for (let n = 69; n >= 1; n--) {
+    const d = date(n);
+    const slot = [1, 2, 4, 5].indexOf(new Date(`${d}T12:00:00`).getDay());
+    if (slot < 0 || (await db.customWorkouts.where("date").equals(d).count()) > 0) continue;
+    const id = "sample-h-" + d;
+    const week = Math.floor((69 - n) / 7);
+    await db.customWorkouts.put({ id, date: d, title: "Sample session", status: "completed", createdAt: stamp(d), endedAt: stamp(d) });
+    for (const [order, [name, start, perWeek, reps]] of sessions[slot].entries()) {
+      const exerciseId = `${id}-x${order}`;
+      await db.customExercises.put({ id: exerciseId, customWorkoutId: id, order, name, variation: null, setType: "weightReps", isOneRepMaxTest: false, canonicalLift: null, notes: null, warmupSets: "1", workingSets: "3", reps: String(reps) } as never);
+      for (let set = 1; set <= 3; set++) {
+        await db.performedSets.put({ id: `${exerciseId}-s${set}`, exerciseId, setNumber: set, weight: round(start + perWeek * week), reps: String(reps), rpe: "8", setRole: "working", completed: true } as never);
+      }
+    }
+  }
+
+  const tags: [string, Subgroup, Subgroup | null][] = [
+    ["Back Squat", "quads", "glutes"], ["Leg Curl", "hamstrings", null], ["Bench Press", "chest", "triceps"], ["Barbell Row", "lats", "biceps"],
+    ["Triceps Pushdown", "triceps", null], ["Deadlift", "hamstrings", "lowBack"], ["Lat Pulldown", "lats", "biceps"],
+    ["Overhead Press", "frontDelts", "triceps"], ["Lateral Raise", "sideDelts", null], ["Barbell Curl", "biceps", null],
+  ];
+  for (const [name, primary, secondary] of tags) await db.exerciseMuscleTags.put({ key: name.toLowerCase(), name, primary, secondary });
+
+  for (let n = 69; n >= 1; n--) {
+    const d = date(n);
+    if (!(await db.bodyWeightEntries.get(d))) await db.bodyWeightEntries.put({ id: d, loggedDate: d, weightLbs: Math.round((178 + n * 0.07 + (n % 3) * 0.3) * 10) / 10, loggedAt: stamp(d) });
+    if (!(await db.sleepEntries.get(d))) await db.sleepEntries.put({ id: d, wakeDate: d, bedTime: "22:45", wakeTime: "06:30", durationMin: 420 + (n % 5) * 18, rested: 5 + (n % 4), loggedAt: stamp(d) });
+    if (!(await db.waterLogEntries.get(d))) await db.waterLogEntries.put({ id: d, loggedDate: d, ounces: 80 + (n % 4) * 16, loggedAt: stamp(d) });
+    if (n >= 14) await db.foodLogEntries.put({ id: "sample-hf" + n, recipeId: null, recipeName: "Sample meal", proteinPerServing: 160 + (n % 4) * 8, caloriesPerServing: 2300 + (n % 5) * 80, carbsPerServing: 220, fatPerServing: 70, servings: 1, mealType: "dinner", loggedDate: d, loggedAt: stamp(d) });
+  }
+
+  const goals = await getGoalSettings();
+  if (!goals.tdeeSex) await db.goalSettings.put({ ...goals, tdeeSex: "male" });
+
+  // Training maxes at the start of each block.
+  const blocks: [daysAgo: number, maxes: [CanonicalLift, number][]][] = [
+    [66, [["squat", 315], ["bench", 220], ["deadlift", 375], ["ohp", 135]]],
+    [38, [["squat", 335], ["bench", 230], ["deadlift", 400], ["ohp", 140]]],
+    [10, [["squat", 355], ["bench", 240], ["deadlift", 425], ["ohp", 145]]],
+  ];
+  for (const [ago, maxes] of blocks) {
+    for (const [lift, value] of maxes) {
+      await db.trainingMaxes.put({ id: `sample-tm-${lift}-${ago}`, lift, value, source: "manual", sourcePlanId: null, sourceDayId: null, sourceExerciseId: null, createdAt: stamp(date(ago)) });
+    }
   }
 }

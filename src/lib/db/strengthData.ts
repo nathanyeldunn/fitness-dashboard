@@ -2,7 +2,6 @@ import { db } from "./database";
 import { getExerciseHistoryIndex } from "./exerciseHistoryIndex";
 import { getAllBodyWeightEntries, getRollingAverage } from "./bodyWeight";
 import { getGoalSettings } from "./goals";
-import { getLatestTrainingMax } from "./trainingMaxes";
 import { addDaysISO, todayISO } from "../dateUtils";
 import type { CanonicalLift } from "../lifts";
 import { weeklyVolumeByGroup, type GroupVolume, type MuscleGroup, type WeeklyExerciseVolume } from "../muscles";
@@ -29,13 +28,14 @@ export interface StrengthSnapshot {
 }
 
 /** All e1RM data points per lift: per-session Strength Index (or plain Epley when no RPE) plus logged 1RM tests. Falls back to the latest manual training max only when a lift has nothing else. */
-async function collectPoints(): Promise<{ points: Record<CanonicalLift, E1RMPoint[]>; weekly: { hardSets: number; tonnage: number }; weeklyRows: WeeklyExerciseVolume[] }> {
+async function collectPoints(asOf: string = todayISO()): Promise<{ points: Record<CanonicalLift, E1RMPoint[]>; weekly: { hardSets: number; tonnage: number }; weeklyRows: WeeklyExerciseVolume[] }> {
   const points: Record<CanonicalLift, E1RMPoint[]> = { squat: [], bench: [], deadlift: [], ohp: [] };
   const weekly = { hardSets: 0, tonnage: 0 };
   const weeklyRows: WeeklyExerciseVolume[] = [];
-  const weekStart = addDaysISO(todayISO(), -6);
+  const weekStart = addDaysISO(asOf, -6);
 
-  const [history, trainingMaxes, tagRows] = await Promise.all([getExerciseHistoryIndex(), db.trainingMaxes.toArray(), db.exerciseMuscleTags.toArray()]);
+  const [history, allMaxes, tagRows] = await Promise.all([getExerciseHistoryIndex(), db.trainingMaxes.toArray(), db.exerciseMuscleTags.toArray()]);
+  const trainingMaxes = allMaxes.filter((t) => t.createdAt.slice(0, 10) <= asOf);
   const tagByKey = new Map(tagRows.map((t) => [t.key, { primary: t.primary, secondary: t.secondary }]));
 
   for (const h of history) {
@@ -44,7 +44,7 @@ async function collectPoints(): Promise<{ points: Record<CanonicalLift, E1RMPoin
     let exTonnage = 0;
     let exHard = 0;
     for (const s of h.sessions) {
-      if (s.date >= weekStart) {
+      if (s.date >= weekStart && s.date <= asOf) {
         exTonnage += s.volumeLoad;
         exHard += s.hardSets;
       }
@@ -95,9 +95,8 @@ export async function getBigThreeTotalsAt(dates: string[]): Promise<(number | nu
   });
 }
 
-export async function getStrengthSnapshot(): Promise<StrengthSnapshot> {
-  const today = todayISO();
-  const { points, weekly, weeklyRows } = await collectPoints();
+export async function getStrengthSnapshot(today: string = todayISO()): Promise<StrengthSnapshot> {
+  const { points, weekly, weeklyRows } = await collectPoints(today);
 
   const at = (asOf: string) => {
     const out = {} as Record<CanonicalLift, number | null>;
@@ -110,9 +109,10 @@ export async function getStrengthSnapshot(): Promise<StrengthSnapshot> {
 
   const current = at(today);
 
+  const maxes = (await db.trainingMaxes.toArray()).filter((t) => t.createdAt.slice(0, 10) <= today).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const trainingMax = {} as Record<CanonicalLift, number | null>;
   for (const l of BIG_4) {
-    const latest = await getLatestTrainingMax(l);
+    const latest = maxes.filter((t) => t.lift === l).pop();
     trainingMax[l] = latest ? roundTo5(latest.value) : null;
   }
 
@@ -123,7 +123,7 @@ export async function getStrengthSnapshot(): Promise<StrengthSnapshot> {
   let bodyweightLbs: number | null = null;
   if (avg && avg.daysCounted >= 3) bodyweightLbs = avg.averageLbs;
   else {
-    const latest = [...allWeights].sort((a, b) => a.loggedDate.localeCompare(b.loggedDate)).pop();
+    const latest = allWeights.filter((w) => w.loggedDate <= today).sort((a, b) => a.loggedDate.localeCompare(b.loggedDate)).pop();
     bodyweightLbs = latest?.weightLbs ?? avg?.averageLbs ?? null;
   }
 
@@ -157,9 +157,9 @@ export interface OneRepMaxLift {
 export const ONE_RM_SERIES_WEEKS = 12;
 
 /** Per-lift e1RM overview for the 1RMs widget: current value, 12-week series, last test and the change since that test (or since 4 weeks ago when never tested). */
-export async function getOneRepMaxOverview(): Promise<Record<CanonicalLift, OneRepMaxLift>> {
-  const today = todayISO();
-  const [{ points }, trainingMaxes] = await Promise.all([collectPoints(), db.trainingMaxes.toArray()]);
+export async function getOneRepMaxOverview(today: string = todayISO()): Promise<Record<CanonicalLift, OneRepMaxLift>> {
+  const [{ points }, allMaxes] = await Promise.all([collectPoints(today), db.trainingMaxes.toArray()]);
+  const trainingMaxes = allMaxes.filter((t) => t.createdAt.slice(0, 10) <= today);
   const out = {} as Record<CanonicalLift, OneRepMaxLift>;
   for (const lift of BIG_4) {
     const at = (asOf: string) => {

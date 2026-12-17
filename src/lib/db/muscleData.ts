@@ -40,7 +40,7 @@ export async function clearMuscleTag(name: string): Promise<void> {
   await db.exerciseMuscleTags.delete(name.trim().toLowerCase());
 }
 
-export async function getMuscleSnapshot(): Promise<MuscleSnapshot> {
+export async function getMuscleSnapshot(asOf: string = todayISO()): Promise<MuscleSnapshot> {
   const [history, tagRows] = await Promise.all([getExerciseHistoryIndex(), db.exerciseMuscleTags.toArray()]);
   const tagByKey = new Map(tagRows.map((t) => [t.key, { primary: t.primary, secondary: t.secondary } as MuscleTag]));
 
@@ -51,11 +51,11 @@ export async function getMuscleSnapshot(): Promise<MuscleSnapshot> {
     const tag = tagByKey.get(h.key) ?? null;
     exercises.push({ key: h.key, name: h.name, suggestion: tag ? null : suggestMuscles(h.name), sessionCount: h.sessions.length, tag });
     if (!tag) continue;
-    const sessions = progressSeries(h.setType, h.sessions);
+    const sessions = progressSeries(h.setType, h.sessions.filter((s) => s.date <= asOf));
     tagged.push({ key: h.key, name: h.name, tag, sessions });
   }
 
-  const sub = computeSubProgress(tagged, todayISO(), addDaysISO);
+  const sub = computeSubProgress(tagged, asOf, addDaysISO);
   return {
     sub,
     groups: groupProgress(sub),

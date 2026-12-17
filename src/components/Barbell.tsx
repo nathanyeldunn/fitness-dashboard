@@ -30,7 +30,6 @@ export function Barbell({ weight, color, label }: { weight: number; color: strin
   return (
     <svg viewBox="0 0 270 54" className="barbell" role="img" aria-label={`${label} barbell loaded to ${weight} pounds`}>
       <rect x={4} y={26} width={262} height={4} rx={2} fill="var(--text-disabled)" />
-      <rect x={127} y={22} width={16} height={12} rx={2} fill="var(--surface-raised)" />
       {rects}
     </svg>
   );
