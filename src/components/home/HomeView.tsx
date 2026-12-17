@@ -21,8 +21,7 @@ import { StrengthScreen } from "../../strength/StrengthScreen";
 import { nutritionView } from "../../nutrition/view";
 import type { WorkoutsTab } from "../WorkoutsView";
 import { AppHeader } from "../../shell/AppHeader";
-import { SECTIONS } from "../../shell/nav";
-import { WidgetPage } from "./WidgetPage";
+import { BodyScreen } from "../../body/BodyScreen";
 import type { HomeRoute } from "./types";
 import "./home.css";
 
@@ -50,8 +49,8 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
   /** Date the Recovery view opens on (set when opened from a Calendar day). */
   const [recoveryDate, setRecoveryDate] = useState<string | undefined>(undefined);
   const [logDate, setLogDate] = useState<string | undefined>(undefined);
-  /** Bumped when a sheet that can change data closes, so widgets refetch. */
-  const [dataVersion, setDataVersion] = useState(0);
+  /** Bumped when a view that can change data closes. */
+  const [, setDataVersion] = useState(0);
   /** View a detail view was opened from, so Back returns there (one level). */
   const originRef = useRef<string | null>(null);
 
@@ -68,23 +67,6 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
       originRef.current = expanded !== null && expanded !== id ? expanded : null;
       setExpanded(id);
     }
-  }
-
-  function navigate(route: HomeRoute) {
-    if (route === "expand-today-workout") onExpandedChange("today-workout");
-    else if (route === "expand-recovery") onExpandedChange("recovery");
-    else if (route === "expand-strength-score") onExpandedChange("strength-score");
-    else if (route === "expand-body-map") onExpandedChange("body-map");
-    else if (route === "expand-weekly-volume") onExpandedChange("weekly-volume");
-    else if (route === "expand-streak") onExpandedChange("streak");
-    else if (route === "expand-trends") onExpandedChange("trends");
-    else if (route === "expand-one-rep-max") onExpandedChange("one-rep-max");
-    else if (route === "expand-club") onExpandedChange("club");
-    else if (route === "expand-bodyweight") onExpandedChange("bodyweight");
-    else if (route === "expand-micronutrients") onExpandedChange("micronutrients");
-    else if (route === "expand-weekly-training") onExpandedChange("weekly-training");
-    else if (route === "log-workout") setLogOpen(true);
-    else onNavigate(route);
   }
 
   if (expanded === "today-workout") {
@@ -266,15 +248,8 @@ export function HomeView({ onNavigate, onOpenPlanDay, onBuildFromScratch, onOpen
         <NutritionScreen />
       ) : page === "strength" ? (
         <StrengthScreen onOpenScreen={onExpandedChange} />
-      ) : page !== "status" ? (
-        <WidgetPage
-          key={page}
-          page={page}
-          title={SECTIONS.find((s) => s.id === page)!.label}
-          navigate={navigate}
-          openPlanDay={onOpenPlanDay}
-          dataVersion={dataVersion}
-        />
+      ) : page === "body" ? (
+        <BodyScreen onOpenScreen={onExpandedChange} />
       ) : (
         !suspended && (
           <TodayScreen

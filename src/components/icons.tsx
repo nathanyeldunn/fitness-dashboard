@@ -45,6 +45,22 @@ export function IconDumbbell(props: IconProps) {
   );
 }
 
+export function IconHeart(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M12 20S3.5 15 3.5 9.2A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8.5 2.2C20.5 15 12 20 12 20Z" />
+    </svg>
+  );
+}
+
+export function IconSauna(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M7 4c-2 2.5 2 4.5 0 7s0 4 0 4M12 4c-2 2.5 2 4.5 0 7s0 4 0 4M17 4c-2 2.5 2 4.5 0 7s0 4 0 4M4 20h16" />
+    </svg>
+  );
+}
+
 export function IconMoon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" {...props}>

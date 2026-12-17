@@ -1,0 +1,31 @@
+/* Body tab (mockup #5). Cards come from strength.css. */
+.bd-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-3); }
+.bd-tile { align-items: center; gap: 6px; color: var(--text); font-size: 12px; text-align: center; }
+.bd-tile:hover { background: var(--surface); }
+.bd-title { display: flex; align-self: flex-start; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; }
+.bd-big { font-size: 20px; }
+.bd-score { font-size: 26px; }
+.bd-delta { font-size: 12px; color: var(--text-muted); }
+.bd-delta b { color: var(--text); }
+.bd-delta b.st-up { color: var(--success); }
+.bd-delta b.st-down { color: var(--danger); }
+.bd-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; align-self: stretch; align-items: end; }
+.bd-bars > span { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; font-size: 10px; }
+.bd-bars em { font-style: normal; }
+.bd-bars i { border-radius: 3px 3px 0 0; background: var(--accent); }
+.bd-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.bd-head > div:first-child > span { font-size: 12px; }
+.bd-head__value { display: flex; flex-direction: column; align-items: flex-end; }
+.bd-head__value > b { font-size: 26px; color: var(--accent); }
+.bd-head__value small { font-size: 14px; }
+.bd-chart { display: block; width: 100%; height: auto; }
+.bd-chart text { fill: var(--text-muted); font-size: 9px; }
+.bd-chart circle { fill: var(--accent); }
+.bd-chart__grid { stroke: var(--border-hairline); stroke-dasharray: 3 3; }
+.bd-chart__area { fill: var(--accent); opacity: 0.12; }
+.bd-chart__line, .bd-chart__daily { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.bd-chart__daily { stroke: var(--text-muted); stroke-width: 1.5; stroke-dasharray: 1.5 3; stroke-linecap: round; }
+.bd-key { display: flex; gap: 16px; font-size: 12px; }
+.bd-key i { display: inline-block; width: 18px; margin-right: 4px; vertical-align: middle; border-top: 2px solid var(--accent); }
+.bd-key i.bd-key__dotted { border-top: 2px dotted var(--text-muted); }
+.bd-details { align-self: center; }

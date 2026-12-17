@@ -16,8 +16,24 @@ export async function loadSampleData(): Promise<void> {
   await seedLogs();
   await seedPlan();
   await seedHistory();
+  await seedRecovery();
   if ((await db.recipes.count()) === 0) {
     await createRecipe({ name: "Sample oats", proteinPerServing: 30, caloriesPerServing: 420, carbsPerServing: 50, fatPerServing: 10 });
+  }
+}
+
+/** A month of made-up cardio and sauna days and nights, filling only what is missing. */
+async function seedRecovery(): Promise<void> {
+  if (!(await db.plans.get("sample-plan"))) return;
+  for (let n = 34; n >= 0; n--) {
+    const d = new Date(Date.now() - n * 864e5).toLocaleDateString("en-CA");
+    const loggedAt = new Date(`${d}T12:00:00`).toISOString();
+    const add = async (kind: "cardio" | "sauna", minutes: number) => {
+      if (!(await db.recoveryEntries.get(`${d}:${kind}`))) await db.recoveryEntries.put({ id: `${d}:${kind}`, loggedDate: d, kind, minutes, loggedAt });
+    };
+    if (n % 3 !== 2) await add("cardio", 12);
+    if (n % 2 === 0) await add("sauna", 20);
+    if (!(await db.sleepEntries.get(d))) await db.sleepEntries.put({ id: d, wakeDate: d, bedTime: "22:45", wakeTime: "06:15", durationMin: 450, rested: 7, loggedAt });
   }
 }
 
