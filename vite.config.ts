@@ -12,7 +12,7 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Locked-In Fitness Calendar',
+        name: 'Locked-In Fitness Tracker',
         short_name: 'Locked-In',
         description: 'Personal workout, nutrition, and body-recomposition tracker.',
         start_url: '/',
