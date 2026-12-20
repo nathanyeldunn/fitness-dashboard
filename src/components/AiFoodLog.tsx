@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { getAppSecret, lookupFood, lookupMore, lookupWeb, parseFoodText, setAppSecret, type FoodState, type ParsedFoodItem } from "../lib/aiApi";
+import { BarcodeScanner } from "./BarcodeScanner";
+import { getAppSecret, lookupBarcode, lookupFood, lookupMore, lookupWeb, parseFoodText, setAppSecret, type FoodState, type ParsedFoodItem } from "../lib/aiApi";
 import { GRAMS_PORTION, parseSearchFoods, portionsFromDetail, type FoodPortion } from "../lib/foodSearch";
 import {
   candidateFromMatch,
@@ -278,6 +279,7 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, a
   const [error, setError] = useState<string | null>(null);
   const [items, setItems] = useState<ReviewItem[]>([]);
   const [saving, setSaving] = useState(false);
+  const [scanning, setScanning] = useState(false);
 
   useEffect(() => {
     const on = () => setOnline(true);
@@ -485,6 +487,32 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, a
     }
   }
 
+  /** A scanned code goes straight to its database entry (exact match, no AI) and joins the normal review list. */
+  async function handleBarcode(code: string) {
+    setScanning(false);
+    setError(null);
+    try {
+      const { product, foods } = await lookupBarcode(code);
+      const candidates: FoodCandidate[] = product ? [offCandidateFromApi(product)] : parseSearchFoods(foods);
+      if (candidates.length === 0) {
+        setError(`Barcode ${code} isn't in Open Food Facts or USDA (or has no full nutrition data). Try describing it instead.`);
+        return;
+      }
+      const name = candidates[0].description;
+      const item: ReviewItem = {
+        key: Date.now(),
+        parsed: { name, search_query: name, quantity: null, unit: null, state: "not_applicable", confidence: "high", needs_input: null },
+        state: "not_applicable", status: "loading", candidates: [], selected: 0, origin: product ? "off" : "usda", lookupQuery: `barcode:${code}`,
+        detail: null, portions: [GRAMS_PORTION], unitLabel: GRAMS_PORTION.label, assumedUnit: false, unitUnresolved: false, note: null, lookupNote: null,
+        quantity: "", unconfirmed: false, filled: null,
+      };
+      setItems((prev) => [...prev, item]);
+      await applyCandidate(item, 0, candidates, item.origin);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Barcode lookup failed.");
+    }
+  }
+
   async function handleSave() {
     setSaving(true);
     try {
@@ -565,6 +593,10 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, a
           Change secret
         </button>
       </div>
+      <div className="food-search__actions">
+        <button type="button" onClick={() => setScanning((v) => !v)}>{scanning ? "Close scanner" : "Scan barcode"}</button>
+      </div>
+      {scanning && <BarcodeScanner onCode={(c) => void handleBarcode(c)} onClose={() => setScanning(false)} />}
       {error && <p className="error">{error}</p>}
 
       {items.map((item) => {

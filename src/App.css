@@ -2909,3 +2909,6 @@ a:focus-visible,
 /* The dotted trophy needs a little more size than the solid one to read. */
 .month-grid__cell--1rm-failed .month-grid__badge svg { width: 14px; height: 14px; }
 .cal-key__cell--failed svg { width: 13px; height: 13px; }
+
+.barcode-scanner { display: flex; flex-direction: column; gap: 8px; }
+.barcode-scanner__video { width: 100%; max-height: 280px; object-fit: cover; border-radius: 10px; background: #000; }

@@ -107,3 +107,8 @@ export interface WebFoodApi {
 export async function lookupWeb(query: string, original: string): Promise<WebFoodApi | null> {
   return (await post<{ food: WebFoodApi | null }>("web", { query, original })).food;
 }
+
+/** Barcode lookup: one Open Food Facts product, or exact-code USDA branded matches; both empty when the code is unknown. */
+export function lookupBarcode(code: string): Promise<{ product: OffProductApi | null; foods: UsdaFood[] }> {
+  return post("barcode", { code });
+}
