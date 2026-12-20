@@ -166,7 +166,10 @@ async function callAnthropic<T>(opts: {
       tool_choice: { type: "tool", name: opts.toolName },
     }),
   });
-  if (!res.ok) throw new Error(`Anthropic request failed (${res.status})`);
+  if (!res.ok) {
+    const detail = ((await res.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message;
+    throw new Error(`Anthropic request failed (${res.status})${detail ? `: ${detail.slice(0, 160)}` : ""}`);
+  }
   const data = (await res.json()) as { content?: { type: string; input?: unknown }[] };
   const block = data.content?.find((b) => b.type === "tool_use");
   if (!block?.input) throw new Error("Model returned no structured output.");
@@ -184,12 +187,18 @@ export interface UsdaFoodRaw {
 
 const PRIORITY: Record<string, number> = { Foundation: 0, "SR Legacy": 1, "Survey (FNDDS)": 2, Branded: 3 };
 
+async function upstreamDetail(res: Response): Promise<string> {
+  const body = (await res.json().catch(() => null)) as { error?: { message?: string } | string; message?: string } | null;
+  const msg = typeof body?.error === "object" ? body.error?.message : (body?.message ?? body?.error);
+  return msg ? `: ${String(msg).slice(0, 160)}` : "";
+}
+
 export async function usdaSearch(query: string): Promise<UsdaFoodRaw[]> {
   const key = process.env.USDA_API_KEY;
   if (!key) throw new Error("Server is missing USDA_API_KEY.");
   const url = `https://api.nal.usda.gov/fdc/v1/foods/search?query=${encodeURIComponent(query)}&pageSize=25&api_key=${encodeURIComponent(key)}`;
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`USDA search failed (${res.status})`);
+  if (!res.ok) throw new Error(`USDA search failed (${res.status})${await upstreamDetail(res)}`);
   const data = (await res.json()) as { foods?: UsdaFoodRaw[] };
   return [...(data.foods ?? [])].sort((a, b) => (PRIORITY[a.dataType ?? ""] ?? 4) - (PRIORITY[b.dataType ?? ""] ?? 4));
 }
@@ -198,7 +207,7 @@ export async function usdaFood(fdcId: string): Promise<Response> {
   const key = process.env.USDA_API_KEY;
   if (!key) return json({ error: "Server is missing USDA_API_KEY." }, 500);
   const res = await fetch(`https://api.nal.usda.gov/fdc/v1/food/${encodeURIComponent(fdcId)}?api_key=${encodeURIComponent(key)}`);
-  if (!res.ok) return json({ error: `USDA food detail failed (${res.status})` }, res.status === 404 ? 404 : 502);
+  if (!res.ok) return json({ error: `USDA food detail failed (${res.status})${await upstreamDetail(res)}` }, res.status === 404 ? 404 : 502);
   return json(await res.json());
 }
 
@@ -229,6 +238,12 @@ const OFF_MICROS: [string, string, number][] = [
   ["vitamin-b9", "folateTotal", 1e6], ["vitamin-b12", "vitaminB12", 1e6], ["choline", "choline", 1e3], ["vitamin-k", "vitaminK", 1e6],
 ];
 
+/** OFF returns brands as a comma string (v2) or an array (search-a-licious). */
+function firstBrand(v: unknown): string | null {
+  const first = Array.isArray(v) ? v[0] : typeof v === "string" ? v.split(",")[0] : null;
+  return typeof first === "string" && first.trim() ? first.trim().replace(/^[a-z]{2}:/, "") : null;
+}
+
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
 
 /** Search Open Food Facts (community data, no key). Drops entries without all four macros or with impossible ones. */
@@ -241,24 +256,44 @@ export async function offSearch(query: string): Promise<OffProduct[]> {
   return products;
 }
 
-async function offSearchOnce(query: string): Promise<OffProduct[]> {
-  const url =
-    `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1` +
-    `&page_size=25&sort_by=unique_scans_n&fields=code,product_name,brands,nutriments,serving_quantity,serving_size`;
-  // OFF's search endpoint is flaky (sometimes an HTML error page): one retry, then a clear error.
-  let data: { products?: Record<string, unknown>[] } | null = null;
-  for (let attempt = 0; attempt < 2 && !data; attempt++) {
+const OFF_FIELDS = "code,product_name,brands,nutriments,serving_quantity,serving_size";
+
+async function offFetchJson(url: string): Promise<{ hits?: Record<string, unknown>[]; products?: Record<string, unknown>[] } | null> {
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const res = await fetch(url, { headers: { "User-Agent": "FitnessDashboard/1.0" }, signal: AbortSignal.timeout(15_000) });
-      if (res.ok) data = (await res.json()) as { products?: Record<string, unknown>[] };
+      const res = await fetch(url, { headers: { "User-Agent": "FitnessDashboard/1.0" }, signal: AbortSignal.timeout(12_000) });
+      if (res.ok) return (await res.json()) as { hits?: Record<string, unknown>[]; products?: Record<string, unknown>[] };
     } catch {
-      // timeout or non-JSON body: retry
+      // timeout or non-JSON body (OFF serves an HTML error page when overloaded): retry
     }
-    if (!data && attempt === 0) await new Promise((r) => setTimeout(r, 700));
+    if (attempt === 0) await new Promise((r) => setTimeout(r, 500));
   }
+  return null;
+}
+
+async function offSearchOnce(query: string): Promise<OffProduct[]> {
+  // search-a-licious is OFF's current search service; the old cgi/search.pl endpoint is often down (503), so it is only the fallback.
+  const q = encodeURIComponent(query);
+  const data =
+    (await offFetchJson(`https://search.openfoodfacts.org/search?q=${q}&page_size=25&fields=${OFF_FIELDS}`)) ??
+    (await offFetchJson(
+      `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${q}&search_simple=1&action=process&json=1&page_size=25&sort_by=unique_scans_n&fields=${OFF_FIELDS}`,
+    ));
   if (!data) throw new Error("Open Food Facts didn't respond — try again in a moment.");
+  return normalizeOff(data.hits ?? data.products ?? []);
+}
+
+/** Open Food Facts product by barcode (EAN/UPC). Null when the code isn't in the database or lacks full macros. */
+export async function offBarcode(code: string): Promise<OffProduct | null> {
+  const data = await offFetchJson(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${OFF_FIELDS}`);
+  if (!data) throw new Error("Open Food Facts didn't respond — try again in a moment.");
+  const product = (data as { product?: Record<string, unknown> }).product;
+  return product ? (normalizeOff([product])[0] ?? null) : null;
+}
+
+function normalizeOff(rows: Record<string, unknown>[]): OffProduct[] {
   const out: OffProduct[] = [];
-  for (const p of data.products ?? []) {
+  for (const p of rows) {
     const n = (p.nutriments ?? {}) as Record<string, unknown>;
     const protein = num(n["proteins_100g"]);
     const carbs = num(n["carbohydrates_100g"]);
@@ -277,7 +312,7 @@ async function offSearchOnce(query: string): Promise<OffProduct[]> {
     out.push({
       code: String(p.code ?? name),
       name,
-      brand: typeof p.brands === "string" && p.brands.trim() ? p.brands.split(",")[0].trim() : null,
+      brand: firstBrand(p.brands),
       protein, calories, carbs, fat,
       servingGrams: Number.isFinite(sg) && sg > 0 ? sg : null,
       servingLabel: typeof p.serving_size === "string" && p.serving_size.trim() ? p.serving_size.trim() : null,
