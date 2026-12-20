@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { BarcodeScanner } from "./BarcodeScanner";
+import { LabelScanner, type LabelResult } from "./LabelScanner";
 import { getAppSecret, lookupBarcode, lookupFood, lookupMore, lookupWeb, parseFoodText, setAppSecret, type FoodState, type ParsedFoodItem } from "../lib/aiApi";
 import { GRAMS_PORTION, parseSearchFoods, portionsFromDetail, type FoodPortion } from "../lib/foodSearch";
 import {
@@ -237,7 +238,7 @@ function buildEntry(item: ReviewItem, amount: number): AiLogEntry | null {
       description: c.description,
       macros,
       // Stored per serving eaten; nutrients the page doesn't publish stay unknown.
-      micros: { fdcId: null, dataType: "Web", gramsEaten: amount, basisAmountG: 1, incomplete: true, values },
+      micros: { fdcId: null, dataType: c.url?.startsWith("label-photo:") ? "Label photo" : "Web", gramsEaten: amount, basisAmountG: 1, incomplete: true, values },
       recipeId: null,
       servings: 1,
       ingredient: {
@@ -280,6 +281,7 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, a
   const [items, setItems] = useState<ReviewItem[]>([]);
   const [saving, setSaving] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [labeling, setLabeling] = useState(false);
 
   useEffect(() => {
     const on = () => setOnline(true);
@@ -513,6 +515,25 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, a
     }
   }
 
+  /** Confirmed label numbers become a per-serving item in the review list (source "web"-style, url marks it as a label photo). */
+  async function handleLabel(food: LabelResult) {
+    setLabeling(false);
+    setError(null);
+    const candidate = webCandidate({
+      description: food.name, servingLabel: food.servingLabel, protein: food.protein, calories: food.calories, carbs: food.carbs, fat: food.fat,
+      sourceUrl: `label-photo:${Date.now()}`, micros: food.micros,
+    });
+    const item: ReviewItem = {
+      key: Date.now(),
+      parsed: { name: food.name, search_query: food.name, quantity: null, unit: null, state: "not_applicable", confidence: "high", needs_input: null },
+      state: "not_applicable", status: "loading", candidates: [], selected: 0, origin: "web", lookupQuery: `label:${food.name}`,
+      detail: null, portions: [GRAMS_PORTION], unitLabel: GRAMS_PORTION.label, assumedUnit: false, unitUnresolved: false, note: null, lookupNote: null,
+      quantity: "", unconfirmed: false, filled: null,
+    };
+    setItems((prev) => [...prev, item]);
+    await applyCandidate(item, 0, [candidate], "web");
+  }
+
   async function handleSave() {
     setSaving(true);
     try {
@@ -594,8 +615,10 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, a
         </button>
       </div>
       <div className="food-search__actions">
-        <button type="button" onClick={() => setScanning((v) => !v)}>{scanning ? "Close scanner" : "Scan barcode"}</button>
+        <button type="button" onClick={() => { setScanning((v) => !v); setLabeling(false); }}>{scanning ? "Close scanner" : "Scan barcode"}</button>
+        <button type="button" onClick={() => { setLabeling((v) => !v); setScanning(false); }}>{labeling ? "Close label" : "Scan label"}</button>
       </div>
+      {labeling && <LabelScanner onUse={(f) => void handleLabel(f)} onClose={() => setLabeling(false)} />}
       {scanning && <BarcodeScanner onCode={(c) => void handleBarcode(c)} onClose={() => setScanning(false)} />}
       {error && <p className="error">{error}</p>}
 

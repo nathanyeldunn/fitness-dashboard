@@ -112,3 +112,33 @@ export async function lookupWeb(query: string, original: string): Promise<WebFoo
 export function lookupBarcode(code: string): Promise<{ product: OffProductApi | null; foods: UsdaFood[] }> {
   return post("barcode", { code });
 }
+
+/** Per-serving numbers transcribed from a Nutrition Facts photo (null food = not a readable label). */
+export interface LabelFoodApi {
+  name: string | null;
+  servingLabel: string;
+  servingGrams: number | null;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  micros: Record<string, number>;
+  warning: string | null;
+}
+
+export async function lookupLabel(image: string, mediaType: string): Promise<LabelFoodApi | null> {
+  return (await post<{ food: LabelFoodApi | null }>("label", { image, mediaType })).food;
+}
+
+/** Downscales a photo to at most `max` px on its long side and returns base64 JPEG (no data: prefix). */
+export async function imageToBase64(file: File, max = 1600): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const url = canvas.toDataURL("image/jpeg", 0.85);
+  return url.slice(url.indexOf(",") + 1);
+}

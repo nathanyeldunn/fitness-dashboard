@@ -56,6 +56,8 @@ interface ToolOpts {
   description: string;
   schema: Record<string, unknown>;
   maxTokens?: number;
+  /** Optional images (base64, no data: prefix) shown to the model alongside `user`. */
+  images?: { mediaType: string; data: string }[];
 }
 
 /** AI_PROVIDER=gemini (default, has a free tier) or anthropic. Output is always schema-constrained JSON. */
@@ -108,7 +110,7 @@ async function callGemini<T>(opts: ToolOpts): Promise<T> {
   if (!apiKey) throw new Error("Server is missing GEMINI_API_KEY.");
   const buildBody = (withThinkingOff: boolean) => JSON.stringify({
     systemInstruction: { parts: [{ text: opts.system }] },
-    contents: [{ role: "user", parts: [{ text: opts.user }] }],
+    contents: [{ role: "user", parts: [{ text: opts.user }, ...(opts.images ?? []).map((i) => ({ inlineData: { mimeType: i.mediaType, data: i.data } }))] }],
     generationConfig: {
       responseMimeType: "application/json",
       responseSchema: toGeminiSchema(opts.schema),
@@ -144,14 +146,7 @@ async function callGemini<T>(opts: ToolOpts): Promise<T> {
 }
 
 /** Forces Claude to answer through one tool, so output is always structured JSON. */
-async function callAnthropic<T>(opts: {
-  system: string;
-  user: string;
-  toolName: string;
-  description: string;
-  schema: Record<string, unknown>;
-  maxTokens?: number;
-}): Promise<T> {
+async function callAnthropic<T>(opts: ToolOpts): Promise<T> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new Error("Server is missing ANTHROPIC_API_KEY.");
   const res = await fetch("https://api.anthropic.com/v1/messages", {
@@ -161,7 +156,12 @@ async function callAnthropic<T>(opts: {
       model: MODEL,
       max_tokens: opts.maxTokens ?? 1024,
       system: opts.system,
-      messages: [{ role: "user", content: opts.user }],
+      messages: [{
+        role: "user",
+        content: opts.images?.length
+          ? [...opts.images.map((i) => ({ type: "image", source: { type: "base64", media_type: i.mediaType, data: i.data } })), { type: "text", text: opts.user }]
+          : opts.user,
+      }],
       tools: [{ name: opts.toolName, description: opts.description, input_schema: opts.schema }],
       tool_choice: { type: "tool", name: opts.toolName },
     }),
