@@ -442,14 +442,23 @@ export function AiFoodLog({ confirmLabel, placeholder, excludeRecipeId = null, a
         patch(item.key, { lookupNote: "No published numbers found on the web, so this is from a food database — check it." });
       }
       if (mode !== "off") {
-        const { foods, pickedFdcId } = await lookupFood(query, original);
-        const candidates = parseSearchFoods(foods);
-        if (candidates.length > 0) {
-          const picked = candidates.findIndex((c) => c.id === String(pickedFdcId));
-          return await applyCandidate(item, picked >= 0 ? picked : 0, candidates, "usda");
+        let usda: Awaited<ReturnType<typeof lookupFood>> | null = null;
+        try {
+          usda = await lookupFood(query, original);
+        } catch (e) {
+          // USDA down or erroring: only an automatic lookup carries on to Open Food Facts; a manual USDA search reports the failure.
+          if (mode !== "auto") throw e;
+          patch(item.key, { lookupNote: "USDA isn't responding right now, so this is from Open Food Facts — check it." });
         }
-        // USDA had nothing usable: on an automatic lookup, fall back to Open Food Facts; otherwise just say so.
-        if (mode === "usda") return manual ? keepPrevious("USDA had no match — keeping your current choice.") : patch(item.key, { status: "nomatch", candidates: [] });
+        if (usda) {
+          const candidates = parseSearchFoods(usda.foods);
+          if (candidates.length > 0) {
+            const picked = candidates.findIndex((c) => c.id === String(usda.pickedFdcId));
+            return await applyCandidate(item, picked >= 0 ? picked : 0, candidates, "usda");
+          }
+          // USDA had nothing usable: on an automatic lookup, fall back to Open Food Facts; otherwise just say so.
+          if (mode === "usda") return manual ? keepPrevious("USDA had no match — keeping your current choice.") : patch(item.key, { status: "nomatch", candidates: [] });
+        }
       }
       const { products, pickedCode } = await lookupMore(query, original);
       const offCandidates = products.map(offCandidateFromApi);
